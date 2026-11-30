@@ -1,7 +1,8 @@
 /* Material taxonomy is maintained separately from generated stock data. */
 (() => {
   const taxonomy = lucraMaterialCategories;
-  const normalize = value => canonicalProductName(value).toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+  // Availability words in Drive names do not change the material category.
+  const normalize = value => canonicalProductName(String(value ?? '').replace(/^\s*sold\b[\s-]+/i, '')).toLocaleLowerCase().replace(/\s+/g, ' ').trim();
   const assignments = new Map(Object.entries(taxonomy.materials).map(([name, category]) => [normalize(name), category]));
   const labels = new Map(taxonomy.categories.map(category => [category.id, category.label]));
   const storageKey = 'lucraMaterialCategory';
