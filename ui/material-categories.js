@@ -1,7 +1,7 @@
 // Generated from material-categories.json; independent of inventory sync.
 const lucraMaterialCategories = {
   "schemaVersion": 1,
-  "approvedOn": "2026-11-02",
+  "approvedOn": "2026-11-30",
   "categories": [
     {
       "id": "marble",
@@ -83,6 +83,10 @@ const lucraMaterialCategories = {
     "Luce Marone": "marble",
     "Moon Cream": "marble",
     "Silver River": "marble",
-    "Silver Roots": "marble"
+    "Silver Roots": "marble",
+    "Lifora Onyx": "onyx",
+    "Lifora Onyx Veincut": "onyx",
+    "Tundra Grey Exclusive": "marble",
+    "Vanilla Beige": "marble"
   }
 };
