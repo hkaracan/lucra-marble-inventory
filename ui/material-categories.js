@@ -87,6 +87,7 @@ const lucraMaterialCategories = {
     "Lifora Onyx": "onyx",
     "Lifora Onyx Veincut": "onyx",
     "Tundra Grey Exclusive": "marble",
-    "Vanilla Beige": "marble"
+    "Vanilla Beige": "marble",
+    "Bella Rosa": "marble"
   }
 };

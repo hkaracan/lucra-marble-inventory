@@ -22,3 +22,5 @@ Additional customer-confirmed assignments: Red Travertine → Travertine; Brown 
 Customer-confirmed November 2, 2026: Appennino River, Calacatta Vintage, Caretta Caretta, Euromosa Garden, Luce Marone, Moon Cream, Silver River and Silver Roots are Marble. Future unmapped names remain under All and are listed in Sales → Data checks.
 
 Customer-confirmed November 30, 2026: Lifora Onyx (including Lifora Onyx Veincut) is Onyx; Tundra Grey Exclusive and Vanilla Beige are Marble. Category matching ignores a leading Sold status word, so Sold Amazonite and Sold Rosso Levanto retain Marble and Sold Karmania Traonyx retains Traonyx. This normalization applies only to category matching; bundle names, availability, stock totals, identities and customer lists are unchanged. Unknown materials still require an explicit assignment.
+
+Customer-confirmed November 30, 2026: Bella Rosa (K6584), discovered during the latest stock refresh, is Marble.
