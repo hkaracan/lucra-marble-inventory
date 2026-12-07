@@ -60,7 +60,7 @@
     bar.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category === selected)));
     const unmatched = [...new Set(products.filter(product => !categoryOf(product)).map(product => product.name))];
     review.hidden = unmatched.length === 0;
-    review.textContent = unmatched.length ? `${unmatched.length} material ${unmatched.length===1?'name needs':'names need'} a category: ${unmatched.join(', ')}. These bundles remain visible under All.` : '';
+    review.textContent = unmatched.length ? `${unmatched.length} material ${unmatched.length===1?'name needs':'names need'} a category: ${unmatched.join(', ')}. These lots remain visible under All.` : '';
     return originalRender(...args);
   };
   if (products.length) render();

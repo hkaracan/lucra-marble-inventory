@@ -154,10 +154,10 @@
   const originalCollection = renderPresentationCollection;
   renderPresentationCollection = function(...args) {
     const result = originalCollection(...args), selected = selectedPresentationProducts(), count = sizing.totals(selected);
-    totals.innerHTML = [['Bundles',count.bundles],[count.missingSlabs?'Known slabs':'Total slabs',count.missingSlabs === count.bundles ? '—' : count.slabs],[count.missingArea?'Known area':'Total area',count.missingArea === count.bundles ? '—' : `${count.area.toFixed(2)} m²`]].map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd></div>`).join('');
+    totals.innerHTML = [['Lots',count.bundles],[count.missingSlabs?'Known slabs':'Total slabs',count.missingSlabs === count.bundles ? '—' : count.slabs],[count.missingArea?'Known area':'Total area',count.missingArea === count.bundles ? '—' : `${count.area.toFixed(2)} m²`]].map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd></div>`).join('');
     const notes = [];
-    if (count.missingSlabs) notes.push(`${count.missingSlabs} ${count.missingSlabs === 1 ? 'bundle is' : 'bundles are'} missing slab counts`);
-    if (count.missingArea) notes.push(`${count.missingArea} ${count.missingArea === 1 ? 'bundle is' : 'bundles are'} missing area data`);
+    if (count.missingSlabs) notes.push(`${count.missingSlabs} ${count.missingSlabs === 1 ? 'lot is' : 'lots are'} missing slab counts`);
+    if (count.missingArea) notes.push(`${count.missingArea} ${count.missingArea === 1 ? 'lot is' : 'lots are'} missing area data`);
     missing.textContent = notes.length ? `Totals include known stock only. ${notes.join('; ')}.` : '';
     missing.hidden = !notes.length;
     document.querySelector('#presentationCollectionSummary').textContent = [count.area > 0 ? `Approx. weight: ${Math.round(count.area*58)} kg` : '',collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
@@ -202,7 +202,7 @@
   let expanded = false;
   function update() {
     const count = window.LucraSizing.totals(selectedPresentationProducts());
-    const parts = [`${count.bundles} ${count.bundles === 1 ? 'bundle' : 'bundles'}`];
+    const parts = [`${count.bundles} ${count.bundles === 1 ? 'lot' : 'lots'}`];
     if (!count.missingSlabs) parts.push(`${count.slabs} slabs`);
     if (!count.missingArea) parts.push(`${count.area.toFixed(2)} m²`);
     summary.textContent = parts.join(' · ');

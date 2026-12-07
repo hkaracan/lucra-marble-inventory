@@ -20,7 +20,7 @@ function previewSavedChanges(records, inventory) {
     for (const key of presentationSelection) {
       if (!records.has(key)) {
         const product = products.find(item => productKey(item) === key);
-        records.set(key, {key, name:product?.name || 'Saved bundle', code:product?.code || '', reserved:Boolean(product?.reserved)});
+        records.set(key, {key, name:product?.name || 'Saved lot', code:product?.code || '', reserved:Boolean(product?.reserved)});
       }
     }
     originalPrune();
@@ -68,8 +68,8 @@ function previewSavedChanges(records, inventory) {
     const changes = previewSavedChanges([...records.values()], live.map(product => ({key:productKey(product), name:product.name, code:product.code, reserved:product.reserved})));
     const reserved = changes.filter(change => change.kind !== 'missing');
     const missing = changes.filter(change => change.kind === 'missing');
-    const reservedMarkup = reserved.length ? `<details class="preview-reserved-notice"><summary>${reserved.length} reserved ${reserved.length === 1 ? 'bundle' : 'bundles'} · Confirm availability</summary><div>${reserved.map(change => `<p><strong>${escapeHtml(change.name)}${change.code ? ` · ${escapeHtml(change.code)}` : ''}</strong><span>${change.kind === 'newly-reserved' ? 'Now reserved. ' : ''}Ask Lucra to confirm availability.</span></p>`).join('')}</div></details>` : '';
-    const missingMarkup = missing.length ? `<h3>Check your saved bundles</h3>${missing.map(change => `<div><p><strong>${escapeHtml(change.name)}${change.code ? ` · ${escapeHtml(change.code)}` : ''}</strong><span>No longer listed in this catalogue. It will not be included in new shares or quotes.</span></p><button type="button" data-dismiss-saved="${escapeHtml(change.key)}">Dismiss</button></div>`).join('')}` : '';
+    const reservedMarkup = reserved.length ? `<details class="preview-reserved-notice"><summary>${reserved.length} reserved ${reserved.length === 1 ? 'lot' : 'lots'} · Confirm availability</summary><div>${reserved.map(change => `<p><strong>${escapeHtml(change.name)}${change.code ? ` · ${escapeHtml(change.code)}` : ''}</strong><span>${change.kind === 'newly-reserved' ? 'Now reserved. ' : ''}Ask Lucra to confirm availability.</span></p>`).join('')}</div></details>` : '';
+    const missingMarkup = missing.length ? `<h3>Check your saved lots</h3>${missing.map(change => `<div><p><strong>${escapeHtml(change.name)}${change.code ? ` · ${escapeHtml(change.code)}` : ''}</strong><span>No longer listed in this catalogue. It will not be included in new shares or quotes.</span></p><button type="button" data-dismiss-saved="${escapeHtml(change.key)}">Dismiss</button></div>`).join('')}` : '';
     const markup = reservedMarkup + missingMarkup;
 
     if (markup !== previousAlerts) {
@@ -79,7 +79,7 @@ function previewSavedChanges(records, inventory) {
     desktopAlerts.hidden = listAlerts.hidden = changes.length === 0;
     const updated = syncedAt && !Number.isNaN(Date.parse(syncedAt)) ? ` Last updated ${syncDateLabel(syncedAt)}.` : ' Update time not available.';
     setText(noticeText, 'Available means listed in the catalogue; confirm current availability and pricing with Lucra.' + updated);
-    setText(detailNotice, (currentProduct?.reserved ? 'This bundle is reserved. Ask Lucra about availability.' : 'Listed as available. Please confirm current availability with Lucra.') + updated);
+    setText(detailNotice, (currentProduct?.reserved ? 'This lot is reserved. Ask Lucra about availability.' : 'Listed as available. Please confirm current availability with Lucra.') + updated);
     shareList.disabled = selectedPresentationProducts().length === 0;
   }
   [desktopAlerts, listAlerts].forEach(panel => panel.addEventListener('click', event => {
@@ -112,7 +112,7 @@ function previewSavedChanges(records, inventory) {
   bundleFeedback.className = 'preview-share-feedback'; bundleFeedback.setAttribute('role', 'status');
   $('#productDialog .preview-share-row').after(bundleFeedback);
   const bundleShare = $('#shareProduct');
-  bundleShare.textContent = 'Share bundle';
+  bundleShare.textContent = 'Share lot';
   const watchCopy = (button, feedback, message, defaultLabel) => {
     new MutationObserver(() => {
       if (/copied/i.test(button.textContent)) setText(feedback, message);
@@ -120,8 +120,8 @@ function previewSavedChanges(records, inventory) {
       else if (defaultLabel && ['Share customer link', 'Share'].includes(button.textContent)) setText(button, defaultLabel);
     }).observe(button, {childList:true});
   };
-  watchCopy(bundleShare, bundleFeedback, 'Bundle details and public link copied.', 'Share bundle');
-  watchCopy($('#copyLink'), bundleFeedback, 'Bundle page link copied.');
+  watchCopy(bundleShare, bundleFeedback, 'Lot details and public link copied.', 'Share lot');
+  watchCopy($('#copyLink'), bundleFeedback, 'Lot page link copied.');
   // Capture the button before awaiting clipboard access; DOM event.currentTarget
   // is cleared after dispatch in the original async copy handler.
   $('#copyLink').addEventListener('click', async event => {
