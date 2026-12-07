@@ -82,7 +82,7 @@
   list.id = 'inventorySuggestions';
   list.className = 'preview-search-suggestions';
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', 'Material and bundle suggestions');
+  list.setAttribute('aria-label', 'Material and block number suggestions');
   list.hidden = true;
   host.append(list);
   const mobileSearch = matchMedia('(max-width: 1024px), (pointer: coarse)');
@@ -197,7 +197,7 @@
       if (choices.length >= 8) break;
       if (codes.has(product.code)) continue;
       codes.add(product.code);
-      choices.push({value: product.code, label: product.code, detail: product.name});
+      choices.push({value: product.code, label: productBlockLabel(product), detail: product.name});
     }
     list.replaceChildren();
     choices.forEach((choice, index) => {

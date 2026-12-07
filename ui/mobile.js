@@ -181,7 +181,7 @@
   const productToolbar = document.createElement('div');
   productToolbar.className = 'preview-product-toolbar';
   productToolbar.setAttribute('role', 'group');
-  productToolbar.setAttribute('aria-label', 'Bundle gallery controls');
+  productToolbar.setAttribute('aria-label', 'Lot gallery controls');
   $('#productDialog').prepend(productToolbar);
   saveBar.className = 'preview-product-save';
   saveBar.innerHTML = '<span></span><div class="preview-save-controls"><span class="preview-saved-label" hidden>♥ Saved</span><button type="button" class="primary"></button></div>';
@@ -215,10 +215,10 @@
     setText(badge, String(sales ? shortlist.size : total));
     badge.hidden = Number(badge.textContent) === 0;
     $('#previewList').classList.toggle('preview-has-saved', Number(badge.textContent) > 0);
-    $('#previewList').setAttribute('aria-label', `My list, ${badge.textContent} saved bundles`);
+    $('#previewList').setAttribute('aria-label', `My list, ${badge.textContent} saved lots`);
     $('#previewListEmpty').hidden = total > 0;
     $('#previewList').hidden = sharedCollectionActive;
-    setText($('#previewApply'), `Show ${$('#resultCount').textContent || 'bundles'}`);
+    setText($('#previewApply'), `Show ${$('#resultCount').textContent || 'lots'}`);
     const count = activeFilterEntries().length;
     setText(filterCount, String(count));
     filterCount.hidden = count === 0;
@@ -237,7 +237,7 @@
       setText(button, selected ? 'Remove' : '♡ Add to my list');
       saveBar.querySelector('.preview-saved-label').hidden = !selected;
       button.classList.toggle('preview-remove', selected);
-      button.setAttribute('aria-label', selected ? 'Remove bundle from my list' : 'Add bundle to my list');
+      button.setAttribute('aria-label', selected ? 'Remove lot from my list' : 'Add lot to my list');
       button.setAttribute('aria-pressed', String(selected));
     }
     {
@@ -342,7 +342,7 @@
     const selected = presentationSelection.has(key);
     undoSelection = {key, selected:!selected};
     const product = products.find(item => productKey(item) === key);
-    const name = product?.name || 'Bundle';
+    const name = product?.name || 'Lot';
     setText(toast.querySelector('span'), `${name} ${selected ? 'added to' : 'removed from'} My list`);
     const host = document.querySelector('dialog[open]') || document.body;
     if (toast.parentElement !== host) {
@@ -419,7 +419,7 @@
   $('#copyLink').textContent = 'Copy link';
   $('#shareProduct').textContent = 'Share';
   $('#copyLink').title = 'Copy the current page link';
-  $('#shareProduct').title = 'Share the public link and bundle details';
+  $('#shareProduct').title = 'Share the public link and lot details';
   // Larger, shorter helper text in the preview only.
   $('.customer-cta').textContent = 'Ask about pricing and availability.';
   $('.slab-picker-head small').textContent = 'Swipe to find a slab or extra view';

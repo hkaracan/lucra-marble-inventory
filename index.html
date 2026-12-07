@@ -4,16 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#eef7fa" />
-  <meta name="description" content="Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse real bundles, view dimensions and photos, and request a quote." />
+  <meta name="description" content="Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse slab lots, view dimensions and photos, and request a quote." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Lucra Marble" />
   <meta property="og:title" content="Marble &amp; Natural Stone Slabs in Stock | Lucra Marble" />
-  <meta property="og:description" content="Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse real bundles, view dimensions and photos, and request a quote." />
+  <meta property="og:description" content="Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse slab lots, view dimensions and photos, and request a quote." />
   <meta property="og:url" content="https://inventory.lucramarble.com/" />
   <meta property="og:image" content="https://inventory.lucramarble.com/public/lucra-logo.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Marble &amp; Natural Stone Slabs in Stock | Lucra Marble" />
-  <meta name="twitter:description" content="Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse real bundles, view dimensions and photos, and request a quote." />
+  <meta name="twitter:description" content="Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse slab lots, view dimensions and photos, and request a quote." />
   <meta name="twitter:image" content="https://inventory.lucramarble.com/public/lucra-logo.png" />
   <title>Marble &amp; Natural Stone Slabs in Stock | Lucra Marble</title>
   <link rel="icon" href="public/lucra-logo-square.png" />
@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="ui/qr-labels.css?v=1">
   <link rel="stylesheet" href="ui/sales-workspace.css?v=ea1ba945b248">
   <link rel="stylesheet" href="ui/list-undo.css?v=212b768f678f">
+  <link rel="stylesheet" href="ui/inventory-statistics.css?v=4">
 </head>
 <body class="mobile-preview">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -52,7 +53,7 @@
         <p class="eyebrow" data-i18n="heroEyebrow">DENIZLI SLAB INVENTORY</p>
         <h1><span data-i18n="heroTitle">Available natural stone,</span><br><em data-i18n="heroTitleEm">ready to discover.</em></h1>
       </div>
-      <p class="hero-copy" data-i18n="heroCopy">Explore Lucra Marble's current slab collection. Search by material, browse individual bundles, and view every slab in detail.</p>
+      <p class="hero-copy" data-i18n="heroCopy">Explore Lucra Marble's current slab collection. Search by material, browse slab lots, and view every slab in detail.</p>
     </section>
 
     <section class="catalog" id="catalog" tabindex="-1" aria-labelledby="catalogTitle">
@@ -79,18 +80,23 @@
 
       <div class="controls">
           <label class="search" for="searchInput">
-          <span aria-hidden="true">⌕</span><span class="sr-only" id="searchLabel" data-i18n="searchLabel">Search material or bundle ID</span>
-          <input id="searchInput" type="search" enterkeyhint="search" aria-labelledby="searchLabel" placeholder="Search material or bundle ID" data-i18n-placeholder="searchPlaceholder" autocomplete="off" />
+          <span aria-hidden="true">⌕</span><span class="sr-only" id="searchLabel" data-i18n="searchLabel">Search material or block number</span>
+          <input id="searchInput" type="search" enterkeyhint="search" aria-labelledby="searchLabel" placeholder="Material or block number" data-i18n-placeholder="searchPlaceholder" autocomplete="off" />
         </label>
         <div class="filters" id="inventoryFilters" role="group" aria-labelledby="inventoryFiltersLabel">
           <span class="sr-only" id="inventoryFiltersLabel" data-i18n="inventoryFiltersLabel">Inventory filters</span>
-          <button class="filter active" data-filter="all" data-i18n="allBundles" type="button" aria-pressed="true">All bundles</button>
+          <button class="filter active" data-filter="all" data-i18n="allBundles" type="button" aria-pressed="true">All lots</button>
           <button class="filter" data-filter="available" data-i18n="available" type="button" aria-pressed="false">Available</button>
           <button class="filter" data-filter="reserved" data-i18n="reserved" type="button" aria-pressed="false">Reserved</button>
           <button class="filter" data-filter="recent" data-i18n="recentlyAdded" type="button" aria-pressed="false">Recently added</button>
         </div>
       </div>
       <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
+      <dl class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
+        <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
+        <div><dt>Unique slab photos</dt><dd data-stock="photos"></dd></div>
+        <div><dt>Total area</dt><dd data-stock="area"></dd></div>
+      </dl>
       <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
       <div class="advanced-filters" id="advancedFilters" aria-label="More inventory filters">
         <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
@@ -111,10 +117,10 @@
         <div class="presentation-collection-copy">
           <p class="eyebrow" data-i18n="customerCollection">YOUR LIST</p>
           <label class="collection-title-field"><span data-i18n="collectionTitleLabel">List title</span><input id="presentationCollectionName" type="text" maxlength="80" data-i18n-placeholder="collectionTitlePlaceholder" placeholder="Optional project or customer name" /></label>
-          <strong id="presentationCollectionTitle">0 bundles selected</strong>
+          <strong id="presentationCollectionTitle">0 lots selected</strong>
           <span id="presentationCollectionSummary"></span>
           <details class="collection-review">
-            <summary data-i18n="reviewSelection">Review selected bundles</summary>
+            <summary data-i18n="reviewSelection">Review selected lots</summary>
             <div id="presentationCollectionItems" class="collection-review-list"></div>
           </details>
           <span data-i18n="customerCollectionHint">Create a short list to share or print for a customer.</span>
@@ -138,7 +144,7 @@
             <p class="sales-dashboard-hint" data-i18n="salesHint">Click a product row to open its full image gallery and packing-list details.</p>
             <p class="catalogue-freshness-note sales-only" id="catalogueFreshness" role="status" aria-live="polite" hidden></p>
           </div>
-          <label class="show-missing"><input id="showMissingPacking" type="checkbox" checked /> <span data-i18n="showMissingPacking">Include bundles without packing lists</span></label>
+          <label class="show-missing"><input id="showMissingPacking" type="checkbox" checked /> <span data-i18n="showMissingPacking">Include lots without packing lists</span></label>
         </div>
         <div class="sales-kpis" id="salesKpis"></div>
         <section class="latest-sync" aria-labelledby="latestSyncTitle">
@@ -222,7 +228,7 @@
 
       <div class="grid" id="productGrid"></div>
       <div class="empty" id="emptyState" hidden>
-        <p data-i18n="noMatchingBundles">No matching bundles</p><span data-i18n="tryAnother">Try another material name or clear the filter.</span>
+        <p data-i18n="noMatchingBundles">No matching lots</p><span data-i18n="tryAnother">Try another material name or clear the filter.</span>
       </div>
     </section>
   </main>
@@ -250,7 +256,7 @@
         <button class="gallery-retry" id="galleryRetry" type="button" hidden data-i18n="retryImage">Retry image</button>
       </div>
         <div class="dialog-info">
-        <div class="dialog-title-row"><div><p class="eyebrow"><span data-i18n="bundle">BUNDLE</span> <span id="dialogCode"></span></p><h2 id="dialogName"></h2></div><span id="dialogStatus"></span></div>
+        <div class="dialog-title-row"><div><p class="eyebrow" id="dialogBlockNumber" hidden><span data-i18n="blockNumber">Block number</span> <span id="dialogCode"></span></p><h2 id="dialogName"></h2></div><span id="dialogStatus"></span></div>
         <div class="slab-picker" id="slabPickerWrap">
           <div class="slab-picker-head"><span data-i18n="jumpToSlab">Jump to slab</span><small data-i18n="slabPickerHint">Select a slab number or additional view</small></div>
           <div class="slab-numbers" id="slabNumbers" role="group" aria-label="Select slab number"></div>
@@ -270,13 +276,13 @@
           <button id="whatsappProduct" class="secondary" type="button" data-i18n="askLucraWhatsApp">Ask Lucra on WhatsApp</button>
         </div>
         <div class="dialog-actions">
-          <button id="copyLink" class="primary" type="button" data-i18n="copyLink">Copy bundle link</button>
+          <button id="copyLink" class="primary" type="button" data-i18n="copyLink">Copy lot link</button>
           <a id="openProductLink" class="secondary" target="_blank" rel="noopener noreferrer" data-i18n="openLink">Open link</a>
           <button id="shareProduct" class="secondary" type="button" data-i18n="shareCustomer">Share customer link</button>
-          <button id="printProduct" class="secondary" type="button" data-i18n="printSheet">Print bundle sheet</button>
+          <button id="printProduct" class="secondary" type="button" data-i18n="printSheet">Print lot sheet</button>
           <a id="openDrive" class="secondary customer-drive-link" target="_blank" rel="noreferrer" data-i18n="openDrive">Open in Drive</a>
         </div>
-        <div class="bundle-qr-panel" id="bundleQrPanel" hidden aria-label="QR code for this bundle"></div>
+        <div class="bundle-qr-panel" id="bundleQrPanel" hidden aria-label="QR code for this lot"></div>
       </div>
     </div>
   </dialog>
@@ -303,7 +309,7 @@
     <div class="compare-shell">
       <button class="dialog-close" id="compareClose" type="button" aria-label="Close comparison">×</button>
       <p class="eyebrow" data-i18n="shortlist">SHORTLIST</p>
-      <h2 id="compareTitle" data-i18n="compareBundles">Compare selected bundles</h2>
+      <h2 id="compareTitle" data-i18n="compareBundles">Compare selected lots</h2>
       <div class="compare-content" id="compareContent"></div>
       <div class="dialog-actions">
         <button id="copyCompare" class="primary" type="button" data-i18n="copyComparison">Copy comparison</button>
@@ -317,10 +323,10 @@
       <button class="dialog-close" id="shortlistQuoteClose" type="button" aria-label="Close quote request">×</button>
       <p class="eyebrow" data-i18n="shortlist">SHORTLIST</p>
       <h2 id="shortlistQuoteTitle" data-i18n="shortlistQuoteTitle">Request a quote</h2>
-      <p class="quote-hint" data-i18n="shortlistQuoteHint">Send one enquiry for the selected bundles, quantities, delivery destination, and contact details.</p>
+      <p class="quote-hint" data-i18n="shortlistQuoteHint">Send one enquiry for the selected lots, quantities, delivery destination, and contact details.</p>
       <form id="shortlistQuoteForm">
         <section class="quote-items-section" aria-labelledby="selectedQuoteBundlesTitle">
-          <h3 id="selectedQuoteBundlesTitle" data-i18n="selectedQuoteBundles">Selected bundles</h3>
+          <h3 id="selectedQuoteBundlesTitle" data-i18n="selectedQuoteBundles">Selected lots</h3>
           <div id="shortlistQuoteItems" class="quote-items"></div>
         </section>
         <div class="quote-form-grid">
@@ -344,7 +350,9 @@
   <script src="data/inventory.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js?v=20260930-01"></script>
-  <script src="app.js?v=920cf5463215"></script>
+  <script src="ui/sizing.js?v=6f49d8278ac1"></script>
+  <script src="ui/inventory-statistics.js?v=3"></script>
+  <script src="app.js?v=920cf5463215-lots-2"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
     <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true">▦</span>Inventory</button>
     <button type="button" id="previewList"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span>My list</button>
@@ -352,27 +360,26 @@
   <dialog id="previewFilters" class="preview-sheet" aria-labelledby="previewFiltersTitle">
     <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close filters">×</button><h2 id="previewFiltersTitle">Filters</h2></header>
     <div class="preview-sheet-body" id="previewFilterBody"></div>
-    <footer class="preview-sheet-footer"><button type="button" id="previewReset">Clear all</button><button type="button" class="primary" id="previewApply">Show bundles</button></footer>
+    <footer class="preview-sheet-footer"><button type="button" id="previewReset">Clear all</button><button type="button" class="primary" id="previewApply">Show lots</button></footer>
   </dialog>
   <dialog id="previewListDialog" class="preview-sheet" aria-labelledby="previewListTitle">
     <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close my list">×</button><h2 id="previewListTitle">My list</h2></header>
-    <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save bundles using the heart on a photo. Your sharing, quote, and print options will appear here.</p></div>
+    <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the heart on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
   <script src="ui/material-categories.js?v=c10d1246e668"></script>
-  <script src="ui/categories.js?v=d829f9ceb472"></script>
-  <script src="ui/mobile.js?v=365518e3b4f1"></script>
-  <script src="ui/browsing.js?v=d76a28ca84e0"></script>
-  <script src="ui/reliability.js?v=bb10e5987a28"></script>
+  <script src="ui/categories.js?v=d829f9ceb472-lots"></script>
+  <script src="ui/mobile.js?v=365518e3b4f1-lots"></script>
+  <script src="ui/browsing.js?v=d76a28ca84e0-lots"></script>
+  <script src="ui/reliability.js?v=bb10e5987a28-lots"></script>
 
 
-  <script src="ui/discovery.js?v=1e1398be173b"></script>
+  <script src="ui/discovery.js?v=1e1398be173b-lots"></script>
   <script src="ui/quality.js?v=9400bdf5ea"></script>
-  <script src="ui/sizing.js?v=6f49d8278ac1"></script>
-<script src="ui/refinements.js?v=86200cbc6d94"></script>
+<script src="ui/refinements.js?v=86200cbc6d94-lots"></script>
 <script src="ui/analytics-policy.js?v=e893c749abb4"></script>
 <script src="ui/analytics.js?v=74a044adf743"></script>
   <script src="ui/qr-labels.js?v=1"></script>
-  <script src="ui/sales-workspace.js?v=a5df891ceaf7"></script>
+  <script src="ui/sales-workspace.js?v=a5df891ceaf7-lots"></script>
   <script src="ui/list-undo.js?v=d4f0f4e0484d"></script>
 </body>
 </html>
