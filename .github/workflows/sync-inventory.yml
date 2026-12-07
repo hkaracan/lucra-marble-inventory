@@ -23,7 +23,9 @@ jobs:
   sync:
     name: Read public Drive and deploy catalogue
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
+    env:
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -102,6 +104,7 @@ jobs:
         id: upload
         uses: actions/upload-pages-artifact@v5.0.0
         with:
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: .
 
       - name: Wait for Pages artifact to become available
@@ -112,7 +115,7 @@ jobs:
           # Upload can finish before the artifact appears in the run's listing.
           for attempt in {1..12}; do
             if count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
-              -f name=github-pages \
+              -f name="$PAGES_ARTIFACT_NAME" \
               --jq '[.artifacts[] | select((.id | tostring) == env.PAGES_ARTIFACT_ID and .expired == false)] | length'); then
               if [ "$count" = "1" ]; then
                 echo "Pages artifact $PAGES_ARTIFACT_ID is ready."
@@ -131,12 +134,15 @@ jobs:
         if: success()
         id: deployment
         uses: actions/deploy-pages@v5.0.1
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
 
       - name: Verify the new catalogue is live
+        timeout-minutes: 11
         run: >-
           python tools/check_inventory_freshness.py
           --expected-inventory data/inventory.json
-          --attempts 7 --retry-delay 10
+          --attempts 61 --retry-delay 10 --wait-seconds 600
 
       - name: Explain failed inventory update
         if: failure()
