@@ -54,16 +54,31 @@ test('K5508, K4987 and K1442 have an eight-bundle fit regardless of selection or
   }
 });
 
+test('comparable long bundles build from four closed-end lanes into the same eight-lane zipper', () => {
+  const units = [10, 8, 9, 10, 9, 8, 9, 10].map((slabs, i) => bundle([3250, slabs], i));
+  const spec = equipment[20];
+  const full = arrange(units, spec);
+  assert.equal(full.placed.length, 8);
+  assert.ok(full.zipper);
+  for (const qty of [1, 4, 5, 8]) {
+    const active = units.slice(0, qty);
+    const layout = arrange(active, spec);
+    assert.deepEqual(layout.placed.map(({ x, y }) => [x, y]), full.placed.slice(0, qty).map(({ x, y }) => [x, y]));
+    verify(layout, spec, active);
+  }
+  assert.ok(full.placed.slice(0, 4).every(u => u.x === packing.clearanceMm));
+  assert.ok(full.placed.slice(4).every(u => u.x + u.length + packing.clearanceMm === spec.length));
+});
+
 test('20 and 40 ft combined usage accounts for both floor areas', () => {
   const plans = [20,40].map((type,i) => {
-    const units = Array(i+1).fill([3000,10]).map(bundle);
+    const units = Array(i+1).fill([2800,10]).map(bundle);
     return { units, spec: equipment[type], layout: arrange(units, equipment[type]) };
   });
   const usage = spaceUsage(plans);
   assert.equal(usage.bundleSpaces, 0);
-  assert.ok(Math.abs(usage.fill - (3*3000*420)/((5900+12032)*2352)) < 1e-10);
+  assert.ok(Math.abs(usage.fill - (3*2800*420)/((5900+12032)*2352)) < 1e-10);
 });
-
 test('varied straight and staggered placements respect wall, slab and frame clearances', () => {
   let seed = 732;
   const pick = n => (seed = seed * 16807 % 2147483647) % n;

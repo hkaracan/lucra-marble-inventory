@@ -122,6 +122,27 @@ test('opens a new 20 ft container at the eight-bundle limit and removes it when 
   assert.equal(planAfterBundleChange(restored, lots, { removing: true }).plans.length, 1);
 });
 
+test('opens an additional container before eight when no smaller bundle fits the existing plan', () => {
+  const id = 'drive-long';
+  const lots = indexLots([{ folderId: 'long', pcs: 60, lines: [{ pcs: 60, heightCm: 355, sqm: 300 }] }]);
+  const state = restoreDraft();
+  setQuantity(state, id, lots.get(id), 4);
+  rememberPlacements(state, planShipment(state, lots).plans);
+  setQuantity(state, id, lots.get(id), 5);
+  assert.equal(planShipment(state, lots).waiting[0].alternative, null);
+  const result = planAfterBundleChange(state, lots, { entering: [id + ':5'] });
+  assert.deepEqual(result.plans.map(plan => plan.units.length), [4, 1]);
+  assert.equal(result.plans[1].units[0].number, 5);
+
+  const unknown = 'drive-unknown';
+  const withoutSizes = indexLots([{ folderId: 'unknown', pcs: 10 }]);
+  const missing = restoreDraft();
+  setQuantity(missing, unknown, withoutSizes.get(unknown), 1);
+  const pending = planAfterBundleChange(missing, withoutSizes, { entering: [unknown + ':1'] });
+  assert.equal(pending.plans.length, 1);
+  assert.equal(pending.unplaced[0].reason, 'Slab length unavailable');
+});
+
 test('keeps later bundles in place until the customer accepts a move', () => {
   const lots = indexLots([1800, 1200, 1300].map((kg, i) => ({
     folderId: 'move-' + i, pcs: 10, lines: [{ pcs: 10, heightCm: 200, sqm: (kg - 80) / 56 }],
@@ -238,6 +259,10 @@ test('fits different lengths from two lots only when their frames, slabs and pay
   assert.equal(plan.layout.placed.length, 8);
   assert.deepEqual(spaceUsage([plan]), { fill: 1, bundleSpaces: 8 });
   assert.ok(plan.layout.zipper.mixedDimensions);
+  const [rear, door] = [plan.layout.placed.slice(0, 4), plan.layout.placed.slice(4)];
+  assert.ok(rear.every(unit => unit.x === 50));
+  assert.ok(door.every(unit => unit.x + unit.length + 50 === plan.spec.length));
+  for (const row of [rear, door]) assert.ok(row.every((unit, i) => i === 0 || unit.y > row[i - 1].y));
   assert.ok(Math.abs(plan.kg - 25517.44) < 1e-6);
   const shapes = plan.layout.placed.map(unit => [
     { x: unit.x, y: unit.y + (unit.width - unit.slabDepth) / 2, length: unit.length, width: unit.slabDepth },

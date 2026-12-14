@@ -1,7 +1,7 @@
 (function (root) {
   const packing = {
     kgPerSqm: 56, frameKg: 80, slabThicknessMm: 20, addedDepthMm: 220, maxBundleKg: 3800,
-    minBundleSlabs: 3,
+    minBundleSlabs: 3, maxBundleSlabs: 12,
     clearanceMm: 50, zipperMaxLengthMm: 3500, zipperReferenceLanes: 8,
   };
   const equipment = {
@@ -38,7 +38,7 @@
       const best = Array(count + 1);
       best[count] = { groups: 0, squaredSizes: 0, peak: 0 };
       for (let at = count - 1; at >= 0; at--) {
-        for (let size = Math.min(12, count - at); size >= minimum; size--) {
+        for (let size = Math.min(packing.maxBundleSlabs, count - at); size >= minimum; size--) {
           const next = best[at + size];
           const mass = known ? (prefix[at + size] - prefix[at]) + packing.frameKg : null;
           if (!next || mass > packing.maxBundleKg + 1e-8) continue;
@@ -103,13 +103,6 @@
   }
 
   function straightResult(placed, unplaced, container) {
-    // Translate the complete footprint as one piece so inter-package gaps stay intact.
-    const right = placed.reduce((end, unit) => Math.max(end, unit.x + unit.length), 0);
-    const bottom = placed.reduce((end, unit) => Math.max(end, unit.y + unit.width), 0);
-    for (const unit of placed) {
-      unit.x += (container.length - packing.clearanceMm - right) / 2;
-      unit.y += (container.width - packing.clearanceMm - bottom) / 2;
-    }
     const coverage = placed.reduce((sum, unit) => sum + unit.length * unit.width, 0);
     return { placed, unplaced, fill: coverage / (container.length * container.width) };
   }
@@ -158,11 +151,6 @@
   }
 
   function zipperResult(placed, container, zipper) {
-    if (!placed[0]?.example) {
-      const top = Math.min(...placed.map(unit => unit.y));
-      const bottom = Math.max(...placed.map(unit => unit.y + unit.width));
-      for (const unit of placed) unit.y += (container.width - bottom - top) / 2;
-    }
     const coverage = placed.reduce((sum, unit) =>
       sum + unit.length * unit.slabDepth + (unit.frameSpan ?? zipper.frameSpan) * (unit.width - unit.slabDepth), 0);
     return { placed, unplaced: [], fill: coverage / (container.length * container.width), zipper };
@@ -212,7 +200,7 @@
     return zipperResult(placed, container, geometry);
   }
 
-  function arrangeStaggeredZipper(units, container) {
+  function arrangeStaggeredZipper(units, container, lanesOnly = false) {
     const gap = packing.clearanceMm;
     const profiles = units.map(unit => {
       const { frameSpan } = zipperGeometry(unit.length, container);
@@ -243,6 +231,40 @@
       return minimum;
     }));
 
+    // Reserve the same four lanes at each end from the first bundle onward.
+    // Check every occupied lane against the actual slab and frame clearances.
+    const laneCount = packing.zipperReferenceLanes;
+    const rearCount = laneCount / 2;
+    const laneWidth = packing.addedDepthMm + packing.maxBundleSlabs * packing.slabThicknessMm;
+    const pitch = (container.width - 2 * gap - laneWidth) / (laneCount - 1);
+    const laneParts = units.map((unit, i) => {
+      const atDoor = i >= rearCount;
+      const lane = atDoor ? (i - rearCount) * 2 + 1 : i * 2;
+      return { p: 2 * i + Number(atDoor), lane, center: gap + laneWidth / 2 + lane * pitch };
+    });
+    const laneFit = parts => parts.every(({ p, center }, i) => center - units[i].width / 2 >= gap &&
+        center + units[i].width / 2 + gap <= container.width &&
+        parts.slice(0, i).every(prior => Math.abs(center - prior.center) + 1e-8 >= separations[p][prior.p]));
+    const fromLanes = parts => {
+      const length = units[0].length;
+      const geometry = units.every(unit => unit.length === length) ? zipperGeometry(length, container) : { mixedDimensions: true };
+      const placed = parts.map(({ p, center }, i) => ({ ...units[i], x: positions[p].x,
+        y: center - units[i].width / 2, frameSpan: profiles[i].frameSpan }));
+      return zipperResult(placed, container, geometry);
+    };
+    if (laneFit(laneParts)) return fromLanes(laneParts);
+    // For a mixed load, adjust the gaps before changing the order or the end
+    // of any bundle. A wider gap here can use spare room between other bundles.
+    const across = [...laneParts].sort((a, b) => a.lane - b.lane);
+    for (const [i, part] of across.entries()) {
+      part.center = gap + units[positions[part.p].i].width / 2;
+      for (const prior of across.slice(0, i)) {
+        part.center = Math.max(part.center, prior.center + separations[prior.p][part.p]);
+      }
+    }
+    if (laneFit(laneParts)) return fromLanes(laneParts);
+    if (lanesOnly) return null;
+
     // For up to eight bundles, search both ends in crosswise order. The
     // minimum span through adjacent pairs is a lower bound. It can rule out
     // a branch, but only checks against ALL previous frames can accept one.
@@ -267,7 +289,8 @@
     const equivalent = units.map((unit, i) => {
       let previous = 0;
       for (let j = 0; j < i; j++) {
-        if (half[i] === half[j] && separations[2*i].every((d, k) => d === separations[2*j][k])) {
+        if ((i < rearCount) === (j < rearCount) &&
+            half[i] === half[j] && separations[2*i].every((d, k) => d === separations[2*j][k])) {
           previous |= 1 << j;
         }
       }
@@ -275,13 +298,12 @@
     });
     const parts = [];
     const seen = [];
-    function search(mask, edge, starts) {
+    function search(mask, edge, starts, keepEnds) {
       if (!mask) {
-        const offset = (container.width - gap - edge) / 2;
         const placed = [];
         for (const part of parts) {
           const { i, x } = positions[part.p];
-          placed[i] = { ...units[i], x, y: part.center + offset - half[i], frameSpan: profiles[i].frameSpan };
+          placed[i] = { ...units[i], x, y: part.center - half[i], frameSpan: profiles[i].frameSpan };
         }
         return zipperResult(placed, container, { mixedDimensions: true });
       }
@@ -297,7 +319,7 @@
         const earliest = Math.min(starts[2*i], starts[2*i+1]);
         if (earliest + half[i] + gap > container.width) return null;
         for (let p = 2*i; p <= 2*i+1; p++) {
-          if (!parts.length && p % 2) continue;
+          if (keepEnds ? p % 2 !== Number(i >= rearCount) : !parts.length && p % 2) continue;
           const center = starts[p];
           const nextEdge = Math.max(edge, center + half[i]);
           const bound = Math.max(nextEdge, center + tailWidth);
@@ -310,21 +332,27 @@
         const nextStarts = starts.map((v, k) => remaining & positions[k].bit ?
           Math.max(v, center + separations[p][k]) : 0);
         parts.push(choice);
-        const result = search(remaining, nextEdge, nextStarts);
+        const result = search(remaining, nextEdge, nextStarts, keepEnds);
         if (result) return result;
         parts.pop();
       }
       previous.push(starts);
       return null;
     }
-    return search((1 << n) - 1, 0, positions.map(pos => gap + half[pos.i]));
+    const mask = (1 << n) - 1;
+    const starts = positions.map(pos => gap + half[pos.i]);
+    const sameEnds = search(mask, 0, starts, true);
+    if (sameEnds) return sameEnds;
+    seen.length = 0;
+    return search(mask, 0, starts, false);
   }
 
-  function arrangeZipper(units, container) {
+  function arrangeZipper(units, container, lanesOnly = false) {
     if (!container.zipper || !units.length || units.length > packing.zipperReferenceLanes ||
         units.some(unit => !(unit.length > 0 && unit.length <= packing.zipperMaxLengthMm) ||
           !(unit.slabDepth > 0 && unit.slabDepth < unit.width) || unit.width > container.doorWidth ||
           zipperGeometry(unit.length, container).frameSpan <= 0)) return null;
+    if (lanesOnly) return arrangeStaggeredZipper(units, container, true);
     const { length } = units[0];
     if (2 * length > container.length - 2 * packing.clearanceMm && units.every(unit => unit.length === length)) {
       return arrangeUniformZipper(units, container) ?? arrangeStaggeredZipper(units, container);
@@ -333,10 +361,10 @@
   }
 
   function arrange(units, container) {
-    // Keep the warehouse example in the same lanes as its quantity changes.
-    if (units[0]?.example) {
-      const demo = arrangeZipper(units, container);
-      if (demo) return demo;
+    const straightRowLength = (container.length - 2 * packing.clearanceMm) / 2;
+    if (container.zipper && units.length && units.every(unit => unit.length > straightRowLength)) {
+      const staggered = arrangeZipper(units, container, true);
+      if (staggered) return staggered;
     }
     const straight = arrangeStraight(units, container);
     if (!straight.unplaced.length) return straight;
@@ -354,7 +382,7 @@
     return (Array.isArray(value) ? value : []).filter(item => {
       if (!item || !Number.isInteger(item.slot) || item.slot < 1 || item.slot > (qty ?? 10000) || slots.has(item.slot) ||
           !Number.isInteger(item.source) || item.source < 1 || item.source > 10000 || sources.has(item.source) ||
-          !Number.isInteger(item.slabs) || item.slabs < packing.minBundleSlabs || item.slabs >= 12) return false;
+          !Number.isInteger(item.slabs) || item.slabs < packing.minBundleSlabs || item.slabs >= packing.maxBundleSlabs) return false;
       slots.add(item.slot);
       sources.add(item.source);
       return true;
@@ -626,18 +654,15 @@
   function planAfterBundleChange(state, products, { entering = [], removing = false, preferred = null } = {}) {
     let shipment = planShipment(state, products, preferred);
     const added = new Set(entering);
-    while (added.size && state.containers.length < 100 &&
-        shipment.plans.every(plan => plan.spec.bundleSpaces && plan.units.length === plan.spec.bundleSpaces) &&
-        shipment.waiting.some(entry => entry.canAddContainer)) {
+    while (added.size && state.containers.length < 100) {
+      const overflow = shipment.waiting.find(({ unit, canAddContainer, alternative }) =>
+        canAddContainer && !alternative && added.has(unit.lotId + ':' + unit.number));
+      if (!overflow) break;
       const config = nextContainerConfig(state);
-      const next = containerPlan(config);
-      // Packing can move an earlier selection to the next container. At least one
-      // newly selected bundle must be loadable there before we open it.
-      const canLoadAdded = [...shipment.selected.values()].some(units => units.some(unit =>
-        added.has(unit.lotId + ':' + unit.number) && fits(next, [unit])));
-      if (!canLoadAdded) break;
-      state.containers.push(config);
+      const container = state.containers.push(config) - 1;
       rememberPlacements(state, shipment.plans);
+      const { lotId, number, source } = overflow.unit;
+      state.placements.push({ lotId, number, source, container });
       shipment = planShipment(state, products, preferred);
     }
     return removing ? removeEmptyContainers(state, products, shipment) : shipment;

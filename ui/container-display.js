@@ -115,12 +115,14 @@
       </section>`;
   }
 
-  function quantityMarkup(qty, max, label, reserved = false) {
+  function quantityMarkup(qty, max, label, reserved = false, missingSize = false) {
     if (!max) return '';
     const safe = escape(label);
-    if (!qty) return `<button type="button" class="cb-quick-add" data-cb-quantity="1" aria-label="Add one estimated bundle of ${safe} to container" title="Add to container">${icon}<span aria-hidden="true">+</span></button>`;
-    return `<div class="cb-stepper${reserved ? ' cb-lot-reserved' : ''}" role="group" aria-label="Bundle quantity for ${safe}${reserved ? '. Availability unconfirmed' : ''}">
-      <span class="cb-stepper-label">${reserved ? 'Reserved · Bundles' : 'Bundles'}</span>
+    const warningClass = reserved || missingSize ? ' cb-lot-reserved' : '';
+    const sizeWarning = missingSize ? '. Slab dimensions needed for packing' : '';
+    if (!qty) return `<button type="button" class="cb-quick-add${warningClass}" data-cb-quantity="1" aria-label="Add one estimated bundle of ${safe} to container${sizeWarning}" title="${missingSize ? 'Add for review · Slab dimensions needed' : 'Add to container'}">${icon}<span aria-hidden="true">${missingSize ? '!' : '+'}</span></button>`;
+    return `<div class="cb-stepper${warningClass}" role="group" aria-label="Bundle quantity for ${safe}${reserved ? '. Availability unconfirmed' : ''}${sizeWarning}">
+      <span class="cb-stepper-label">${missingSize ? 'Size needed' : reserved ? 'Reserved · Bundles' : 'Bundles'}</span>
       <div class="cb-stepper-controls">
         <button type="button" data-cb-quantity="-1" aria-label="Remove one bundle of ${safe}">−</button>
         <output aria-label="Selected bundles">${qty}</output>

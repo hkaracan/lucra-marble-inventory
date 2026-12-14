@@ -109,7 +109,7 @@
           <button type="button" class="cb-secondary" data-restore-size="${unit.number}">Restore bundle ${unit.number} to ${unit.originalSlabs} slabs</button></p>`).join('')}
         ${lot?.units.length ? confirmReserved ?
           '<button type="button" class="cb-secondary cb-review-reserved" data-review-reserved>Review reserved lot</button>' :
-          quantityMarkup(qty, lot.units.length, lotLabel(lot), lot.reserved) : ''}
+          quantityMarkup(qty, lot.units.length, lotLabel(lot), lot.reserved, !lot.units[0].length) : ''}
         </article>`;
     }).join('') || '<p class="cb-message">Add bundles from inventory to start a plan.</p>';
   }
@@ -137,7 +137,7 @@
       ${state.lots.length ? `<div><strong>${heading}</strong>${placementIssues.size ? `<span>${unknown ? `${plural(placementIssues.size, 'lot')} need${placementIssues.size === 1 ? 's' : ''} review` :
         `${pending} need${pending === 1 ? 's' : ''} ${[...placementIssues.values()].every(issue => [...issue.reasons].every(reason => reason.startsWith('Missing') || reason === 'Bundle weight unavailable')) ? 'packing data' : 'review'}`}</span>` : ''}</div>
         ` : ''}
-      ${automaticAdded ? `<p class="cb-auto-container-note">${automaticContainerTitle(shipment.plans.length - automaticAdded + 1, automaticAdded)}. The previous containers reached their eight-bundle limit.</p>` : ''}
+      ${automaticAdded ? `<p class="cb-auto-container-note">${automaticContainerTitle(shipment.plans.length - automaticAdded + 1, automaticAdded)}. The existing load reached a packing limit.</p>` : ''}
       ${feedback ? `<p class="cb-auto-container-note">${escape(feedback)}</p>` : ''}
       </div>` : '';
   }
@@ -263,7 +263,8 @@
     });
     const automaticAdded = Math.max(0, state.containers.length - containerCount);
     const removed = containerCount - state.containers.length;
-    render({ enteringBundles, showNewBundle: enteringBundles.length > 0, exiting, nextShipment: persist(nextShipment), automaticAdded,
+    if (removed > 0) active = nextShipment.plans.length - 1;
+    render({ enteringBundles, showNewBundle: enteringBundles.length > 0, exiting: removed > 0 ? null : exiting, nextShipment: persist(nextShipment), automaticAdded,
       feedback: removed > 0 ? `${plural(removed, 'empty container')} removed.` : '' });
     $('cbLive').textContent = `${lotLabel(products.get(id))} · ${plural(after, 'bundle')} selected.`;
     return true;
@@ -319,6 +320,7 @@
       state.lots = state.lots.filter(item => item.id !== id);
       const nextShipment = persist(core.planAfterBundleChange(state, products, { removing: true }));
       const removed = shipment.plans.length - nextShipment.plans.length;
+      if (removed > 0) active = nextShipment.plans.length - 1;
       render({ nextShipment, feedback: removed ? `${plural(removed, 'empty container')} removed.` : '' });
     } else if (!changeQuantity(id, Number(delta.dataset.cbQuantity))) return;
     const row = [...$('cbLots').children].find(item => item.dataset.id === id);

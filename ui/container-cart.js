@@ -46,7 +46,7 @@
   function lotControl(id, lot) {
     const hasBundles = lot.units.length > 0;
     if (hasBundles && !core.needsReservedConfirmation(state, id, lot)) {
-      return quantityMarkup(qty(id), lot.units.length, lotLabel(lot), lot.reserved);
+      return quantityMarkup(qty(id), lot.units.length, lotLabel(lot), lot.reserved, !lot.units[0].length);
     }
     const title = hasBundles ? 'Reserved lot' : 'Packing details needed';
     const label = hasBundles ? 'Review availability before adding to a container' : packingMessage;
@@ -177,6 +177,7 @@
     const number = diagramPlans.findIndex(plan => plan.units.some(unit => unit.lotId === id && unit.number === unitNumber));
     const placement = diagramPlans[number];
     const containersAdded = shipment.plans.length - previous.plans.length;
+    const diagramPlan = containersAdded < 0 ? shipment.plans.at(-1) : placement;
     const waiting = !removing && !placement && shipment.waiting.find(item => item.unit.lotId === id && item.unit.number === unitNumber);
     const title = containersAdded > 0 ? automaticContainerTitle(previous.plans.length + 1, containersAdded) :
       removing ? 'Bundle removed' : placement ? `Added to container ${number + 1}` : waiting ? 'Bundle waiting for space' : 'Added for review';
@@ -184,18 +185,23 @@
     const newZipper = placement?.layout.zipper && !previous.plans[number]?.layout.zipper;
     const lot = products.get(id);
     const explanation = [
-      containersAdded > 0 ? 'The previous containers reached their eight-bundle limit.' : '',
+      containersAdded > 0 ? 'The existing load reached a packing limit.' : '',
       containersAdded < 0 ? `${plural(-containersAdded, 'empty container')} removed.` :
         removing && suggestedMove ? 'Open the container plan to review the suggested bundle move.' : '',
       waiting ? `${fitReason(waiting.issues[0])}${waiting.alternative ? ` ${plural(waiting.alternative.slabs, 'slab')} can fit.` : ''}` :
-        !removing && newZipper ? 'Bundles staggered in a zipper layout.' : !removing && !placement ? issue?.reason : '',
+        !removing && newZipper ? 'Bundles staggered in a zipper layout.' : !removing && !placement ?
+          (issue?.reason === 'Slab length unavailable' ? 'Slab dimensions are needed to place this bundle.' : issue?.reason) : '',
+      waiting && !waiting.canAddContainer && waiting.nextIssues.length ?
+        `New ${waiting.nextType} ft container · ${fitReason(waiting.nextIssues[0])}` : '',
       !removing && lot.reserved ? 'Reserved · availability unconfirmed.' : '',
     ].filter(Boolean).join(' ');
     live.textContent = `${title}. ${lotLabel(products.get(id))}. ${after} selected.${explanation ? ' ' + explanation : ''}`;
     notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>${title}</strong><p>${escape(lotLabel(products.get(id)))}</p></div>
       <button type="button" data-cb-undo>Undo</button></div>
       ${explanation ? `<p class="cb-notice-explanation">${escape(explanation)}</p>` : ''}
-      ${placement ? floorDiagram(placement.spec, placement.layout, products, removing ? [] : [bundleKey], 'Notice', removing ? [bundleKey] : []) : ''}`;
+      ${waiting?.alternative ? '<button type="button" data-cb-review>Review fit options</button>' : ''}
+      ${diagramPlan ? floorDiagram(diagramPlan.spec, diagramPlan.layout, products, removing ? [] : [bundleKey], 'Notice',
+        removing && containersAdded === 0 ? [bundleKey] : []) : ''}`;
     revealNotice(control, explanation ? 6500 : 4200);
   }
   function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments } = {}) {
@@ -219,7 +225,7 @@
     const entering = Array.from({ length: Math.max(0, after - before) }, (_, i) => id + ':' + (before + i + 1));
     const previousCount = state.containers.length;
     const nextShipment = core.planAfterBundleChange(state, products, { entering, removing: after < before });
-    if (state.containers.length > previousCount) active = state.containers.length - 1;
+    if (state.containers.length !== previousCount) active = state.containers.length - 1;
     refreshPlan(id, [], persist(nextShipment));
     if (control) {
       const selector = after ? '[data-cb-quantity="' + (delta > 0 && after < lot.units.length ? '1' : '-1') + '"]' : '[data-cb-quantity="1"], [data-cb-status]';
@@ -249,6 +255,10 @@
     change(id, null, { control, delta: Number(button.dataset.cbQuantity) });
   });
   notice.addEventListener('click', event => {
+    if (event.target.closest('[data-cb-review]')) {
+      openReview();
+      return;
+    }
     if (!event.target.closest('[data-cb-undo]') || !undo) return;
     const { id, before, after, previousSelection, previousDraft, appliedDraft } = undo;
     const latest = load(state);
@@ -267,12 +277,13 @@
     const control = [...document.querySelectorAll('[data-cb-id]')].find(item => item.dataset.cbId === id && item.getClientRects().length && (!document.querySelector('dialog[open]') || item.closest('dialog[open]')));
     (control?.querySelector('button') ?? chip).focus({ preventScroll: true });
   });
-  chip.addEventListener('click', () => {
+  function openReview() {
     if (!shipment || !state.lots.length) return;
     hideNotice();
     renderReview();
     review.showModal();
-  });
+  }
+  chip.addEventListener('click', openReview);
   review.addEventListener('click', event => {
     if (event.target.closest('[data-cb-close]')) return review.close();
     if (event.target === review) {

@@ -50,16 +50,24 @@ test('mixed equipment includes all floor areas in the aggregate', () => {
   assert.ok(Math.abs(usage.fill - 3100 * 420 / ((5900 + 12032) * 2352)) < 1e-10);
 });
 
-test('partial straight rows are centered, and the inspector is omitted in quick-add notices', () => {
-  const { plans: [plan] } = core.planShipment({ containers: [core.standard()], lots: [{ id: 'drive-A', qty: 1 }] }, records);
+test('partial straight rows start at the closed end, and quick-add notices omit the inspector', () => {
+  const { plans: [plan] } = core.planShipment({ containers: [{ type: '40' }], lots: [{ id: 'drive-A', qty: 1 }] }, records);
   const [unit] = plan.layout.placed;
-  assert.equal(2 * unit.x + unit.length, plan.spec.length);
-  assert.equal(2 * unit.y + unit.width, plan.spec.width);
+  assert.equal(unit.x, core.packing.clearanceMm);
+  assert.equal(unit.y, core.packing.clearanceMm);
   const view = display();
   const main = view.floorDiagram(plan.spec, plan.layout, records);
   assert.match(main, /Inspect a bundle/);
   assert.match(main, /310 × 42 cm/);
   assert.doesNotMatch(view.floorDiagram(plan.spec, plan.layout, records, [], 'Notice'), /cb-inspect/);
+});
+
+test('lots without slab dimensions keep an add control with a packing warning', () => {
+  const view = display();
+  const add = view.quantityMarkup(0, 3, 'Lot A', false, true);
+  assert.match(add, /data-cb-quantity="1"/);
+  assert.match(add, /Slab dimensions needed for packing/);
+  assert.match(view.quantityMarkup(1, 3, 'Lot A', false, true), /Size needed/);
 });
 
 test('three lots with identical original color hashes have different colors together', () => {
