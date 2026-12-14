@@ -1,63 +1,116 @@
-(async () => {
+(() => {
   const core = window.LucraContainerCore;
   const { escape, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitDecision, longSlabNote, lotColor, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
   const $ = id => document.getElementById(id);
   const format = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
   const roundKg = kg => format.format(Math.ceil(kg - 1e-8)) + ' kg';
-  const url = new URL(location.href);
-  let inventory;
-  try {
-    if (location.protocol === 'file:') {
-      await new Promise((resolve, reject) => {
-        const file = document.createElement('script');
-        file.src = 'data/inventory.js';
-        file.onload = resolve;
-        file.onerror = reject;
-        document.head.append(file);
-      });
-      inventory = window.LUCRA_INVENTORY;
-    } else {
-      const response = await fetch('data/inventory.json', { cache: 'no-store' });
-      if (!response.ok) throw Error('Inventory request failed');
-      inventory = await response.json();
-    }
-    if (!Array.isArray(inventory?.products)) throw Error('Invalid inventory');
-  } catch {
-    $('cbStatus').textContent = 'Inventory is unavailable. Reload to try again.';
-    return;
-  }
-
-  const products = core.indexLots(inventory.products);
-  function restore() {
-    try {
-      const shared = url.hash.startsWith('#plan=') ? decodeURIComponent(url.hash.slice(6)) : null;
-      return core.restoreDraft(shared ?? localStorage.getItem(core.draftKey));
-    } catch {
-      return core.restoreDraft();
-    }
-  }
-
+  const workspace = document.createElement('dialog');
+  workspace.id = 'cbWorkspace';
+  workspace.className = 'container-builder';
+  workspace.setAttribute('aria-labelledby', 'cbWorkspaceTitle');
+  workspace.innerHTML = `
+    <header class="cb-workspace-bar">
+      <button type="button" id="cbBack" autofocus>← Back to inventory</button>
+      <button type="button" id="cbJumpQuote">Request a quote</button>
+    </header>
+  <div class="cb-main">
+    <header class="cb-intro">
+      <h1 id="cbWorkspaceTitle">Container Builder</h1>
+      <button type="button" id="cbShare" class="cb-secondary" disabled>Copy plan link</button>
+    </header>
+    <p class="cb-message" id="cbStatus" role="status"></p>
+    <p class="cb-sr-only" id="cbLive" role="status"></p>
+    <div class="cb-grid" id="cbBuilder" hidden>
+      <section class="cb-panel cb-plan" aria-labelledby="cbPlanTitle">
+        <div class="cb-panel-head">
+          <h2 id="cbPlanTitle">Load plan</h2>
+          <div class="cb-plan-actions">
+            <button type="button" id="cbOptimize" class="cb-secondary" hidden>Optimize load</button>
+            <button type="button" id="cbAddContainer" class="cb-secondary">+ Container</button>
+          </div>
+        </div>
+        <div class="cb-tabs" id="cbTabs" aria-label="Containers"></div>
+        <div id="cbPlacement" tabindex="-1"></div>
+        <div id="cbPlan"></div>
+        <div class="cb-options">
+          <details class="cb-equipment" id="cbEquipment">
+            <summary>Equipment and payload settings <span id="cbCurrentType"></span></summary>
+            <div id="cbSettings"></div>
+          </details>
+          <div id="cbSuggestions"></div>
+          <p id="cbEquipmentNote" class="cb-foot"></p>
+        </div>
+      </section>
+      <section class="cb-panel cb-picker" aria-labelledby="cbPickerTitle">
+        <h2 id="cbPickerTitle">Add inventory bundles</h2>
+        <form id="cbAddLot" class="cb-add">
+          <label>Inventory lot<select id="cbInventory" required><option value="">Choose a lot</option></select></label>
+          <label>Bundles<select id="cbAddCount" required disabled><option value="1">1</option></select></label>
+          <button type="submit" id="cbAddButton" class="cb-primary" disabled>Add</button>
+        </form>
+      </section>
+      <section class="cb-panel cb-selection" aria-labelledby="cbLotsTitle">
+        <h2 id="cbLotsTitle">Selected lots <span id="cbLotCount" class="cb-count"></span></h2>
+        <div id="cbLots"></div>
+      </section>
+    </div>
+    <section class="cb-quote" id="cbQuote" hidden>
+      <label>Delivery destination <input id="cbDestination" autocomplete="off" maxlength="100" placeholder="City or port, country"></label>
+      <div class="cb-quote-actions">
+        <button type="button" class="cb-primary" id="cbQuoteEmail" disabled>Quote by email</button>
+        <button type="button" class="cb-whatsapp" id="cbQuoteWhatsApp" disabled>Quote on WhatsApp</button>
+      </div>
+    </section>
+    <p class="cb-foot">Estimated shipment plan · subject to logistics approval</p>
+  </div>`;
+  document.body.append(workspace);
   window.LucraContainerDisplay.bindDiagram($('cbPlan'));
-  let state = restore();
+  let products = new Map();
+  let state;
   let active = 0;
   let highlighted = null;
   let shipment;
+  let sharedPlan = false;
   const quantity = id => core.quantity(state, id, products.get(id));
-  const entering = [];
-  const requested = [...new Set(url.searchParams.getAll('add'))].slice(0, 100);
-  if (requested.length) core.rememberPlacements(state, core.planSavedShipment(state, products).plans);
-  let skipped = 0;
-  let reservedFromList = 0;
-  for (const id of requested) {
-    if (state.lots.some(item => item.id === id)) continue;
-    const lot = products.get(id);
-    if (lot?.reserved && lot.units.length) reservedFromList++;
-    else if (core.setQuantity(state, id, lot, 1)) entering.push(id);
-    else skipped++;
-  }
-  if (requested.length) {
-    url.searchParams.delete('add');
-    history.replaceState(null, '', url);
+
+  function open(records, requested = [], { hash = '', quote = false } = {}) {
+    if (!records) return;
+    products = core.indexLots(records);
+    sharedPlan = hash.startsWith('#plan=');
+    try {
+      const draft = sharedPlan ? decodeURIComponent(hash.slice(6)) : localStorage.getItem(core.draftKey);
+      state = core.restoreDraft(draft);
+    } catch {
+      state = core.restoreDraft();
+    }
+    active = 0;
+    highlighted = null;
+    $('cbEquipment').open = false;
+    $('cbDestination').value = state.destination ?? '';
+    $('cbInventory').value = '';
+    const entering = [];
+    let skipped = 0;
+    let reserved = 0;
+    for (const id of [...new Set(requested)].slice(0, 100)) {
+      if (state.lots.some(item => item.id === id)) continue;
+      const lot = products.get(id);
+      if (lot?.reserved && lot.units.length) reserved++;
+      else if (core.setQuantity(state, id, lot, 1)) entering.push(id + ':1');
+      else skipped++;
+    }
+    $('cbStatus').textContent = [
+      skipped ? `${plural(skipped, 'unavailable lot')} skipped.` : '',
+      reserved ? `${plural(reserved, 'reserved lot')} can be added manually after confirming availability.` : '',
+    ].filter(Boolean).join(' ');
+    $('cbStatus').hidden = !$('cbStatus').textContent;
+    $('cbBuilder').hidden = false;
+    const previousCount = state.containers.length;
+    const nextShipment = entering.length ? persist(core.planAfterBundleChange(state, products, { entering })) :
+      core.planSavedShipment(state, products);
+    render({ enteringBundles: entering, nextShipment, automaticAdded: state.containers.length - previousCount });
+    if (!workspace.open) workspace.showModal();
+    workspace.scrollTop = 0;
+    if (quote) $('cbDestination').focus();
   }
 
   function renderAddCount() {
@@ -200,8 +253,17 @@
 
   function persist(nextShipment = core.planShipment(state, products)) {
     core.rememberPlacements(state, nextShipment.plans);
-    try { localStorage.setItem(core.draftKey, JSON.stringify(state)); } catch {}
+    saveDraft();
     return nextShipment;
+  }
+
+  function draftWithDestination() {
+    return { ...state, destination: $('cbDestination').value.trim() };
+  }
+
+  function saveDraft() {
+    if (sharedPlan) return;
+    try { localStorage.setItem(core.draftKey, JSON.stringify(draftWithDestination())); } catch {}
   }
 
   function highlightBundles() {
@@ -244,7 +306,8 @@
     $('cbOptimize').hidden = shipment.plans.length < 2;
     $('cbShare').disabled = !state.lots.length;
     $('cbQuote').hidden = false;
-    $('cbQuoteButton').disabled = !state.lots.some(item => products.has(item.id) && !core.needsReservedConfirmation(state, item.id, products.get(item.id)));
+    const canQuote = state.lots.some(item => products.has(item.id) && !core.needsReservedConfirmation(state, item.id, products.get(item.id)));
+    $('cbQuoteEmail').disabled = $('cbQuoteWhatsApp').disabled = $('cbJumpQuote').disabled = !canQuote;
   }
 
   function setBundleCount(id, requested, includeReserved = false, target = active) {
@@ -406,8 +469,8 @@
   });
 
   function shareUrl() {
-    const link = new URL(location.pathname, location.href);
-    link.hash = 'plan=' + encodeURIComponent(JSON.stringify(state));
+    const link = new URL(location.protocol === 'file:' ? publicBasePageUrl() : basePageUrl());
+    link.hash = 'plan=' + encodeURIComponent(JSON.stringify(draftWithDestination()));
     return link.href;
   }
   $('cbShare').addEventListener('click', async () => {
@@ -422,61 +485,58 @@
     $('cbStatus').hidden = false;
   });
 
-  $('cbQuoteButton').addEventListener('click', () => {
+  function quoteBody() {
     const destination = $('cbDestination').value.trim();
     if (!destination) {
       $('cbDestination').setCustomValidity('Enter a delivery destination.');
+      $('cbDestination').focus();
       $('cbDestination').reportValidity();
       $('cbDestination').setCustomValidity('');
-      return;
+      return '';
     }
-    const summary = shipment.plans.flatMap((plan, i) => {
-      if (!plan.units.length) return [];
-      const perLot = new Map();
-      for (const unit of plan.units) {
-        if (!perLot.has(unit.lotId)) perLot.set(unit.lotId, []);
-        perLot.get(unit.lotId).push(unit.slabs);
-      }
-      return [
-        `Container ${i + 1} · ${plan.config.type} ft · planning payload ${roundKg(plan.limit)}`,
-        ...[...perLot].map(([id, sizes]) => {
-          const lot = products.get(id);
-          return `- ${lotLabel(lot)} | ${plural(sizes.length, 'bundle')} | ${sizes.join(' + ')} slabs per bundle${lot?.reserved ? ' | Reserved, confirm availability' : ''}`;
-        }),
-        `Estimated packed weight ${roundKg(plan.kg)} · ${format.format(plan.area)} m²`,
-        ...(plan.layout.zipper?.mixedDimensions ? ['Estimated mixed zipper layout. Verify each bundle’s actual frame and bottom support footprint.'] :
-          plan.layout.zipper ? [`Estimated zipper layout. Verify the centered ${plan.layout.zipper.frameSpan / 10} cm frame allowance.`] : []),
-        ...(longSlabNote(plan) ? [longSlabNote(plan)] : []),
-        plan.config.securing == null ? 'Container securing allowance unverified.' : `Securing allowance included: ${roundKg(plan.config.securing)}.`,
-        '',
-      ];
-    });
-    const unresolved = shipment.unplaced.map(issue =>
-      `- ${lotLabel(products.get(issue.lotId))} · ${issue.count == null ? 'quantity to confirm' : plural(issue.count, 'bundle')} · ${issue.reason}`);
-    const body = ['Hello Lucra Marble,', '', 'Please quote this container plan.',
-      `Destination: ${destination}`, `Inventory snapshot: ${inventory.syncedAt ?? 'unknown'}`, '', ...summary,
-      ...(unresolved.length ? ['Selections to review', ...unresolved, ''] : []),
-      'Estimated bundles and available quantities require confirmation. Confirm route limits, packed measurements and logistics approval.'].join('\n');
-    location.href = 'mailto:emine@lucramarble.com?subject=' + encodeURIComponent('Lucra Marble container quote') +
-      '&body=' + encodeURIComponent(body);
-  });
-
-  $('cbStatus').textContent = [
-    skipped ? `${skipped} unavailable ${skipped === 1 ? 'lot was' : 'lots were'} skipped.` : '',
-    reservedFromList ? `${plural(reservedFromList, 'reserved lot')} from My list can be added manually below.` : '',
-  ].filter(Boolean).join(' ');
-  $('cbStatus').hidden = !$('cbStatus').textContent;
-  $('cbBuilder').hidden = false;
-  const initialContainerCount = state.containers.length;
-  const nextShipment = entering.length ? core.planAfterBundleChange(state, products, { entering: entering.map(id => id + ':1') }) : core.planSavedShipment(state, products);
-  if (requested.length || url.hash || entering.length) persist(nextShipment);
-  render({ enteringBundles: entering, nextShipment, automaticAdded: state.containers.length - initialContainerCount });
-  if (url.hash === '#cbDestination') requestAnimationFrame(() => $('cbDestination').focus());
-  function refreshDraft() {
-    if (url.hash.startsWith('#plan=')) return;
-    state = restore();
-    render();
+    const loaded = shipment.plans.filter(plan => plan.units.length);
+    const counts = new Map();
+    for (const plan of loaded) {
+      for (const unit of plan.units) counts.set(unit.lotId, (counts.get(unit.lotId) ?? 0) + 1);
+    }
+    const bundleCount = [...counts.values()].reduce((sum, count) => sum + count, 0);
+    const pending = shipment.unplaced.reduce((sum, issue) => sum + (issue.count ?? 0), 0);
+    const packedKg = loaded.reduce((sum, plan) => sum + plan.kg, 0);
+    const area = loaded.reduce((sum, plan) => sum + plan.area, 0);
+    const lotSummary = [...counts].slice(0, 3).map(([id, count]) => `${lotLabel(products.get(id))} × ${count}`);
+    if (counts.size > 3) lotSummary.push(`+${plural(counts.size - 3, 'more lot')}`);
+    return [
+      'Hello Lucra Marble, please quote this container plan.',
+      `Destination: ${destination}`,
+      loaded.length ? `${plural(loaded.length, 'container')} · ${plural(bundleCount, 'bundle')} · ${format.format(area)} m² · approx. ${roundKg(packedKg)}${loaded.some(plan => plan.config.securing == null) ? ' before final securing' : ''}` : '',
+      lotSummary.length ? `Lots: ${lotSummary.join(', ')}` : '',
+      pending ? `${plural(pending, 'bundle')} pending fit or review.` : '',
+      'Open container plan:',
+      shareUrl(),
+    ].filter(Boolean).join('\n');
   }
-  window.addEventListener('storage', event => { if (event.key === core.draftKey) refreshDraft(); });
-  window.addEventListener('pageshow', event => { if (event.persisted) refreshDraft(); });
+
+  $('cbQuoteEmail').addEventListener('click', () => {
+    const body = quoteBody();
+    if (!body) return;
+    const link = document.createElement('a');
+    link.href = `mailto:${lucraQuoteEmail}?subject=Lucra%20Marble%20container%20quote&body=${encodeURIComponent(body)}`;
+    link.click();
+  });
+  $('cbQuoteWhatsApp').addEventListener('click', () => {
+    const body = quoteBody();
+    if (body) openWhatsApp(body);
+  });
+  $('cbJumpQuote').addEventListener('click', () => $('cbDestination').focus());
+  $('cbDestination').addEventListener('change', saveDraft);
+  $('cbBack').addEventListener('click', () => workspace.close());
+  workspace.addEventListener('close', () => {
+    if (/^#(?:plan=|container(?:-quote)?$)/.test(location.hash)) {
+      const url = new URL(location.href);
+      url.hash = '';
+      history.replaceState(history.state, '', url);
+    }
+    window.LucraContainerCart.reload();
+  });
+  window.LucraContainerBuilder = { open };
 })();

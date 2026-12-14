@@ -410,7 +410,8 @@
         entry && ids.has(entry.lotId) && Number.isInteger(entry.number) && entry.number > 0 && entry.number <= 10000 &&
         Number.isInteger(entry.source) && entry.source > 0 && entry.source <= 10000 &&
         Number.isInteger(entry.container) && entry.container >= 0 && entry.container < containers.length) : undefined;
-      return { containers: containers.length ? containers : empty.containers, lots, placements };
+      const destination = typeof saved.destination === 'string' ? saved.destination.trim().slice(0, 100) : '';
+      return { containers: containers.length ? containers : empty.containers, lots, placements, ...(destination ? { destination } : {}) };
     } catch {
       return empty;
     }

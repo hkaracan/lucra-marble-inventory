@@ -1,18 +1,8 @@
 (() => {
   const core = window.LucraContainerCore;
-  const { escape, icon, capacityIcon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitReason, fitDecision, longSlabNote, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
+  const { escape, icon, capacityIcon, automaticContainerTitle, confirmReservedLot, fitReason, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
   const chip = document.querySelector('#cbCartButton');
   if (!chip) return;
-  const format = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
-  const review = document.createElement('dialog');
-  review.className = 'cb-cart-review';
-  review.setAttribute('aria-labelledby', 'cbCartTitle');
-  review.innerHTML = `
-    <header><h2 id="cbCartTitle">Your container plan</h2><button type="button" data-cb-close aria-label="Close container plan">×</button></header>
-    <div class="cb-cart-body"></div>
-    <div class="cb-cart-actions"><a href="container-builder.html">Edit full plan</a><a class="cb-cart-primary" href="container-builder.html#cbDestination">Request quote</a></div>`;
-  const body = review.querySelector('.cb-cart-body');
-  window.LucraContainerDisplay.bindDiagram(body);
   const notice = document.createElement('aside');
   notice.className = 'cb-cart-notice';
   notice.setAttribute('popover', 'manual');
@@ -20,13 +10,12 @@
   const live = document.createElement('p');
   live.className = 'cb-sr-only';
   live.role = 'status';
-  document.body.append(review, notice, live);
+  document.body.append(notice, live);
   let records;
   let products = new Map();
   let state = load();
   let shipment;
   let suggestedMove;
-  let active = 0;
   let noticeTimer;
   let undo;
   let noticeAnchor;
@@ -70,14 +59,12 @@
       control.innerHTML = lot ? lotControl(id, lot, control.hasAttribute('data-cb-detail')) : '';
     }
     chip.hidden = !state.lots.length;
-    if (chip.hidden && review.open) review.close();
   }
 
-  function refreshPlan(changedId, entering = [], nextShipment = core.planSavedShipment(state, products)) {
+  function refreshPlan(changedId, nextShipment = core.planSavedShipment(state, products)) {
     shipment = nextShipment;
     window.LucraContainerDisplay.assignLotColors(shipment);
     suggestedMove = core.findBundleMove(shipment.plans);
-    active = Math.min(active, shipment.plans.length - 1);
     const { fill, bundleSpaces } = core.spaceUsage(shipment.plans);
     const needsReview = shipment.unplaced.length > 0 || state.lots.some(item => products.get(item.id)?.reserved);
     const count = shipment.plans.length;
@@ -86,7 +73,6 @@
     chip.setAttribute('aria-label', `Open container plan, ${summary}`);
     chip.title = summary;
     syncControls(changedId);
-    if (review.open) renderReview(entering);
   }
 
   function setInventory(next) {
@@ -94,34 +80,7 @@
     records = next;
     products = core.indexLots(records);
     refreshPlan();
-  }
-
-  function renderReview(entering = []) {
-    const plan = shipment.plans[active];
-    const { fill, bundleSpaces } = core.spaceUsage([plan]);
-    const placed = shipment.used.reduce((count, item) => count + item.units.length, 0);
-    const outstanding = shipment.unplaced.reduce((count, issue) => count + (issue.count ?? 0), 0);
-    const otherIssues = shipment.unplaced.filter(issue => issue.reason !== 'Awaiting a fit decision');
-    const lengthNote = longSlabNote(plan);
-    const remaining = plan.limit - plan.kg;
-    body.innerHTML = `${shipment.plans.length > 1 ? `<div class="cb-cart-tabs" aria-label="Containers">${shipment.plans.map((item, i) =>
-      `<button type="button" data-cb-container="${i}" aria-pressed="${active === i}">Container ${i + 1} · ${item.config.type} ft</button>`).join('')}</div>` : ''}
-      <p class="cb-cart-status" tabindex="-1"><strong>${shipment.plans.length > 1 ? 'Shipment · ' : ''}${outstanding ? `${placed} of ${placed + outstanding} bundles` : plural(placed, 'bundle')} placed</strong>
-        <span>${remaining < -1e-8 ? `${format.format(Math.ceil(-remaining - 1e-8))} kg over payload` : `${format.format(Math.floor(remaining + 1e-8))} kg remaining`}${plan.config.securing == null ? ' before securing' : ''}</span></p>
-      ${bundleMoveDecision(suggestedMove)}${fitDecision(shipment, products)}
-      ${floorDiagram(plan.spec, plan.layout, products, entering, 'Cart')}
-      <p class="cb-cart-totals"><strong>${bundleSpaces ? `${plan.units.length} / ${bundleSpaces} bundles · ${Math.round(fill * 100)}%` : `${Math.round(fill * 100)}% floor used`}</strong><span>${format.format(Math.ceil(plan.kg - 1e-8))} kg · ${Math.round(plan.kg / plan.limit * 100)}% payload</span></p>
-      ${lengthNote ? `<p class="cb-overflow-note">${escape(lengthNote)}</p>` : ''}
-      <div class="cb-cart-line-head"><strong>Container ${active + 1}</strong><span>${plural(plan.units.reduce((sum, unit) => sum + unit.slabs, 0), 'slab')} · ${plan.area.toLocaleString('en-GB', { maximumFractionDigits: 1 })} m²</span></div>
-      <ul class="cb-cart-lines">${[...new Set(plan.units.map(unit => unit.lotId))].map(id => {
-        const lot = products.get(id);
-        const units = plan.units.filter(unit => unit.lotId === id);
-        return `<li><div class="cb-cart-line-head"><span><i class="cb-lot-color" style="background:${window.LucraContainerDisplay.lotColor(id)}"></i>${escape(lotLabel(lot))}</span><strong>${units.length}</strong></div>
-          ${lot?.reserved ? reservedLabel : ''}${bundleEstimates(units)}</li>`;
-      }).join('')}</ul>
-      ${otherIssues.length ? `<div class="cb-review-issues">Other selections need review.<ul>${[...new Set(otherIssues.map(issue =>
-        `<li>${escape(lotLabel(products.get(issue.lotId)))} · ${escape(issue.reason)}</li>`))].join('')}</ul></div>` : ''}
-      <p class="cb-cart-caption">Estimated bundles · subject to stock and logistics confirmation.</p>`;
+    openLinkedPlan();
   }
 
   function hideNotice() {
@@ -198,9 +157,10 @@
     ].filter(Boolean).join(' ');
     live.textContent = `${title}. ${lotLabel(products.get(id))}. ${after} selected.${explanation ? ' ' + explanation : ''}`;
     notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>${title}</strong><p>${escape(lotLabel(products.get(id)))}</p></div>
-      <button type="button" data-cb-undo>Undo</button></div>
+      <div class="cb-notice-actions">
+      ${after || state.lots.length ? '<button type="button" data-cb-review>View plan</button>' : ''}
+      <button type="button" data-cb-undo>Undo</button></div></div>
       ${explanation ? `<p class="cb-notice-explanation">${escape(explanation)}</p>` : ''}
-      ${waiting?.alternative ? '<button type="button" data-cb-review>Review fit options</button>' : ''}
       ${diagramPlan ? floorDiagram(diagramPlan.spec, diagramPlan.layout, products, removing ? [] : [bundleKey], 'Notice',
         removing && containersAdded === 0 ? [bundleKey] : []) : ''}`;
     revealNotice(control, explanation ? 6500 : 4200);
@@ -224,10 +184,8 @@
     }
     const after = qty(id);
     const entering = Array.from({ length: Math.max(0, after - before) }, (_, i) => id + ':' + (before + i + 1));
-    const previousCount = state.containers.length;
     const nextShipment = core.planAfterBundleChange(state, products, { entering, removing: after < before });
-    if (state.containers.length !== previousCount) active = state.containers.length - 1;
-    refreshPlan(id, [], persist(nextShipment));
+    refreshPlan(id, persist(nextShipment));
     if (control) {
       const selector = after ? '[data-cb-quantity="' + (delta > 0 && after < lot.units.length ? '1' : '-1') + '"]' : '[data-cb-quantity="1"], [data-cb-status]';
       control.querySelector(selector)?.focus({ preventScroll: true });
@@ -256,16 +214,16 @@
     change(id, null, { control, delta: Number(button.dataset.cbQuantity) });
   });
   notice.addEventListener('click', event => {
-    if (event.target.closest('[data-cb-review]')) {
-      openReview();
+    if (!event.target.closest('[data-cb-undo]')) {
+      if (notice.querySelector('[data-cb-review]')) openBuilder();
       return;
     }
-    if (!event.target.closest('[data-cb-undo]') || !undo) return;
+    if (!undo) return;
     const { id, before, after, previousSelection, previousDraft, appliedDraft } = undo;
     const latest = load(state);
     if (JSON.stringify(latest) === appliedDraft) {
       state = core.restoreDraft(previousDraft);
-      refreshPlan(id, [], persist());
+      refreshPlan(id, persist());
       live.textContent = 'Bundle quantity and container plan restored.';
     } else if (core.quantity(latest, id, products.get(id)) === after) {
       change(id, before, {
@@ -278,67 +236,33 @@
     const control = [...document.querySelectorAll('[data-cb-id]')].find(item => item.dataset.cbId === id && item.getClientRects().length && (!document.querySelector('dialog[open]') || item.closest('dialog[open]')));
     (control?.querySelector('button') ?? chip).focus({ preventScroll: true });
   });
-  function openReview() {
-    if (!shipment || !state.lots.length) return;
+  function openBuilder(ids = [], options = {}) {
     hideNotice();
-    renderReview();
-    review.showModal();
+    window.LucraContainerBuilder?.open(records, ids, options);
   }
-  chip.addEventListener('click', openReview);
-  review.addEventListener('click', event => {
-    if (event.target.closest('[data-cb-close]')) return review.close();
-    if (event.target === review) {
-      const bounds = review.getBoundingClientRect();
-      if (event.clientX < bounds.left || event.clientX > bounds.right ||
-          event.clientY < bounds.top || event.clientY > bounds.bottom) review.close();
-      return;
+
+  let openedRoute = '';
+  function openLinkedPlan() {
+    const { hash, search, href } = location;
+    if (!records || !window.LucraContainerBuilder ||
+        !/^#(?:plan=|container(?:-quote)?$)/.test(hash) || openedRoute === href) return;
+    openedRoute = href;
+    const url = new URL(href);
+    if (search.includes('add=')) {
+      url.searchParams.delete('add');
+      history.replaceState(history.state, '', url);
+      openedRoute = url.href;
     }
-    const action = event.target.closest('[data-cb-fit]')?.dataset.cbFit;
-    if (action) {
-      state = load(state);
-      shipment = core.planSavedShipment(state, products);
-      core.rememberPlacements(state, shipment.plans);
-      const waiting = shipment.waiting[0];
-      if (action === 'move') {
-        const move = core.findBundleMove(shipment.plans);
-        if (!move) {
-          refreshPlan();
-          return;
-        }
-        const config = shipment.plans[move.to].config;
-        const next = core.moveBundles(state, products, shipment, move);
-        const removed = shipment.plans.length - next.plans.length;
-        active = Math.max(0, next.plans.findIndex(plan => plan.config === config));
-        refreshPlan(null, move.units.map(unit => unit.lotId + ':' + unit.number), persist(next));
-        const moveStatus = body.querySelector('.cb-cart-status');
-        const feedback = document.createElement('p');
-        feedback.className = 'cb-cart-feedback';
-        feedback.setAttribute('role', 'status');
-        feedback.textContent = `${plural(move.units.length, 'bundle')} moved${removed ? `. ${plural(removed, 'empty container')} removed` : ''}.`;
-        moveStatus.after(feedback);
-        moveStatus.focus();
-      } else if (action === 'add-container' && waiting?.canAddContainer && state.containers.length < 100) {
-        active = state.containers.push(core.nextContainerConfig(state)) - 1;
-        refreshPlan(null, [], persist());
-        body.querySelector('[aria-pressed="true"]')?.focus();
-      } else if (action === 'resize' && core.applyFitAlternative(state, waiting)) {
-        const { container, slot } = waiting.alternative;
-        active = container;
-        refreshPlan(waiting.unit.lotId, [waiting.unit.lotId + ':' + slot], persist());
-        body.querySelector('.cb-cart-status').focus();
-      } else {
-        refreshPlan();
-      }
-      return;
-    }
-    const button = event.target.closest('[data-cb-container]');
-    if (!button) return;
-    active = Number(button.dataset.cbContainer);
-    renderReview();
-    body.querySelector('[aria-pressed="true"]').focus();
-  });
+    openBuilder(new URLSearchParams(search).getAll('add'), { hash, quote: hash === '#container-quote' });
+  }
+
+  chip.addEventListener('click', () => openBuilder());
+  window.addEventListener('hashchange', openLinkedPlan);
+  document.addEventListener('DOMContentLoaded', openLinkedPlan);
+
   function reload() {
     state = load(state);
+    openedRoute = '';
     if (records) refreshPlan();
   }
   window.addEventListener('storage', event => { if (event.key === core.draftKey) reload(); });
@@ -346,5 +270,5 @@
   window.addEventListener('scroll', positionNotice, { capture: true, passive: true });
   window.addEventListener('resize', positionNotice);
 
-  window.LucraContainerCart = { setInventory, markup };
+  window.LucraContainerCart = { setInventory, markup, openBuilder, reload };
 })();

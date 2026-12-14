@@ -1407,12 +1407,9 @@ dialog.addEventListener('close',()=>{dialog.classList.remove('gallery-focus');cu
 document.querySelector('#copyLink').addEventListener('click',async(e)=>{const url=customerProductUrl(currentProduct);await navigator.clipboard.writeText(url);e.currentTarget.textContent='Link copied';setTimeout(()=>e.currentTarget.textContent='Copy lot link',1400)});
 openPresentationCollectionButton.addEventListener('click',()=>{const selected=selectedPresentationProducts();if(selected.length){const title=commitCustomerCollectionTitle();window.open(publicCustomerCollectionUrl(selected,title),'_blank','noopener,noreferrer')}});
 requestPresentationQuoteButton.addEventListener('click',()=>openShortlistQuoteDialog());
-function openContainerBuilder(records){
-  const url=new URL('container-builder.html',location.href);
-  for(const product of records)url.searchParams.append('add',productKey(product));
-  location.assign(url);
-}
-document.querySelector('#buildContainerFromList')?.addEventListener('click',()=>openContainerBuilder(selectedPresentationProducts()));
+document.querySelector('#buildContainerFromList')?.addEventListener('click', () => {
+  window.LucraContainerCart?.openBuilder(selectedPresentationProducts().map(productKey));
+});
 openProductLink.addEventListener('click',event=>{if(!currentProduct){event.preventDefault();return}openProductLink.href=customerProductUrl(currentProduct)});
 shareProductButton.addEventListener('click',shareCustomerProduct);
 shareCollectionButton.addEventListener('click',shareCustomerCollection);
