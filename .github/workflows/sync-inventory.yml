@@ -99,6 +99,51 @@ jobs:
               summary.write("\n".join(lines) + "\n")
           PY
 
+      - name: Stage beta preview with the validated inventory
+        continue-on-error: true
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/beta
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import shutil
+          import subprocess
+          
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+          
+          root = Path(".beta-stage")
+          revision = git("rev-parse", "FETCH_HEAD").decode().strip()
+          for entry in git("ls-tree", "-rz", revision).split(b"\0"):
+              if not entry:
+                  continue
+              meta, name = entry.split(b"\t", 1)
+              path = Path(name.decode())
+              if not meta.startswith(b"100") or path.is_absolute() or ".." in path.parts:
+                  continue
+              if len(path.parts) > 1 and path.parts[0] not in ("ui", "public"):
+                  continue
+              if path.suffix.lower() not in {".js", ".css", ".html", ".webmanifest", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".woff2", ".txt", ".json"}:
+                  continue
+              dest = root / path
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              data = git("cat-file", "blob", meta.split()[2].decode())
+              if path.suffix == ".html":
+                  html = data.decode().replace("<head>", '<head>\n  <meta name="robots" content="noindex,nofollow">', 1)
+                  html = re.sub(r'<script src="ui/analytics[^"]*"></script>', '', html)
+                  data = html.replace("<title>", "<title>Beta · ", 1).encode()
+              if path.suffix == ".js" and "vendor" not in path.parts:
+                  data = re.sub(rb"""(['"])lucra(?=[A-Z]|-container-plan-)""", rb"\1beta-lucra", data)
+              dest.write_bytes(data)
+          for required in ("index.html", "app.js", "styles.css"):
+              if not (root / required).is_file():
+                  raise RuntimeError("Missing beta asset " + required)
+          shutil.copytree("data", root / "data")
+          (root / "revision.txt").write_text(revision + "\n")
+          root.rename("beta")
+          print("Staged beta", revision)
+          PY
+
       - name: Upload Pages artifact
         if: success()
         id: upload
