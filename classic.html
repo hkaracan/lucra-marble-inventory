@@ -25,6 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=0e68f7ff9236" />
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=4">
+  <link rel="stylesheet" href="ui/container-builder.css?v=floor-fit-4">
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
 </head>
 <body data-layout="classic">
@@ -41,6 +42,7 @@
         <span class="mode-icon">◫</span><span id="modeLabel">Presentation Mode</span>
       </button>
     </div>
+    <button type="button" id="cbCartButton" class="cb-cart-chip" aria-haspopup="dialog" hidden></button>
   </header>
 
   <main>
@@ -124,6 +126,7 @@
         <div class="presentation-collection-actions">
           <button id="sharePresentationCollection" class="secondary" type="button" disabled data-i18n="copyCollectionLink">Copy list link</button>
           <button id="openPresentationCollection" class="secondary" type="button" disabled data-i18n="openListLink">Open list link</button>
+          <button id="buildContainerFromList" class="secondary" type="button">Build a container</button>
           <button id="requestPresentationQuote" class="primary" type="button" disabled data-i18n="requestQuoteFromList">Request a quote</button>
           <button id="copyPresentationCollectionSummary" class="secondary" type="button" disabled data-i18n="copyCollectionSummary">Copy list summary</button>
           <button id="printPresentationCollection" class="primary" type="button" disabled data-i18n="printCollection">Print list</button>
@@ -278,6 +281,7 @@
         </section>
         <p class="customer-cta" data-i18n="customerCta">Need current pricing or availability? Request a quote or ask Lucra on WhatsApp.</p>
         <div class="dialog-actions enquiry-actions">
+          <div id="addContainerLot" class="cb-gallery-control"></div>
           <button id="requestQuote" class="primary" type="button" data-i18n="requestQuote">Request a quote</button>
           <button id="whatsappProduct" class="secondary" type="button" data-i18n="askLucraWhatsApp">Ask Lucra on WhatsApp</button>
         </div>
@@ -358,6 +362,9 @@
   <script src="supabase-client.js?v=20260930-01"></script>
   <script src="ui/sizing.js?v=6f49d8278ac1"></script>
   <script src="ui/inventory-statistics.js?v=3"></script>
-  <script src="app.js?v=920cf5463215-lots-2"></script>
+  <script src="ui/container-core.js?v=floor-fit-4"></script>
+  <script src="ui/container-display.js?v=floor-fit-4"></script>
+  <script src="ui/container-cart.js?v=floor-fit-4"></script>
+  <script src="app.js?v=container-pilot-2"></script>
 </body>
 </html>

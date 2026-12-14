@@ -160,7 +160,7 @@
     if (count.missingArea) notes.push(`${count.missingArea} ${count.missingArea === 1 ? 'lot is' : 'lots are'} missing area data`);
     missing.textContent = notes.length ? `Totals include known stock only. ${notes.join('; ')}.` : '';
     missing.hidden = !notes.length;
-    document.querySelector('#presentationCollectionSummary').textContent = [count.area > 0 ? `Approx. weight: ${Math.round(count.area*58)} kg` : '',collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
+    document.querySelector('#presentationCollectionSummary').textContent = [count.area > 0 ? `Est. stone weight: ${Math.round(count.area*56)} kg` : '',collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
     return result;
   };
   render();
@@ -193,7 +193,12 @@
   const share = document.querySelector('.preview-share-list');
   const actions = body.querySelector('.presentation-collection-actions');
   const compare = body.querySelector('.preview-compare-list');
-  if (compare) { compare.classList.add('preview-list-compare'); actions.before(compare); }
+  const container = actions.querySelector('#buildContainerFromList');
+  const tools = document.createElement('div');
+  tools.className = 'preview-list-tools';
+  if (compare) tools.append(compare);
+  if (container) tools.append(container);
+  if (tools.childElementCount) actions.before(tools);
   const utilities = document.createElement('details');
   utilities.className = 'preview-list-utilities';
   const utilityTitle = document.createElement('summary');

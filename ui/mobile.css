@@ -491,7 +491,9 @@ body.mobile-preview :is(.preview-list-primary,.preview-list-footer) .preview-sha
 .preview-list-summary-row+.preview-list-content{margin-top:16px}
 .preview-list-utilities{margin-top:12px}
 .preview-list-utilities>summary{width:max-content;min-height:44px;display:list-item;align-content:center;cursor:pointer;padding:10px 8px;margin-left:18px;font:600 14px/1.4 "DM Sans"}
-.preview-list-compare{margin-top:12px;min-height:44px;background:#eaf7fb;color:#235969;border:1px solid #cce8ef;border-radius:14px;padding:10px 16px}
+.preview-list-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preview-list-tools button{min-height:48px;padding:8px 14px;border:1px solid #cce8ef;border-radius:14px;background:#eaf7fb;color:#235969;font:600 14px/1.35 "DM Sans",sans-serif;cursor:pointer}
+#previewListDialog .preview-list-tools button{flex:1 1 130px}
 .preview-list-utilities .presentation-collection-actions{margin-top:10px}
 #previewListDialog .preview-list-content{width:100%;margin-top:0}
 #previewListDialog .preview-list-footer{position:static;gap:10px;padding:12px 20px max(12px,env(safe-area-inset-bottom));z-index:2}
