@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=0e68f7ff9236" />
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=4">
-  <link rel="stylesheet" href="ui/container-builder.css?v=floor-fit-4">
+  <link rel="stylesheet" href="ui/container-builder.css?v=lot-actions-2">
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
 </head>
 <body data-layout="classic">
@@ -281,14 +281,16 @@
         </section>
         <p class="customer-cta" data-i18n="customerCta">Need current pricing or availability? Request a quote or ask Lucra on WhatsApp.</p>
         <div class="dialog-actions enquiry-actions">
-          <div id="addContainerLot" class="cb-gallery-control"></div>
           <button id="requestQuote" class="primary" type="button" data-i18n="requestQuote">Request a quote</button>
           <button id="whatsappProduct" class="secondary" type="button" data-i18n="askLucraWhatsApp">Ask Lucra on WhatsApp</button>
+        </div>
+        <div class="lot-actions">
+          <div id="addContainerLot" class="cb-gallery-control"></div>
+          <button id="shareProduct" class="secondary" type="button" data-i18n="shareCustomer">Share lot</button>
         </div>
         <div class="dialog-actions">
           <button id="copyLink" class="primary" type="button" data-i18n="copyLink">Copy lot link</button>
           <a id="openProductLink" class="secondary" target="_blank" rel="noopener noreferrer" data-i18n="openLink">Open link</a>
-          <button id="shareProduct" class="secondary" type="button" data-i18n="shareCustomer">Share customer link</button>
           <button id="printProduct" class="secondary" type="button" data-i18n="printSheet">Print lot sheet</button>
           <a id="openDrive" class="secondary customer-drive-link" target="_blank" rel="noreferrer" data-i18n="openDrive">Open in Drive</a>
         </div>
@@ -363,8 +365,8 @@
   <script src="ui/sizing.js?v=6f49d8278ac1"></script>
   <script src="ui/inventory-statistics.js?v=3"></script>
   <script src="ui/container-core.js?v=floor-fit-6"></script>
-  <script src="ui/container-display.js?v=floor-fit-6"></script>
-  <script src="ui/container-cart.js?v=floor-fit-7"></script>
-  <script src="app.js?v=container-pilot-2"></script>
+  <script src="ui/container-display.js?v=lot-actions-1"></script>
+  <script src="ui/container-cart.js?v=lot-actions-1"></script>
+  <script src="app.js?v=lot-actions-1"></script>
 </body>
 </html>

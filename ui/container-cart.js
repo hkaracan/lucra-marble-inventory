@@ -43,22 +43,23 @@
   const qty = id => core.quantity(state, id, products.get(id));
   const packingMessage = 'This lot needs a bundle estimate before it can be added to a container plan.';
 
-  function lotControl(id, lot) {
+  function lotControl(id, lot, detail) {
     const hasBundles = lot.units.length > 0;
     if (hasBundles && !core.needsReservedConfirmation(state, id, lot)) {
-      return quantityMarkup(qty(id), lot.units.length, lotLabel(lot), lot.reserved, !lot.units[0].length);
+      return quantityMarkup(qty(id), lot.units.length, lotLabel(lot), lot.reserved, !lot.units[0].length, detail);
     }
     const title = hasBundles ? 'Reserved lot' : 'Packing details needed';
     const label = hasBundles ? 'Review availability before adding to a container' : packingMessage;
+    const action = hasBundles ? 'Add to container' : 'Packing details';
     return `<button type="button" class="cb-quick-add cb-lot-status${lot.reserved ? ' cb-lot-reserved' : ''}" data-cb-status
-      aria-label="${escape(`${lotLabel(lot)}. ${title}. ${label}`)}" title="${escape(title)}">
-      ${icon}<span aria-hidden="true">${hasBundles ? '!' : '?'}</span></button>`;
+      aria-label="${escape(`${detail ? `${action}. ` : ''}${lotLabel(lot)}. ${title}. ${label}`)}" title="${escape(title)}">
+      ${icon}${detail ? `<span>${action}</span>` : ''}<span aria-hidden="true">${hasBundles ? '!' : '?'}</span></button>`;
   }
 
-  function markup(id) {
+  function markup(id, { detail = false } = {}) {
     const lot = products.get(id);
     if (!lot) return '';
-    return `<div class="cb-card-control" data-cb-id="${escape(id)}">${lotControl(id, lot)}</div>`;
+    return `<div class="cb-card-control" data-cb-id="${escape(id)}"${detail ? ' data-cb-detail' : ''}>${lotControl(id, lot, detail)}</div>`;
   }
 
   function syncControls(changedId) {
@@ -66,7 +67,7 @@
       const id = control.dataset.cbId;
       if (changedId && id !== changedId) continue;
       const lot = products.get(id);
-      control.innerHTML = lot ? lotControl(id, lot) : '';
+      control.innerHTML = lot ? lotControl(id, lot, control.hasAttribute('data-cb-detail')) : '';
     }
     chip.hidden = !state.lots.length;
     if (chip.hidden && review.open) review.close();

@@ -141,8 +141,7 @@ body.mobile-preview .card-collection-toggle.selected{background:#eaf7fb;color:#2
 .preview-more-actions .dialog-actions{margin-top:6px}
 body.mobile-preview .dialog-info .dialog-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
 body.mobile-preview .dialog-info .dialog-actions>button,body.mobile-preview .dialog-info .dialog-actions>a{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;height:56px;min-height:56px;padding:8px 12px;border-radius:16px;font:600 13px/18px "DM Sans";text-align:center;white-space:normal}
-body.mobile-preview #productDialog .preview-more-actions button,body.mobile-preview #productDialog .preview-more-actions a,body.mobile-preview #productDialog #shareProduct{background:#eaf7fb;color:#235969;border:1px solid #cce8ef}
-body.mobile-preview #productDialog .preview-share-row{grid-template-columns:1fr}
+body.mobile-preview #productDialog .preview-more-actions button,body.mobile-preview #productDialog .preview-more-actions a{background:#eaf7fb;color:#235969;border:1px solid #cce8ef}
 body.mobile-preview #productDialog .preview-more-actions #openDrive{grid-column:auto}
 body.mobile-preview #productDialog #whatsappProduct{background:#12803c;border:1px solid #12803c;color:white}
 body.mobile-preview #productDialog #whatsappProduct:hover{background:#0d6c32;border-color:#0d6c32}

@@ -110,17 +110,15 @@ function previewSavedChanges(records, inventory) {
   });
   const bundleFeedback = document.createElement('p');
   bundleFeedback.className = 'preview-share-feedback'; bundleFeedback.setAttribute('role', 'status');
-  $('#productDialog .preview-share-row').after(bundleFeedback);
+  $('#productDialog .lot-actions').after(bundleFeedback);
   const bundleShare = $('#shareProduct');
-  bundleShare.textContent = 'Share lot';
-  const watchCopy = (button, feedback, message, defaultLabel) => {
+  const watchCopy = (button, feedback, message) => {
     new MutationObserver(() => {
       if (/copied/i.test(button.textContent)) setText(feedback, message);
       else if (/ready/i.test(button.textContent)) setText(feedback, 'Copy dialog opened.');
-      else if (defaultLabel && ['Share customer link', 'Share'].includes(button.textContent)) setText(button, defaultLabel);
     }).observe(button, {childList:true});
   };
-  watchCopy(bundleShare, bundleFeedback, 'Lot details and public link copied.', 'Share lot');
+  watchCopy(bundleShare, bundleFeedback, 'Lot details and public link copied.');
   watchCopy($('#copyLink'), bundleFeedback, 'Lot page link copied.');
   // Capture the button before awaiting clipboard access; DOM event.currentTarget
   // is cleared after dispatch in the original async copy handler.

@@ -411,13 +411,8 @@
   const summary = document.createElement('summary');
   summary.textContent = 'More actions';
   more.append(summary, utilityActions);
-  $('.enquiry-actions').after(more);
-  const shareRow = document.createElement('div');
-  shareRow.className = 'dialog-actions preview-share-row';
-  shareRow.append($('#shareProduct'));
-  more.before(shareRow);
+  $('.lot-actions').after(more);
   $('#copyLink').textContent = 'Copy link';
-  $('#shareProduct').textContent = 'Share';
   $('#copyLink').title = 'Copy the current page link';
   $('#shareProduct').title = 'Share the public link and lot details';
   // Larger, shorter helper text in the preview only.
