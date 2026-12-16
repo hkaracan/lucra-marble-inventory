@@ -1,7 +1,6 @@
 /* Presentation-only adapter. All inventory actions stay in the original app.js. */
 (() => {
   const mobile = matchMedia('(max-width:1024px)');
-  const phoneSlabs = matchMedia('(max-width:720px)');
   const $ = selector => document.querySelector(selector);
   if (!$('#productGrid') || !$('#previewFilters')) return;
   const heartIcon = '<svg class="preview-heart" viewBox="0 0 24 22" aria-hidden="true" focusable="false"><path d="M12 19.5 3.3 11.2C-1.2 6.8 5.2-.8 12 5.6 18.8-.8 25.2 6.8 20.7 11.2Z" /></svg>';
@@ -33,7 +32,6 @@
     }
   }
   const filterPanel = $('#advancedFilters');
-  $('#productDialog [data-i18n="location"]')?.closest('div').remove();
   // These data-quality filters are omitted from the customer preview.
   ['#packingFilter', '#mediaFilter'].forEach(selector => {
     const control = $(selector);
@@ -212,20 +210,16 @@
   productToolbar.setAttribute('aria-label', 'Lot gallery controls');
   $('#productDialog').prepend(productToolbar);
   saveBar.className = 'preview-product-save';
-  saveBar.innerHTML = '<span></span><div class="preview-save-controls"><span class="preview-saved-label" hidden>♥ Saved</span><button type="button" class="primary"></button></div>';
+  saveBar.innerHTML = '<span></span>';
   $('#productDialog').append(saveBar);
-  saveBar.querySelector('button').addEventListener('click', () => {
-    if (!currentProduct) return;
-    const key = productKey(currentProduct);
-    togglePresentationSelection(key, !presentationSelection.has(key));
-    update();
-  });
+  const gallerySaveButton = $('#gallerySave');
+  const gallerySaveSlot = document.createComment('gallery save position');
+  gallerySaveButton.before(gallerySaveSlot);
 
   function setText(element, value) {
     if (element.textContent !== value) element.textContent = value;
   }
   function update() {
-    setText($('.slab-picker-head small'), phoneSlabs.matches ? 'Swipe to find a slab or extra view' : 'Select a slab or extra view');
     const productDialog = $('#productDialog');
     $('#previewExplore').toggleAttribute('aria-current', !listSheet.open);
     if (!listSheet.open) $('#previewExplore').setAttribute('aria-current', 'page');
@@ -261,22 +255,12 @@
       filterToggle.setAttribute('aria-controls', 'advancedFilters');
     }
     filterToggle.setAttribute('aria-label', count ? `${t('moreFilters')} · ${count} active` : t('moreFilters'));
-    saveBar.hidden = sharedCollectionActive || sales;
+    saveBar.hidden = !mobile.matches || sharedCollectionActive || sales;
+    if (mobile.matches && gallerySaveButton.parentElement !== saveBar) saveBar.append(gallerySaveButton);
+    if (!mobile.matches && gallerySaveButton.parentElement === saveBar) gallerySaveSlot.after(gallerySaveButton);
     if (currentProduct) {
-      ['#dialogPcs', '#dialogSqm', '#dialogWeight', '#dialogSize', '#dialogSurface'].forEach(selector => {
-        const field = $(selector);
-        if (!field.textContent.trim() || /^(—|Not listed|No packing list|Area not provided|Size not provided)$/i.test(field.textContent.trim())) setText(field, 'Not available');
-      });
-      $('#dialogWeightNote').hidden = !$('#dialogWeightNote').textContent.trim();
       $('#bundleLines').classList.toggle('preview-empty-section', !currentProduct.lines?.length && !currentProduct.packingList);
       setText(saveBar.querySelector('span'), productStock(currentProduct));
-      const selected = presentationSelection.has(productKey(currentProduct));
-      const button = saveBar.querySelector('button');
-      setText(button, selected ? 'Remove' : '♡ Add to My List');
-      saveBar.querySelector('.preview-saved-label').hidden = !selected;
-      button.classList.toggle('preview-remove', selected);
-      button.setAttribute('aria-label', selected ? 'Remove lot from My List' : 'Add lot to My List');
-      button.setAttribute('aria-pressed', String(selected));
     }
     {
       document.querySelectorAll('.card-collection-toggle').forEach(button => {
@@ -319,7 +303,7 @@
     const card = event.target.closest('.card');
     if (!card || event.target.closest('button') || (event.type === 'keydown' && !['Enter', ' '].includes(event.key))) return;
     openingCard = card;
-    queueMicrotask(() => {if (openingCard === card) openingCard = null;});
+    setTimeout(() => {if (openingCard === card) openingCard = null;}, 0);
   }
   gridNode.addEventListener('click', rememberCard, true);
   gridNode.addEventListener('keydown', rememberCard, true);
@@ -339,9 +323,10 @@
     const product = products.find(item => productKey(item) === id);
     const cardPhoto = product && photoKey(catalogCardImage(product));
     const previousPhoto = galleryResume.get(id);
-    const card = openingCard?.dataset.productId === id ? openingCard : null;
-    openingCard = null;
     const origin = document.activeElement;
+    const triggerCard = openingCard || origin?.closest('#productGrid .card');
+    const card = triggerCard?.dataset.productId === id ? triggerCard : null;
+    openingCard = null;
     const position = {key:id, card:Boolean(card), cardTop:card?.getBoundingClientRect().top, top:window.scrollY, left:window.scrollX, origin, panel:origin?.closest('dialog'), reviewKey:origin?.closest('[data-preview-review]')?.dataset.previewReview};
     originalOpenProduct(id);
     if (!$('#productDialog').open || !currentProduct || productKey(currentProduct) !== id) return;
@@ -448,23 +433,7 @@
       event.stopImmediatePropagation();
     }
   }, true);
-  // Keep utility actions available without competing with enquiry and sharing.
-  const utilityActions = $('#copyLink').parentElement;
-  const more = document.createElement('details');
-  more.className = 'preview-more-actions';
-  const summary = document.createElement('summary');
-  summary.textContent = 'More actions';
-  more.append(summary, utilityActions);
-  $('.lot-actions').after(more);
-  $('#copyLink').textContent = 'Copy link';
   $('#copyLink').title = 'Copy the current page link';
   $('#shareProduct').title = 'Share the public link and lot details';
-  // Larger, shorter helper text in the preview only.
-  $('.customer-cta').textContent = 'Ask about pricing and availability.';
-  $('.slab-picker-head small').textContent = 'Swipe to find a slab or extra view';
-  phoneSlabs.addEventListener('change', update);
-  new ResizeObserver(entries => {
-    $('#productDialog').style.setProperty('--preview-slab-picker-height', `${entries[0].target.getBoundingClientRect().height}px`);
-  }).observe($('#slabPickerWrap'));
   arrange();
 })();

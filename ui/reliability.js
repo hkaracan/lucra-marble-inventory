@@ -42,7 +42,7 @@ function previewSavedChanges(records, inventory) {
   notice.addEventListener('keydown', event => {if (event.key === 'Escape') {notice.open = false; notice.querySelector('summary').focus();}});
   const detailNotice = document.createElement('p');
   detailNotice.className = 'preview-availability-note preview-bundle-availability';
-  $('#productDialog .dialog-title-row').after(detailNotice);
+  $('#productDialog .gallery-weight-basis').after(detailNotice);
   const desktopAlerts = document.createElement('section');
   desktopAlerts.className = 'preview-list-alerts preview-catalogue-alerts';
   $('#presentationCollection').after(desktopAlerts);
@@ -110,7 +110,7 @@ function previewSavedChanges(records, inventory) {
   });
   const bundleFeedback = document.createElement('p');
   bundleFeedback.className = 'preview-share-feedback'; bundleFeedback.setAttribute('role', 'status');
-  $('#productDialog .lot-actions').after(bundleFeedback);
+  $('#productDialog .gallery-secondary-actions').after(bundleFeedback);
   const bundleShare = $('#shareProduct');
   const watchCopy = (button, feedback, message) => {
     new MutationObserver(() => {

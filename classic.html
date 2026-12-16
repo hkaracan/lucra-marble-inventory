@@ -23,10 +23,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=ux-2" />
+  <link rel="stylesheet" href="styles.css?v=ux-3" />
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
   <link rel="stylesheet" href="ui/container-builder.css?v=ux-1">
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
+  <link rel="stylesheet" href="ui/product-gallery.css?v=1">
 </head>
 <body data-layout="classic">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -256,33 +257,67 @@
   <dialog id="productDialog" aria-labelledby="dialogName" aria-describedby="galleryCount">
     <div class="dialog-shell">
       <button class="dialog-close" id="dialogClose" type="button" aria-label="Close gallery">×</button>
-      <div class="gallery" role="group" aria-label="Product gallery">
-        <img id="dialogImage" src="" alt="" draggable="false" />
-        <button class="gallery-nav prev" id="prevImage" type="button" aria-label="Previous photo">←</button>
-        <button class="gallery-nav next" id="nextImage" type="button" aria-label="Next photo">→</button>
-        <div class="gallery-tools">
-          <button class="gallery-tool" id="galleryZoom" type="button" aria-keyshortcuts="Z">＋ Zoom</button>
-          <button class="gallery-tool" id="galleryExpand" type="button" aria-pressed="false" aria-keyshortcuts="F">⤢ Fullscreen</button>
+      <div class="gallery-visual">
+        <div class="gallery" role="group" aria-label="Product gallery">
+          <img id="dialogImage" alt="" draggable="false" />
+          <div id="galleryVideos" class="gallery-videos" hidden></div>
+          <button class="gallery-nav prev" id="prevImage" type="button" aria-label="Previous photo">←</button>
+          <button class="gallery-nav next" id="nextImage" type="button" aria-label="Next photo">→</button>
+          <div class="gallery-tools">
+            <button class="gallery-tool" id="galleryZoom" type="button" aria-keyshortcuts="Z">＋ Zoom</button>
+            <button class="gallery-tool" id="galleryExpand" type="button" aria-pressed="false" aria-keyshortcuts="F">⤢ Fullscreen</button>
+          </div>
+          <div class="gallery-count" id="galleryCount" role="status" aria-live="polite"></div>
+          <p class="gallery-hint" id="galleryHint" role="status" aria-live="polite" hidden></p>
+          <span class="gallery-loading-label" id="galleryLoadingLabel" role="status" aria-live="polite" hidden data-i18n="imageLoading">Loading image…</span>
+          <button class="gallery-retry" id="galleryRetry" type="button" hidden data-i18n="retryImage">Retry image</button>
         </div>
-        <div class="gallery-count" id="galleryCount" role="status" aria-live="polite"></div>
-        <p class="gallery-hint" id="galleryHint" role="status" aria-live="polite" hidden></p>
-        <span class="gallery-loading-label" id="galleryLoadingLabel" role="status" aria-live="polite" hidden data-i18n="imageLoading">Loading image…</span>
-        <button class="gallery-retry" id="galleryRetry" type="button" hidden data-i18n="retryImage">Retry image</button>
+        <div class="gallery-media" id="galleryMedia" hidden>
+          <div id="gallerySections" class="gallery-sections" role="group" aria-label="Gallery media"></div>
+          <label class="gallery-jump" id="galleryJumpLabel" for="galleryJump" hidden><span id="galleryJumpText">Jump to slab</span>
+            <select id="galleryJump"></select>
+          </label>
+        </div>
       </div>
-        <div class="dialog-info">
-        <div class="dialog-title-row"><div><p class="eyebrow" id="dialogBlockNumber" hidden><span data-i18n="blockNumber">Block number</span> <span id="dialogCode"></span></p><h2 id="dialogName"></h2></div><span id="dialogStatus"></span></div>
-        <div class="slab-picker" id="slabPickerWrap">
-          <div class="slab-picker-head"><span data-i18n="jumpToSlab">Jump to slab</span><small data-i18n="slabPickerHint">Select a slab number or additional view</small></div>
-          <div class="slab-numbers" id="slabNumbers" role="group" aria-label="Select slab number"></div>
+      <div class="dialog-info">
+        <div class="dialog-title-row">
+          <div><h2 id="dialogName"></h2><p id="dialogBlockNumber" hidden><span data-i18n="blockNumber">Block number</span> <span id="dialogCode"></span></p></div>
+          <span id="dialogStatus"></span>
         </div>
         <dl class="specs">
-          <div><dt data-i18n="totalSlabs">Total slabs</dt><dd id="dialogPcs"></dd></div>
+          <div><dt data-i18n="galleryStockSlabs">Slabs in stock</dt><dd id="dialogPcs"></dd></div>
           <div><dt data-i18n="totalArea">Total area</dt><dd id="dialogSqm"></dd></div>
-          <div><dt data-i18n="approxWeight">Approx. weight</dt><dd><span id="dialogWeight"></span><small id="dialogWeightNote" class="spec-note"></small></dd></div>
-          <div><dt data-i18n="dimensions">Dimensions</dt><dd id="dialogSize"></dd></div>
-          <div><dt data-i18n="surfaceType">Surface</dt><dd id="dialogSurface"></dd></div>
-          <div><dt data-i18n="location">Location</dt><dd>Denizli, Türkiye</dd></div>
+          <div><dt data-i18n="averageSize">Average dimensions</dt><dd id="dialogSize"></dd></div>
+          <div><dt data-i18n="gallerySurfaceFinish">Surface finish</dt><dd id="dialogSurface"></dd></div>
+          <div id="dialogThicknessRow" hidden><dt data-i18n="thicknessFilter">Thickness</dt><dd id="dialogThickness"></dd></div>
+          <div><dt data-i18n="approxWeight">Est. weight</dt><dd id="dialogWeight"></dd></div>
         </dl>
+        <p id="galleryPhotoCoverage" class="gallery-photo-coverage" hidden></p>
+        <div class="dialog-actions enquiry-actions">
+          <button id="requestQuote" class="primary" type="button" data-i18n="requestQuote">Request a quote</button>
+          <button id="whatsappProduct" class="secondary" type="button" data-i18n="askLucraWhatsApp">Ask Lucra on WhatsApp</button>
+        </div>
+        <div class="lot-actions">
+          <button id="gallerySave" type="button" class="secondary" aria-pressed="false" data-i18n="saveToMyList">Save to My List</button>
+          <div id="addContainerLot" class="cb-gallery-control"></div>
+        </div>
+        <div class="gallery-secondary-actions">
+          <button id="shareProduct" class="secondary" type="button" data-i18n="shareCustomer">Share lot</button>
+          <details id="galleryMoreActions" class="preview-more-actions">
+            <summary data-i18n="galleryMoreActions">More actions</summary>
+            <div class="dialog-actions">
+              <button id="copyLink" class="primary" type="button" data-i18n="copyLink">Copy lot link</button>
+              <a id="openProductLink" class="secondary" target="_blank" rel="noopener noreferrer" data-i18n="openLink">Open link</a>
+              <button id="printProduct" class="secondary" type="button" data-i18n="printSheet">Print lot sheet</button>
+              <a id="openDrive" class="secondary customer-drive-link" target="_blank" rel="noreferrer" data-i18n="openDrive">Open in Drive</a>
+            </div>
+            <div class="bundle-qr-panel" id="bundleQrPanel" hidden aria-label="QR code for this lot"></div>
+          </details>
+        </div>
+        <details id="galleryWeightBasis" class="gallery-weight-basis" hidden>
+          <summary data-i18n="galleryWeightBasis">How weight is estimated</summary>
+          <p id="dialogWeightNote"></p>
+        </details>
         <div class="bundle-lines sales-only" id="bundleLines"></div>
         <section class="sales-followup sales-only" aria-labelledby="followupTitle">
           <div class="followup-head"><h3 id="followupTitle" data-i18n="followUp">Follow-up</h3><span id="noteSaved" role="status"></span></div>
@@ -290,22 +325,6 @@
           <label><span data-i18n="salesNote">Sales note</span><textarea id="salesNote" rows="3" data-i18n-placeholder="salesNotePlaceholder" placeholder="Add a private note for your team"></textarea></label>
           <button id="saveSalesNote" class="secondary" type="button" data-i18n="saveNote">Save note</button>
         </section>
-        <p class="customer-cta" data-i18n="customerCta">Need current pricing or availability? Request a quote or ask Lucra on WhatsApp.</p>
-        <div class="dialog-actions enquiry-actions">
-          <button id="requestQuote" class="primary" type="button" data-i18n="requestQuote">Request a quote</button>
-          <button id="whatsappProduct" class="secondary" type="button" data-i18n="askLucraWhatsApp">Ask Lucra on WhatsApp</button>
-        </div>
-        <div class="lot-actions">
-          <div id="addContainerLot" class="cb-gallery-control"></div>
-          <button id="shareProduct" class="secondary" type="button" data-i18n="shareCustomer">Share lot</button>
-        </div>
-        <div class="dialog-actions">
-          <button id="copyLink" class="primary" type="button" data-i18n="copyLink">Copy lot link</button>
-          <a id="openProductLink" class="secondary" target="_blank" rel="noopener noreferrer" data-i18n="openLink">Open link</a>
-          <button id="printProduct" class="secondary" type="button" data-i18n="printSheet">Print lot sheet</button>
-          <a id="openDrive" class="secondary customer-drive-link" target="_blank" rel="noreferrer" data-i18n="openDrive">Open in Drive</a>
-        </div>
-        <div class="bundle-qr-panel" id="bundleQrPanel" hidden aria-label="QR code for this lot"></div>
       </div>
     </div>
   </dialog>
@@ -380,7 +399,7 @@
   <script src="ui/container-cart.js?v=ux-1"></script>
   <script src="ui/material-search-aliases.js?v=1"></script>
   <script src="ui/inventory-search.js?v=1"></script>
-  <script src="app.js?v=ux-2"></script>
+  <script src="app.js?v=ux-3"></script>
   <script src="ui/container-builder.js?v=inventory-planner-1"></script>
 </body>
 </html>
