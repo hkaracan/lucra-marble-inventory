@@ -1,0 +1,39 @@
+# Inventory UX upgrade status
+
+Local beta work for 14 December 2026. Phases 1–3 are the scope of this checkout.
+
+## Baseline
+
+- The project root is an older working copy without Git metadata. This work uses the clean local beta checkout at `tmp/beta-builder-fix.o2kQ14`, which matched fetched `origin/beta` at `9728c66`. Fetched `origin/main` was `f0ab03f`.
+- The separate `release-candidate` checkout contains uncommitted application, server, workflow and inventory changes. Its overlapping application code matched beta before this work. Local inventory snapshots, the preview server and the home-screen icon differed. Existing copies and test artifacts were preserved.
+- The Pages workflow on main publishes `/beta/` with the validated snapshot from the same Drive sync that supplies production. The checked-in beta snapshot is older. This upgrade carries no changes to generated inventory, the first-seen ledger, Drive overflow data, sync logs, or publishing workflows.
+
+## Completed
+
+- **Phase 1** standardized customer action styling, focus states, availability colors and the lot, slab and bundle terminology in the affected views. The gallery, My List, comparison, quote forms and Container Builder still use their existing interaction models. The 2D plan retains its dark treatment.
+- **Phase 2** replaced the responsive catalogue’s large introduction with a sticky desktop header. My List and Container Builder open while empty. Contact Sales uses the approved quotation email. Catalogue-wide counts, known listed area and update time sit with the heading. Filtered counts show the number of matching lots and available lots near the grid.
+- **Phase 3** defaults to three columns on desktop, two on tablet and one on phones. Stored density and sort choices still apply. A saved four-column preference resumes on large desktop screens. Cards use packing-list averages, catalogue finishes and actual media counts, with controls below the photo. Reserved lots show a similar-stock enquiry that opens a WhatsApp draft. Recommended sorting puts recently added available lots first, then other available lots, then reserved lots. Recent lots use the existing 10-day window and sort newest first within it.
+- The responsive layout is the default entry point. The opt-in Classic layout retains its original navigation and shares the updated cards and stock summary. Cards display thickness only if a positive numeric `thicknessMm` field is supplied by the source. The current snapshots have no verified thickness.
+
+## Verification
+
+- Passed 60 Node tests, 46 Python tests and the material taxonomy check. Chrome covered ten viewports from 320 × 568 to 2560 × 1440, including landscape, with a separate 320 px two-column check. At 1366 × 768 the first photo started at 343 px, down from 710 px on the same checkout. Across tested desktop sizes it started at 341–346 px.
+- Browser checks covered density and sort persistence, search and filters, photo navigation and gallery keyboard focus, direct and shared links, empty My List, Save, quote opening, reserved enquiries, bundle selection, and the integrated planner and quote at 390 px and 1440 px. Staff filter ownership was exercised with a simulated session. Live sign-in, remote media delivery and Safari/Firefox remain unverified. The additional browser pass after the final photo error badge adjustment was blocked by the Codex approval usage limit.
+- Local browser checks use saved inventory and locally cached product photos when available. Missing cached photos exercise the existing fallback. Enquiry actions are intercepted so no messages are sent.
+
+## Next phases
+
+4. Search and filtering
+5. Product gallery
+6. My List and comparison workflows
+7. Container Builder onboarding and discoverability
+8. Quantity and selection workflows
+9. Container Builder interface
+10. Mobile navigation and workflows
+11. Quotation and lead generation
+12. Verified visual material tags
+13. Performance and accessibility audit
+14. Full browser and customer-journey validation
+15. Beta deployment and report
+
+Beta deployment requires an explicit request, a fresh remote comparison and confirmation that the Pages run stages the latest validated inventory. Production release is a separate approval.
