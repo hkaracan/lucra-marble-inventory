@@ -193,7 +193,7 @@
     return `<div class="cb-diagram">
       <p class="cb-diagram-title">${heading}${layout.placed.length ? `<span>${window.LucraContainerCore.packing.clearanceMm / 10} cm min. clearance</span>` : ''}</p>
       <div class="cb-diagram-ends"><span>Closed end</span><span>Door end →</span></div>
-      <svg viewBox="-35 -35 ${spec.length + 230} ${spec.width + 70}" role="img" aria-label="${zipper ? heading : 'Scaled container floor'} with ${placed}">
+      <div class="cb-floor-viewport"><svg viewBox="-35 -35 ${spec.length + 230} ${spec.width + 70}" role="img" aria-label="${zipper ? heading : 'Scaled container floor'} with ${placed}">
         <defs>
           <pattern id="cbFloorGrid${suffix}" width="250" height="250" patternUnits="userSpaceOnUse">
             <path d="M250 0H0V250" fill="none" stroke="#6a8b8a" stroke-opacity=".35" stroke-width="12"/>
@@ -206,7 +206,7 @@
         <path d="M${spec.length} 0H0V${spec.width}H${spec.length}" fill="none" stroke="#94b3b1" stroke-width="25" stroke-linejoin="round"/>
         <path d="M${spec.length} 0l150 150m-150 ${spec.width - 150}l150 -150" fill="none" stroke="#b7d5d1" stroke-width="32" stroke-linecap="round"/>
         <path d="M${spec.length} 70V${spec.width - 70}" stroke="#95b9b3" stroke-width="20" stroke-dasharray="96 75"/>
-      </svg>
+      </svg></div>
       <div class="cb-diagram-legend" aria-label="Diagram legend"><span><i></i> Slab body</span><span><i></i> ${zipper ? 'Frame allowance' : 'Reserved footprint'}</span></div>
       <p class="cb-diagram-caption">${spec.length / 1000} × ${spec.width / 1000} m interior${zipper?.mixedDimensions ?
         ' · Frame allowance shown for each bundle' : zipper ? ` · ${zipper.frameSpan / 10} cm centered frame allowance` : ''}</p>

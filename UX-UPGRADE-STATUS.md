@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work through 16 December 2026. Phases 1–9 are complete locally.
+Local beta work through 16 December 2026. Phases 1–10 are complete locally.
 
 ## Baseline
 
@@ -25,6 +25,8 @@ Local beta work through 16 December 2026. Phases 1–9 are complete locally.
 - Add to a saved plan to retain its existing selections, equipment, and partial adjustments. A separate plan stays open for the current session and can be kept with Copy plan link. Direct-add notices report the selected bundle and its estimated contents with View plan and Undo. Quote forms show listed stock and requested slabs separately.
 - **Phase 9** shows the active container’s weight and physical capacity above the floor diagram. The physical meter uses the existing eight bundle spaces for 20 ft equipment and estimated floor coverage for 40 ft equipment. Container controls show size and load per container. Selected lots have thumbnails, matching diagram colours, selected quantities, area, estimated weight, and explicit container assignments.
 - The lot picker reuses catalogue material and block search. Complete your container recommends extra bundles for the active container using the existing weight and placement checks. Equipment settings and packing assumptions expand on demand. Fit and missing-data messages, unverified route limits, and final logistics approval stay visible in the plan.
+- **Phase 10** adds Search to the mobile bottom navigation. Save, WhatsApp, and Request a quote stay at the bottom of the gallery, and container controls sit next to the lot details. Two-column cards show a compact Bundles button that opens a quantity sheet with the existing planner controls. Two-lot comparison also works in phone landscape, with either lot replaceable in place.
+- The mobile Container Builder separates Plan, Materials, and Quote. The fixed summary updates with the active container’s placed weight, slabs, and area. The diagram supports touching a bundle or choosing it from the inspection dropdown. Narrow phones can zoom the diagram and swipe sideways. Responsive navigation, gallery actions, and forms account for safe-area insets and the keyboard’s visible viewport.
 - The responsive layout is the default entry point. The opt-in Classic layout retains its original navigation and shares the updated cards and stock summary. Cards display thickness only if a positive numeric `thicknessMm` field is supplied by the source. The current snapshots have no verified thickness.
 
 ## Verification
@@ -37,6 +39,7 @@ Local beta work through 16 December 2026. Phases 1–9 are complete locally.
 - Phase 7 Chrome checks covered the 320 px and 390 px mobile navigation, phone landscape, a 1024 px tablet, desktop and Classic. Verified empty-plan routes, saved-lot picker scope, restored equipment settings, stale inventory references, selected bundle counts, and direct Container Builder links.
 - Phase 8 Chrome checks covered desktop, tablet, phones down to 320 px and phone landscape. Verified quantity presets, partial and incomplete stock, reserved lots, separate and saved plans, reconfirmation after a draft change, direct add and undo, and live quote totals. A large-selection check exercised background calculation, switching presets before completion, and saving a multi-container plan.
 - Phase 9 Chrome checks covered desktop, tablet, Classic, phone landscape and widths down to 320 px. Verified 20 ft bundle-space and 40 ft floor meters, over-limit feedback, diagram colour matching, lot search, missing packing and reserved-stock warnings, tab switching, and placement in the intended container after quick-add.
+- Phase 10 Chrome checks covered 320 px and 390 px phones, 844 × 390 landscape, tablet and desktop regressions. Verified search focus, separate filters, gallery and quote actions, two-column quantity and undo, mobile planner tabs and summary updates, diagram touch inspection and zoom, and landscape comparison. Keyboard resizing and landscape safe-area insets were simulated. Native iOS and Android keyboard, notch, and browser-toolbar behaviour remain unverified on physical devices.
 - Local browser checks use saved inventory and locally cached product photos when available. Missing cached photos exercise the existing fallback. Enquiry actions are intercepted so no messages are sent.
 
 ## Search data and follow-up
@@ -48,7 +51,6 @@ Local beta work through 16 December 2026. Phases 1–9 are complete locally.
 
 ## Next phases
 
-10. Mobile navigation and workflows
 11. Quotation and lead generation
 12. Verified visual material tags
 13. Performance and accessibility audit

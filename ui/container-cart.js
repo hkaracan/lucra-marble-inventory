@@ -11,6 +11,13 @@
   live.className = 'cb-sr-only';
   live.role = 'status';
   document.body.append(notice, live);
+  const quantitySheet = document.createElement('dialog');
+  quantitySheet.id = 'cbQuantitySheet';
+  quantitySheet.className = 'container-builder cb-quantity-sheet';
+  quantitySheet.setAttribute('aria-labelledby', 'cbQuantityTitle');
+  quantitySheet.innerHTML = '<h2 id="cbQuantityTitle"></h2><p class="cb-detail" id="cbQuantityStock"></p><div class="cb-quantity-actions"><div class="cb-card-control" id="cbQuantityControl"></div><button type="button" class="cb-secondary" id="cbQuantityDone" autofocus>Done</button></div>';
+  document.body.append(quantitySheet);
+  const sheetControl = quantitySheet.querySelector('#cbQuantityControl');
   let records;
   let products = new Map();
   let state = load();
@@ -48,10 +55,19 @@
       ${icon}${detail ? `<span>${action}</span>` : ''}<span aria-hidden="true">${hasBundles ? '!' : '?'}</span></button>`;
   }
 
-  function markup(id, { detail = false } = {}) {
+  function controlMarkup(id, lot, detail, compact) {
+    const original = lotControl(id, lot, detail);
+    if (!compact) return original;
+    const count = qty(id);
+    return `<span class="cb-card-full">${original}</span>
+      <button type="button" class="cb-card-compact secondary" data-cb-open-quantity aria-haspopup="dialog" aria-controls="cbQuantitySheet"
+        aria-label="${escape(lotLabel(lot))} · ${count ? plural(count, 'bundle') + ' selected' : 'Choose bundle quantity'}">${count ? plural(count, 'bundle') : 'Bundles'}</button>`;
+  }
+
+  function markup(id, { detail = false, compact = false } = {}) {
     const lot = products.get(id);
     if (!lot) return '';
-    return `<div class="cb-card-control" data-cb-id="${escape(id)}"${detail ? ' data-cb-detail' : ''}>${lotControl(id, lot, detail)}</div>`;
+    return `<div class="cb-card-control" data-cb-id="${escape(id)}"${detail ? ' data-cb-detail' : ''}${compact ? ' data-cb-compact' : ''}>${controlMarkup(id, lot, detail, compact)}</div>`;
   }
 
   function syncControls(changedId) {
@@ -59,7 +75,7 @@
       const id = control.dataset.cbId;
       if (changedId && id !== changedId) continue;
       const lot = products.get(id);
-      control.innerHTML = lot ? lotControl(id, lot, control.hasAttribute('data-cb-detail')) : '';
+      control.innerHTML = lot ? controlMarkup(id, lot, control.hasAttribute('data-cb-detail'), control.hasAttribute('data-cb-compact')) : '';
     }
   }
 
@@ -124,9 +140,12 @@
     const viewportHeight = document.documentElement.clientHeight;
     const modal = notice.closest('dialog');
     const header = modal ? modal.querySelector('.preview-product-toolbar, .comparison-header') : document.querySelector('.site-header');
-    const nav = modal ? null : document.querySelector('.preview-nav');
-    const top = Math.max(12, (header?.getBoundingClientRect().bottom ?? 0) + 8);
-    const bottom = nav?.getClientRects().length ? nav.getBoundingClientRect().top - 8 : viewportHeight - 12;
+    const nav = modal ? modal.querySelector('.preview-product-save') : document.querySelector('.preview-nav');
+    const visual = window.visualViewport;
+    const visibleTop = visual?.scale === 1 ? visual.offsetTop : 0;
+    const visibleBottom = visual?.scale === 1 ? visual.offsetTop + visual.height : viewportHeight;
+    const top = Math.max(visibleTop + 12, (header?.getBoundingClientRect().bottom ?? 0) + 8);
+    const bottom = Math.min(visibleBottom - 12, nav?.getClientRects().length ? nav.getBoundingClientRect().top - 8 : viewportHeight);
     const anchor = noticeAnchor?.isConnected ? noticeAnchor.getBoundingClientRect() : null;
     const above = (anchor ? Math.min(bottom, anchor.top - 8) : bottom) - top;
     const below = bottom - (anchor ? Math.max(top, anchor.bottom + 8) : top);
@@ -234,6 +253,21 @@
   }
 
   document.addEventListener('click', async event => {
+    const compact = event.target.closest('[data-cb-open-quantity]');
+    if (compact) {
+      const id = compact.closest('[data-cb-id]').dataset.cbId;
+      const lot = products.get(id);
+      if (!lot) return;
+      hideNotice();
+      sheetControl.dataset.cbId = id;
+      sheetControl.dataset.cbDetail = '';
+      sheetControl.innerHTML = lotControl(id, lot, true);
+      quantitySheet.querySelector('#cbQuantityTitle').textContent = lotLabel(lot);
+      quantitySheet.querySelector('#cbQuantityStock').textContent = lot.units.length
+        ? `${plural(lot.units.length, 'estimated bundle')} in this lot` : packingMessage;
+      quantitySheet.showModal();
+      return;
+    }
     const button = event.target.closest('[data-cb-quantity], [data-cb-status]');
     const control = button?.closest('[data-cb-id]');
     if (!control || button.getAttribute('aria-disabled') === 'true') return;
@@ -249,6 +283,16 @@
       return;
     }
     change(id, null, { control, delta: Number(button.dataset.cbQuantity) });
+  });
+  quantitySheet.querySelector('#cbQuantityDone').addEventListener('click', () => quantitySheet.close());
+  quantitySheet.addEventListener('close', () => {
+    const id = sheetControl.dataset.cbId;
+    delete sheetControl.dataset.cbId;
+    sheetControl.replaceChildren();
+    if (notice.parentElement === quantitySheet) hideNotice();
+    if (document.querySelector('dialog:modal')) return;
+    const card = [...document.querySelectorAll('#productGrid [data-cb-compact]')].find(control => control.dataset.cbId === id);
+    (card?.querySelector('[data-cb-open-quantity]') ?? chip).focus({preventScroll:true});
   });
   notice.addEventListener('click', event => {
     if (!event.target.closest('[data-cb-undo]')) {
@@ -275,6 +319,7 @@
   });
   function openBuilder(ids = [], options = {}) {
     hideNotice();
+    if (quantitySheet.open) quantitySheet.close();
     window.LucraContainerBuilder?.open(records, ids, options);
   }
 
@@ -306,6 +351,8 @@
   window.addEventListener('pageshow', event => { if (event.persisted) reload(); });
   window.addEventListener('scroll', positionNotice, { capture: true, passive: true });
   window.addEventListener('resize', positionNotice);
+  window.visualViewport?.addEventListener('resize', positionNotice);
+  window.visualViewport?.addEventListener('scroll', positionNotice);
 
   function openListSelection(ids) {
     hideNotice();

@@ -156,18 +156,6 @@
 .gallery-weight-basis p { margin:0 10px 8px }
 #productDialog .preview-bundle-availability { margin:3px 0 12px }
 #productDialog .bundle-qr-panel { justify-content:flex-start }
-#productDialog .preview-product-save>span { min-width:0 }
-#productDialog .preview-product-save>#gallerySave {
-  flex:none;
-  min-height:44px;
-  padding:8px 10px;
-  height:auto;
-  border-radius:var(--action-radius);
-  font-family:"DM Sans",sans-serif;
-  white-space:normal;
-}
-#productDialog .preview-product-save>#gallerySave[aria-pressed="true"] { background:#eaf5ef; color:#15594f }
-
 #productDialog.gallery-focus { width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0 }
 .gallery-focus .gallery-visual { position:absolute;inset:0;background:#080d12 }
 .gallery-focus .gallery { position:relative;inset:auto;min-height:0 }
@@ -201,8 +189,6 @@
   .gallery-sections button { font-size:12px;padding:5px 8px }
   .gallery-jump { flex:1 1 100% }
   .gallery-jump select { flex:1 1 auto;width:auto }
-  #productDialog .preview-product-save { padding:6px 12px max(6px,env(safe-area-inset-bottom)) }
-  #productDialog .preview-product-save span { font-size:12px }
 }
 @media (max-width:1024px) and (max-height:500px) {
   #productDialog:not(.gallery-focus) .gallery { height:45svh;min-height:145px }

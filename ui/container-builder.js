@@ -9,10 +9,20 @@
   workspace.className = 'container-builder';
   workspace.setAttribute('aria-labelledby', 'cbWorkspaceTitle');
   workspace.innerHTML = `
-    <header class="cb-workspace-bar">
-      <button type="button" id="cbBack" autofocus>← Back to inventory</button>
-      <button type="button" id="cbJumpQuote">Request a quote</button>
-    </header>
+    <div class="cb-workspace-navigation">
+      <header class="cb-workspace-bar">
+        <button type="button" id="cbBack" autofocus>← Back to inventory</button>
+        <button type="button" id="cbJumpQuote">Request a quote</button>
+      </header>
+      <div id="cbMobileNavigation" hidden>
+        <div class="cb-panel-switcher" role="group" aria-label="Container Builder views">
+          <button type="button" data-cb-panel="plan" aria-pressed="true" aria-controls="cbPlanPanel">Plan</button>
+          <button type="button" data-cb-panel="materials" aria-pressed="false" aria-controls="cbMaterialsPanel">Materials</button>
+          <button type="button" data-cb-panel="quote" aria-pressed="false" aria-controls="cbQuote">Quote</button>
+        </div>
+        <p id="cbMobileSummary" role="status" aria-atomic="true"></p>
+      </div>
+    </div>
   <div class="cb-main">
     <header class="cb-intro">
       <h1 id="cbWorkspaceTitle">Container Builder</h1>
@@ -33,7 +43,7 @@
       <p class="cb-start-feedback" id="cbStartFeedback" role="status"></p>
     </section>
     <div class="cb-grid" id="cbBuilder" hidden>
-      <section class="cb-panel cb-plan" aria-labelledby="cbPlanTitle">
+      <section class="cb-panel cb-plan" id="cbPlanPanel" aria-labelledby="cbPlanTitle">
         <div class="cb-panel-head">
           <h2 id="cbPlanTitle">Container 1</h2>
           <div class="cb-plan-actions">
@@ -57,7 +67,7 @@
           </details>
         </div>
       </section>
-      <div class="cb-sidebar">
+      <div class="cb-sidebar" id="cbMaterialsPanel">
         <section class="cb-panel cb-picker" aria-labelledby="cbPickerTitle">
           <div class="cb-panel-head">
             <h2 id="cbPickerTitle">Add inventory bundles</h2>
@@ -98,6 +108,7 @@
   let pickerScope = 'inventory';
   let showingPlan = false;
   let browseOnClose = false;
+  const compactLayout = matchMedia('(max-width:1024px)');
   const quantity = id => core.quantity(state, id, products.get(id));
 
   function open(records, requested = [], { hash = '', quote = false, prepared } = {}) {
@@ -117,6 +128,8 @@
       }
     }
     active = 0;
+    setMobilePanel('plan', false);
+    delete workspace.dataset.diagramZoom;
     highlighted = null;
     pickerScope = 'inventory';
     browseOnClose = false;
@@ -152,7 +165,7 @@
       automaticAdded: prepared?.automaticAdded ?? state.containers.length - previousCount });
     if (!workspace.open) workspace.showModal();
     workspace.scrollTop = 0;
-    if (quote && !$('cbQuote').hidden) $('cbDestination').focus();
+    if (quote && !$('cbQuote').hidden) openQuote();
   }
 
   function renderAddCount() {
@@ -312,6 +325,8 @@
     const payload = kg / limit * 100;
     const floor = fill * 100;
     const slabs = units.reduce((sum, unit) => sum + unit.slabs, 0);
+    const summary = `Container ${active + 1} · ${roundKg(kg).replace(' kg', '')} / ${roundKg(limit)} · ${plural(slabs, 'slab')} · ${format.format(area)} m²`;
+    if ($('cbMobileSummary').textContent !== summary) $('cbMobileSummary').textContent = summary;
     const tabs = $('cbTabs');
     tabs.hidden = shipment.plans.length === 1;
     $('cbPlanTitle').textContent = `Container ${active + 1} · ${config.type} ft Standard`;
@@ -369,8 +384,12 @@
       </div>
       <div class="cb-container-totals">
         <p>${plural(slabs, 'slab')} · ${format.format(area)} m²</p>
-        ${hasSuggestions ? '<button type="button" data-cb-find-fit>Find bundles that fit ↓</button>' : ''}
+        <div class="cb-diagram-actions">
+          <button type="button" data-cb-zoom aria-pressed="${workspace.dataset.diagramZoom === 'true'}">Zoom diagram</button>
+          ${hasSuggestions ? '<button type="button" data-cb-find-fit>Find bundles that fit ↓</button>' : ''}
+        </div>
       </div>
+      <p class="cb-diagram-scroll-hint">Swipe sideways to view the full diagram.</p>
       ${warnings.length ? `<ul class="cb-warning">${warnings.map(warning => `<li>${escape(warning)}</li>`).join('')}</ul>` : ''}
       ${exiting ? floorDiagram(exiting.plan.spec, exiting.plan.layout, products, [], 'MainExit', exiting.keys) :
       floorDiagram(spec, layout, products, enteringBundles)}
@@ -408,7 +427,21 @@
   function updateStartView() {
     $('cbStart').hidden = $('cbStartApproval').hidden = showingPlan;
     $('cbBuilder').hidden = $('cbShare').hidden = $('cbJumpQuote').hidden = $('cbQuote').hidden = !showingPlan;
+    $('cbMobileNavigation').hidden = !showingPlan;
   }
+
+  function setMobilePanel(panel, scroll = true) {
+    workspace.dataset.panel = panel;
+    for (const button of workspace.querySelectorAll('[data-cb-panel]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.cbPanel === panel));
+    }
+    if (scroll) workspace.scrollTop = 0;
+  }
+
+  $('cbMobileNavigation').addEventListener('click', event => {
+    const button = event.target.closest('[data-cb-panel]');
+    if (button) setMobilePanel(button.dataset.cbPanel);
+  });
 
   function revealPicker(scope) {
     pickerScope = scope;
@@ -417,6 +450,7 @@
     $('cbLotSearch').value = '';
     renderPicker();
     updateStartView();
+    if (compactLayout.matches) setMobilePanel('materials');
     $('cbInventory').focus();
   }
 
@@ -601,6 +635,13 @@
     if ($('cbOptimize').hidden) $('cbPlacement').focus({ preventScroll: true });
   });
   $('cbPlan').addEventListener('click', event => {
+    const zoom = event.target.closest('[data-cb-zoom]');
+    if (zoom) {
+      const enlarged = workspace.dataset.diagramZoom !== 'true';
+      workspace.dataset.diagramZoom = String(enlarged);
+      zoom.setAttribute('aria-pressed', String(enlarged));
+      return;
+    }
     if (event.target.closest('[data-cb-find-fit]')) {
       const heading = $('cbSuggestionsTitle');
       heading.focus({ preventScroll: true });
@@ -725,7 +766,11 @@
     const body = quoteBody();
     if (body) openWhatsApp(body);
   });
-  $('cbJumpQuote').addEventListener('click', () => $('cbDestination').focus());
+  function openQuote() {
+    if (compactLayout.matches) setMobilePanel('quote');
+    $('cbDestination').focus();
+  }
+  $('cbJumpQuote').addEventListener('click', openQuote);
   $('cbDestination').addEventListener('change', () => {
     $('cbShareFeedback').replaceChildren();
     saveDraft();

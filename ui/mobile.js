@@ -178,6 +178,12 @@
     $('#catalog').scrollIntoView();
     $('#catalog').focus({preventScroll:true});
   });
+  $('#previewSearch').addEventListener('click', () => {
+    closeSheets();
+    const input = $(document.body.classList.contains('sales-mode') ? '#salesSearchInput' : '#searchInput');
+    input.focus({preventScroll:true});
+    input.scrollIntoView({block:'nearest', behavior:'instant'});
+  });
   $('#previewList').addEventListener('click', () => {
     if (document.body.classList.contains('sales-mode')) {
       $('.sales-tools').scrollIntoView({behavior:'smooth'});
@@ -216,11 +222,11 @@
   productToolbar.setAttribute('aria-label', 'Lot gallery controls');
   $('#productDialog').prepend(productToolbar);
   saveBar.className = 'preview-product-save';
-  saveBar.innerHTML = '<span></span>';
+  saveBar.setAttribute('role', 'group');
+  saveBar.setAttribute('aria-label', 'Lot purchasing actions');
   $('#productDialog').append(saveBar);
   const gallerySaveButton = $('#gallerySave');
-  const gallerySaveSlot = document.createComment('gallery save position');
-  gallerySaveButton.before(gallerySaveSlot);
+  const galleryActions = [gallerySaveButton, $('#whatsappProduct'), $('#requestQuote')];
 
   function setText(element, value) {
     if (element.textContent !== value) element.textContent = value;
@@ -261,12 +267,23 @@
       filterToggle.setAttribute('aria-controls', 'advancedFilters');
     }
     filterToggle.setAttribute('aria-label', count ? `${t('moreFilters')} · ${count} active` : t('moreFilters'));
-    saveBar.hidden = !mobile.matches || sharedCollectionActive || sales;
-    if (mobile.matches && gallerySaveButton.parentElement !== saveBar) saveBar.append(gallerySaveButton);
-    if (!mobile.matches && gallerySaveButton.parentElement === saveBar) gallerySaveSlot.after(gallerySaveButton);
+    saveBar.hidden = !mobile.matches || sales;
+    if (mobile.matches && !sales) {
+      for (const action of galleryActions) {
+        if (action.parentElement !== saveBar) moveTo(action, saveBar);
+      }
+      const lotActions = productDialog.querySelector('.lot-actions');
+      const titleRow = productDialog.querySelector('.dialog-title-row');
+      if (lotActions.previousElementSibling !== titleRow) {
+        moveTo(lotActions, titleRow.parentElement);
+        titleRow.after(lotActions);
+      }
+    } else {
+      galleryActions.forEach(restore);
+      restore(productDialog.querySelector('.lot-actions'));
+    }
     if (currentProduct) {
       $('#bundleLines').classList.toggle('preview-empty-section', !currentProduct.lines?.length && !currentProduct.packingList);
-      setText(saveBar.querySelector('span'), productStock(currentProduct));
     }
     {
       document.querySelectorAll('.card-collection-toggle').forEach(button => {
@@ -297,6 +314,34 @@
   new MutationObserver(update).observe($('#productGrid'), {subtree:true, childList:true, attributes:true, attributeFilter:['data-photo-file-id']});
   if (document.body) new MutationObserver(update).observe(document.body, {attributes:true,attributeFilter:['class']});
   new MutationObserver(update).observe($('#productDialog'), {attributes:true,attributeFilter:['class']});
+
+  const viewport = window.visualViewport;
+  let focusHeight = window.innerHeight;
+  let focusWidth = window.innerWidth;
+  function updateKeyboardBounds() {
+    if (!viewport) return;
+    const body = document.body;
+    const focus = document.activeElement;
+    const editing = focus?.matches('input:not([type="checkbox"],[type="radio"],[type="button"]), textarea');
+    const height = focusWidth === window.innerWidth ? Math.max(focusHeight, window.innerHeight) : window.innerHeight;
+    const keyboard = mobile.matches && viewport.scale === 1 && height - viewport.height > 100 &&
+      (editing || body.classList.contains('mobile-keyboard-open'));
+    body.classList.toggle('mobile-keyboard-open', keyboard);
+    if (keyboard) {
+      body.style.setProperty('--mobile-visual-height', `${Math.round(viewport.height)}px`);
+      body.style.setProperty('--mobile-visual-top', `${Math.round(Math.max(0, viewport.offsetTop))}px`);
+    }
+  }
+  document.addEventListener('focusin', () => {
+    if (!document.body.classList.contains('mobile-keyboard-open')) {
+      focusHeight = window.innerHeight;
+      focusWidth = window.innerWidth;
+    }
+    updateKeyboardBounds();
+  });
+  viewport?.addEventListener('resize', updateKeyboardBounds);
+  viewport?.addEventListener('scroll', updateKeyboardBounds);
+  mobile.addEventListener('change', updateKeyboardBounds);
 
   // Card swipes reuse the existing catalogue photo navigation.
   let swipe;
@@ -373,7 +418,7 @@
     const product = products.find(item => productKey(item) === key);
     const name = product?.name || 'Lot';
     setText(toast.querySelector('span'), `${name} ${selected ? 'added to' : 'removed from'} My List`);
-    const host = document.querySelector('dialog[open]') || document.body;
+    const host = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
     if (toast.parentElement !== host) {
       if (toast.matches(':popover-open')) toast.hidePopover();
       host.append(toast);
@@ -393,7 +438,7 @@
   document.addEventListener('close', event => {
     if (!event.target.matches?.('dialog') || !event.target.contains(toast)) return;
     if (toast.matches(':popover-open')) toast.hidePopover();
-    (document.querySelector('dialog[open]') || document.body).append(toast);
+    ([...document.querySelectorAll('dialog[open]')].at(-1) || document.body).append(toast);
     if (undoSelection) toast.showPopover();
   }, true);
   const originalToggleSelection = togglePresentationSelection;

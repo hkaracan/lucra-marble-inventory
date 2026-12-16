@@ -49,7 +49,7 @@
   };
   gallery.addEventListener('close', () => { returnButton.hidden = true; });
 
-  const compact = matchMedia('(max-width:720px)');
+  const compact = matchMedia('(max-width:720px), (max-width:1024px) and (max-height:500px) and (orientation:landscape)');
   const table = dialog.querySelector('table');
   const scrollRegion = dialog.querySelector('.preview-comparison-scroll');
   const feedback = dialog.querySelector('.comparison-feedback');

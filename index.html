@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#eef7fa" />
   <meta name="description" content="Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse slab lots, view dimensions and photos, and request a quote." />
   <meta property="og:type" content="website" />
@@ -24,16 +24,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=ux-6" />
-  <link rel="stylesheet" href="ui/mobile.css?v=ux-4" />
+  <link rel="stylesheet" href="ui/mobile.css?v=ux-8" />
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
   <link rel="stylesheet" href="ui/qr-labels.css?v=1">
   <link rel="stylesheet" href="ui/sales-workspace.css?v=ea1ba945b248">
   <link rel="stylesheet" href="ui/list-undo.css?v=212b768f678f">
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
-  <link rel="stylesheet" href="ui/container-builder.css?v=ux-7">
+  <link rel="stylesheet" href="ui/container-builder.css?v=ux-8">
   <link rel="stylesheet" href="ui/catalogue.css?v=ux-5">
-  <link rel="stylesheet" href="ui/product-gallery.css?v=1">
-  <link rel="stylesheet" href="ui/my-list.css?v=1">
+  <link rel="stylesheet" href="ui/product-gallery.css?v=ux-8">
+  <link rel="stylesheet" href="ui/my-list.css?v=ux-8">
 </head>
 <body class="mobile-preview">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -398,17 +398,18 @@
   <script src="ui/sizing.js?v=6f49d8278ac1"></script>
   <script src="ui/inventory-statistics.js?v=ux-1"></script>
   <script src="ui/container-core.js?v=inventory-planner-1"></script>
-  <script src="ui/container-display.js?v=lot-actions-1"></script>
-  <script src="ui/container-cart.js?v=ux-6"></script>
+  <script src="ui/container-display.js?v=ux-8"></script>
+  <script src="ui/container-cart.js?v=ux-8"></script>
   <script src="ui/material-search-aliases.js?v=1"></script>
   <script src="ui/inventory-search.js?v=1"></script>
-  <script src="app.js?v=ux-6"></script>
+  <script src="app.js?v=ux-8"></script>
   <script src="ui/container-selection.js?v=1"></script>
-  <script src="ui/container-builder.js?v=ux-7"></script>
+  <script src="ui/container-builder.js?v=ux-8"></script>
   <script src="ui/container-list.js?v=1"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
-    <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true">▦</span>Inventory</button>
-    <button type="button" id="previewList"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span>My List</button>
+    <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true">▦</span><span class="preview-nav-label" data-i18n="inventoryNav">Inventory</span></button>
+    <button type="button" id="previewSearch" aria-controls="searchInput"><span class="preview-nav-search-icon" aria-hidden="true"></span><span class="preview-nav-label" data-i18n="searchNav">Search</span></button>
+    <button type="button" id="previewList" aria-haspopup="dialog" aria-controls="previewListDialog"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span><span class="preview-nav-label" data-i18n="myListNav">My List</span></button>
   </nav>
   <dialog id="previewFilters" class="preview-sheet" aria-labelledby="previewFiltersTitle">
     <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close filters">×</button><h2 id="previewFiltersTitle">Filters</h2></header>
@@ -421,9 +422,9 @@
   </dialog>
   <script src="ui/material-categories.js?v=c10d1246e668"></script>
   <script src="ui/categories.js?v=ux-2"></script>
-  <script src="ui/mobile.js?v=ux-5"></script>
+  <script src="ui/mobile.js?v=ux-8"></script>
   <script src="ui/browsing.js?v=ux-4"></script>
-  <script src="ui/list-comparison.js?v=1"></script>
+  <script src="ui/list-comparison.js?v=ux-8"></script>
   <script src="ui/reliability.js?v=ux-3"></script>
 
 

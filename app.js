@@ -91,6 +91,8 @@ Object.assign(translations.tr,{
   quoteQuantityRequired:'Her lot için bir miktar girin',
 });
 function t(key){return translations[language][key]??translations.en[key]??key}
+translations.en.searchNav='Search';
+translations.tr.searchNav='Ara';
 function message(key,values){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,String(value)),t(key))}
 Object.assign(translations.en,{slabInventory:'Slab Inventory',inventoryNav:'Inventory',myListNav:'My List',contactSales:'Contact Sales',recommendedSort:'Recommended',filteredResults:'Filtered results',listedArea:'Area listed',knownListedArea:'Known listed area',similarStock:'Ask about similar stock',cardAverageSize:'{size} avg.',cardPartialAverageSize:'{size} avg. where measured',mediaNotListed:'Media not listed'});
 Object.assign(translations.tr,{inventoryNav:'Envanter',myListNav:'Listem',contactSales:'Satış ekibiyle iletişime geçin',recommendedSort:'Önerilen',filteredResults:'Filtrelenmiş sonuçlar',listedArea:'Listelenen alan',knownListedArea:'Bilinen listelenen alan',similarStock:'Benzer stokları sorun',cardAverageSize:'Ort. {size}',cardPartialAverageSize:'Ölçülen plakalarda ort. {size}',mediaNotListed:'Medya listelenmemiş'});
@@ -1316,7 +1318,7 @@ function render(){
       <p class="card-meta">${escapeHtml(productStock(p))}</p>
       ${specifications?`<p class="card-specs">${escapeHtml(specifications)}</p>`:''}
       <p class="card-media-meta">${escapeHtml(p.media||t('mediaNotListed'))}</p>
-      <div class="card-actions">${p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:window.LucraContainerCart?.markup(productKey(p),{detail:true})||''}</div>
+      <div class="card-actions">${p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:window.LucraContainerCart?.markup(productKey(p),{detail:true,compact:true})||''}</div>
     </div>
   </article>`}).join('');
   grid.querySelectorAll('img[data-photo-file-id]').forEach(image=>{
