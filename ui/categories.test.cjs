@@ -17,7 +17,7 @@ class Element {
 }
 
 function load(names, options = {}) {
-  const nodes = new Map(['#inventoryFilters', '#advancedFilters', '#healthSummary'].map(id => [id, new Element()]));
+  const nodes = new Map(['#inventoryFilters', '#catalogQuickFilters', '#healthSummary'].map(id => [id, new Element()]));
   const context = {
     lucraMaterialCategories: JSON.parse(fs.readFileSync(path.join(__dirname, '../material-categories.json'))),
     document: {createElement: () => new Element(), querySelector: id => nodes.get(id), body: {classList: {contains: () => false}}},

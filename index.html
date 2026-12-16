@@ -23,14 +23,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=0e68f7ff9236" />
-  <link rel="stylesheet" href="ui/mobile.css?v=lot-actions-1" />
+  <link rel="stylesheet" href="styles.css?v=ux-1" />
+  <link rel="stylesheet" href="ui/mobile.css?v=ux-1" />
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
   <link rel="stylesheet" href="ui/qr-labels.css?v=1">
   <link rel="stylesheet" href="ui/sales-workspace.css?v=ea1ba945b248">
   <link rel="stylesheet" href="ui/list-undo.css?v=212b768f678f">
-  <link rel="stylesheet" href="ui/inventory-statistics.css?v=4">
-  <link rel="stylesheet" href="ui/container-builder.css?v=inventory-planner-1">
+  <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
+  <link rel="stylesheet" href="ui/container-builder.css?v=ux-1">
+  <link rel="stylesheet" href="ui/catalogue.css?v=ux-1">
 </head>
 <body class="mobile-preview">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -46,33 +47,40 @@
         <span class="mode-icon">◫</span><span id="modeLabel">Presentation Mode</span>
       </button>
     </div>
-    <button type="button" id="cbCartButton" class="cb-cart-chip" aria-haspopup="dialog" hidden></button>
+    <nav class="catalogue-nav" aria-label="Inventory navigation">
+      <a class="catalogue-nav-current" href="#catalog" aria-current="page" data-i18n="inventoryNav">Inventory</a>
+      <button id="desktopMyList" type="button" aria-haspopup="dialog" aria-controls="previewListDialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 12.7a4.8 4.8 0 0 1 7-6.6l.5.5.5-.5a4.8 4.8 0 0 1 7 6.6Z"/></svg>
+        <span data-i18n="myListNav">My List</span><span id="desktopListCount" class="catalogue-nav-count">0</span>
+      </button>
+      <button type="button" id="cbCartButton" class="cb-cart-chip" aria-haspopup="dialog" hidden></button>
+      <a class="catalogue-nav-contact" id="contactSales" data-i18n="contactSales">Contact Sales</a>
+    </nav>
   </header>
 
   <main>
-    <section class="hero">
-      <div>
-        <p class="eyebrow" data-i18n="heroEyebrow">DENIZLI SLAB INVENTORY</p>
-        <h1><span data-i18n="heroTitle">Available natural stone,</span><br><em data-i18n="heroTitleEm">ready to discover.</em></h1>
-      </div>
-      <p class="hero-copy" data-i18n="heroCopy">Explore Lucra Marble's current slab collection. Search by material, browse slab lots, and view every slab in detail.</p>
-    </section>
-
     <section class="catalog" id="catalog" tabindex="-1" aria-labelledby="catalogTitle">
       <div class="catalog-head">
         <div>
-          <p class="eyebrow" data-i18n="liveCollection">LIVE COLLECTION</p>
-          <h2 id="catalogTitle" data-i18n="slabInventory">Slab inventory</h2>
+          <h1 id="catalogTitle" data-i18n="slabInventory">Slab Inventory</h1>
         </div>
         <div class="catalog-head-tools">
-          <p class="result-count" id="resultCount"></p>
           <div class="catalog-view" id="catalogView" role="group" aria-labelledby="catalogViewLabel">
             <span id="catalogViewLabel" data-i18n="catalogView">Cards per row</span>
-            <button type="button" class="catalog-view-button" data-columns="2" aria-label="2 cards per row" aria-pressed="true">2</button>
-            <button type="button" class="catalog-view-button" data-columns="3" aria-label="3 cards per row" aria-pressed="false">3</button>
+            <button type="button" class="catalog-view-button" data-columns="2" aria-label="2 cards per row" aria-pressed="false">2</button>
+            <button type="button" class="catalog-view-button" data-columns="3" aria-label="3 cards per row" aria-pressed="true">3</button>
             <button type="button" class="catalog-view-button" data-columns="4" aria-label="4 cards per row" aria-pressed="false">4</button>
           </div>
         </div>
+      </div>
+      <div class="catalogue-overview">
+        <dl aria-label="Entire inventory" class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
+          <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
+          <div><dt data-i18n="available">Available</dt><dd data-stock="available"></dd></div>
+          <div><dt data-i18n="slabPhotos">Slab photos</dt><dd data-stock="photos"></dd></div>
+          <div><dt>Total area</dt><dd data-stock="area"></dd></div>
+        </dl>
+        <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
       </div>
       <div class="collection-banner" id="collectionBanner" hidden>
         <div class="collection-banner-copy"><p class="eyebrow" data-i18n="sharedSelection">SHARED LIST</p><strong id="collectionTitle"></strong><span id="collectionSummary" role="status" aria-live="polite"></span></div>
@@ -93,15 +101,13 @@
           <button class="filter" data-filter="recent" data-i18n="recentlyAdded" type="button" aria-pressed="false">Recently added</button>
         </div>
       </div>
-      <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
-      <dl class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
-        <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
-        <div><dt>Unique slab photos</dt><dd data-stock="photos"></dd></div>
-        <div><dt>Total area</dt><dd data-stock="area"></dd></div>
-      </dl>
-      <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
+      <div class="catalogue-toolbar">
+        <div id="catalogQuickFilters" class="catalogue-quick-filters"></div>
+        <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
+        <div id="catalogueViewControls" class="catalogue-view-controls"></div>
+      </div>
       <div class="advanced-filters" id="advancedFilters" aria-label="More inventory filters">
-        <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
+        <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="recommended" data-i18n="recommendedSort">Recommended</option><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
         <label><span data-i18n="minArea">Min m²</span> <input id="minArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" /></label>
         <label><span data-i18n="maxArea">Max m²</span> <input id="maxArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" /></label>
         <label><span data-i18n="minSlabs">Min slabs</span> <input id="minSlabs" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /></label>
@@ -229,6 +235,7 @@
         </div>
       </section>
 
+      <p class="result-count" id="resultCount" role="status"></p>
       <div class="grid" id="productGrid"></div>
       <div class="empty" id="emptyState" hidden>
         <p data-i18n="noMatchingBundles">No matching lots</p><span data-i18n="tryAnother">Try another material name or clear the filter.</span>
@@ -357,15 +364,15 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js?v=20260930-01"></script>
   <script src="ui/sizing.js?v=6f49d8278ac1"></script>
-  <script src="ui/inventory-statistics.js?v=3"></script>
+  <script src="ui/inventory-statistics.js?v=ux-1"></script>
   <script src="ui/container-core.js?v=inventory-planner-1"></script>
   <script src="ui/container-display.js?v=lot-actions-1"></script>
-  <script src="ui/container-cart.js?v=inventory-planner-1"></script>
-  <script src="app.js?v=inventory-planner-1"></script>
+  <script src="ui/container-cart.js?v=ux-1"></script>
+  <script src="app.js?v=ux-1"></script>
   <script src="ui/container-builder.js?v=inventory-planner-1"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
     <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true">▦</span>Inventory</button>
-    <button type="button" id="previewList"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span>My list</button>
+    <button type="button" id="previewList"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span>My List</button>
   </nav>
   <dialog id="previewFilters" class="preview-sheet" aria-labelledby="previewFiltersTitle">
     <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close filters">×</button><h2 id="previewFiltersTitle">Filters</h2></header>
@@ -373,23 +380,23 @@
     <footer class="preview-sheet-footer"><button type="button" id="previewReset">Clear all</button><button type="button" class="primary" id="previewApply">Show lots</button></footer>
   </dialog>
   <dialog id="previewListDialog" class="preview-sheet" aria-labelledby="previewListTitle">
-    <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close my list">×</button><h2 id="previewListTitle">My list</h2></header>
+    <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close My List">×</button><h2 id="previewListTitle">My List</h2></header>
     <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the heart on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
   <script src="ui/material-categories.js?v=c10d1246e668"></script>
-  <script src="ui/categories.js?v=d829f9ceb472-lots"></script>
-  <script src="ui/mobile.js?v=lot-actions-1"></script>
-  <script src="ui/browsing.js?v=d76a28ca84e0-lots"></script>
-  <script src="ui/reliability.js?v=lot-actions-1"></script>
+  <script src="ui/categories.js?v=ux-1"></script>
+  <script src="ui/mobile.js?v=ux-1"></script>
+  <script src="ui/browsing.js?v=ux-1"></script>
+  <script src="ui/reliability.js?v=ux-1"></script>
 
 
   <script src="ui/discovery.js?v=1e1398be173b-lots"></script>
   <script src="ui/quality.js?v=9400bdf5ea"></script>
-<script src="ui/refinements.js?v=container-actions-1"></script>
+<script src="ui/refinements.js?v=ux-1"></script>
 <script src="ui/analytics-policy.js?v=e893c749abb4"></script>
 <script src="ui/analytics.js?v=74a044adf743"></script>
   <script src="ui/qr-labels.js?v=1"></script>
-  <script src="ui/sales-workspace.js?v=a5df891ceaf7-lots"></script>
-  <script src="ui/list-undo.js?v=d4f0f4e0484d"></script>
+  <script src="ui/sales-workspace.js?v=ux-1"></script>
+  <script src="ui/list-undo.js?v=ux-1"></script>
 </body>
 </html>

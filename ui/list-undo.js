@@ -1,4 +1,4 @@
-/* Restore removals without discarding bundles added after the action. */
+/* Restore removals without discarding lots added after the action. */
 (function(root){
   function restore(before,after,current,allowed){
     const present=new Set(current),remaining=new Set(after),removed=new Set(before.filter(key=>!remaining.has(key)));
@@ -12,7 +12,7 @@
   let pending=null;
   window.LucraListUndoHasPending=()=>Boolean(pending&&(pending.kind==='customer'||salesUnlocked));
   function move(){const host=document.querySelector('dialog[open]')||document.body;if(bar.parentElement!==host)host.append(bar);}
-  function refresh(){bar.hidden=!pending||(pending.kind==='sales'&&!salesUnlocked);if(bar.hidden)return;button.textContent=language==='tr'?'Geri al':'Undo';dismiss.setAttribute('aria-label',language==='tr'?'Bildirimi kapat':'Dismiss notification');const label=pending.kind==='customer'?(language==='tr'?'Listem':'My list'):pending.name;const copy=language==='tr'?`${label}: ${pending.count} demet kaldırıldı.`:`${label}: ${pending.count} ${pending.count===1?'bundle removed':'bundles removed'}.`;if(message.textContent!==copy)message.textContent=copy;move();}
+  function refresh(){bar.hidden=!pending||(pending.kind==='sales'&&!salesUnlocked);if(bar.hidden)return;button.textContent=language==='tr'?'Geri al':'Undo';dismiss.setAttribute('aria-label',language==='tr'?'Bildirimi kapat':'Dismiss notification');const label=pending.kind==='customer'?(language==='tr'?'Listem':'My List'):pending.name;const copy=language==='tr'?`${label}: ${pending.count} lot kaldırıldı.`:`${label}: ${pending.count} ${pending.count===1?'lot removed':'lots removed'}.`;if(message.textContent!==copy)message.textContent=copy;move();}
   function remember(kind,before,after,name=''){const count=before.filter(key=>!after.includes(key)).length;if(!count)return;pending={kind,before,after,name,count};refresh();}
   function forget(){pending=null;bar.hidden=true;}
   button.addEventListener('click',()=>{
@@ -24,7 +24,7 @@
       shortlistLists[action.name]=restore(action.before,action.after,current,allowed);
       if(activeShortlistName===action.name)shortlist=new Set(shortlistLists[action.name]);saveShortlist();
     }
-    render();announce.textContent=language==='tr'?'Kaldırılan demetler geri yüklendi.':'Removed bundles restored.';
+    render();announce.textContent=language==='tr'?'Kaldırılan lotlar geri yüklendi.':'Removed lots restored.';
   });
   dismiss.addEventListener('click',forget);
   const customerToggle=togglePresentationSelection;togglePresentationSelection=function(id,selected){const before=[...presentationSelection];const result=customerToggle(id,selected);if(!selected)remember('customer',before,[...presentationSelection]);return result;};

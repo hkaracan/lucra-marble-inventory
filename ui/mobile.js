@@ -10,6 +10,23 @@
   navHeart.insertAdjacentHTML('afterbegin', heartIcon);
   const filterSheet = $('#previewFilters');
   const listSheet = $('#previewListDialog');
+  const desktopList = $('#desktopMyList');
+  const desktopListCount = $('#desktopListCount');
+  const viewControls = $('#catalogueViewControls');
+  const sortLabel = $('#sortSelect').closest('label');
+  const density = $('#catalogView');
+  const sortSlot = document.createComment('inventory sort position');
+  const densitySlot = document.createComment('inventory density position');
+  sortLabel.before(sortSlot);
+  density.before(densitySlot);
+  function arrangeViewControls() {
+    const desktopCustomer = !mobile.matches && !document.body.classList.contains('sales-mode');
+    if (desktopCustomer && sortLabel.parentElement !== viewControls) viewControls.append(sortLabel, density);
+    if (!desktopCustomer && sortLabel.parentElement === viewControls) {
+      sortSlot.after(sortLabel);
+      densitySlot.after(density);
+    }
+  }
   const filterPanel = $('#advancedFilters');
   $('#productDialog [data-i18n="location"]')?.closest('div').remove();
   // These data-quality filters are omitted from the customer preview.
@@ -41,6 +58,7 @@
     const wasSales = document.body.classList.contains('sales-mode');
     const result = originalSalesMode(...args);
     updateStaffAccess();
+    arrangeViewControls();
     if (wasSales !== document.body.classList.contains('sales-mode')) requestAnimationFrame(() => {
       const target = $(document.body.classList.contains('sales-mode') ? '#salesDashboard' : '#catalog');
       target.setAttribute('tabindex', '-1');
@@ -55,9 +73,11 @@
   let headerFrame;
   function updateHeader() {
     headerFrame = null;
+    if (!mobile.matches) return;
     const compact = document.body.classList.contains('preview-header-compact');
     document.body.classList.toggle('preview-header-compact', compact ? window.scrollY > 20 : window.scrollY > 120);
   }
+  mobile.addEventListener('change', updateHeader);
   window.addEventListener('scroll', () => { if (!headerFrame) headerFrame = requestAnimationFrame(updateHeader); }, {passive:true});
   updateHeader();
   const filterToggle = $('#advancedFiltersToggle');
@@ -145,7 +165,7 @@
   });
   $('#previewExplore').addEventListener('click', () => {
     closeSheets();
-    $('#catalog').scrollIntoView({behavior:'smooth'});
+    $('#catalog').scrollIntoView();
     $('#catalog').focus({preventScroll:true});
   });
   $('#previewList').addEventListener('click', () => {
@@ -155,20 +175,20 @@
     } else openSheet(listSheet);
   });
 
+  desktopList.addEventListener('click', () => openSheet(listSheet));
+
   function arrange() {
     closeSheets();
+    arrangeViewControls();
     if (mobile.matches) {
       const controls = $('.controls');
       controls.prepend(searchRow);
       moveTo($('.search'), searchRow);
       moveTo(filterToggle, searchRow);
-      const head = $('.catalog-head');
-      controls.after(head);
     } else {
       restore($('.search'));
       restore(filterToggle);
       searchRow.remove();
-      $('.controls').before($('.catalog-head'));
     }
     update();
   }
@@ -215,14 +235,24 @@
     setText(badge, String(sales ? shortlist.size : total));
     badge.hidden = Number(badge.textContent) === 0;
     $('#previewList').classList.toggle('preview-has-saved', Number(badge.textContent) > 0);
-    $('#previewList').setAttribute('aria-label', `My list, ${badge.textContent} saved lots`);
+    $('#previewList').setAttribute('aria-label', `${t('myListNav')} · ${countLabel(Number(badge.textContent),'bundleSingular','bundles')}`);
     $('#previewListEmpty').hidden = total > 0;
     $('#previewList').hidden = sharedCollectionActive;
-    setText($('#previewApply'), `Show ${$('#resultCount').textContent || 'lots'}`);
+    desktopList.hidden = sharedCollectionActive;
+    setText(desktopListCount, String(total));
+    desktopList.setAttribute('aria-label', `${t('myListNav')} · ${countLabel(total,'bundleSingular','bundles')}`);
+    setText($('#previewApply'), `Show ${$('#resultCount').dataset.lotCount || 'lots'}`);
     const count = activeFilterEntries().length;
     setText(filterCount, String(count));
     filterCount.hidden = count === 0;
-    filterToggle.setAttribute('aria-label', count ? `Open inventory filters, ${count} active` : 'Open inventory filters');
+    if (mobile.matches) {
+      filterToggle.setAttribute('aria-haspopup', 'dialog');
+      filterToggle.setAttribute('aria-controls', 'previewFilters');
+    } else {
+      filterToggle.removeAttribute('aria-haspopup');
+      filterToggle.setAttribute('aria-controls', 'advancedFilters');
+    }
+    filterToggle.setAttribute('aria-label', count ? `${t('moreFilters')} · ${count} active` : t('moreFilters'));
     saveBar.hidden = sharedCollectionActive || sales;
     if (currentProduct) {
       ['#dialogPcs', '#dialogSqm', '#dialogWeight', '#dialogSize', '#dialogSurface'].forEach(selector => {
@@ -234,16 +264,16 @@
       setText(saveBar.querySelector('span'), productStock(currentProduct));
       const selected = presentationSelection.has(productKey(currentProduct));
       const button = saveBar.querySelector('button');
-      setText(button, selected ? 'Remove' : '♡ Add to my list');
+      setText(button, selected ? 'Remove' : '♡ Add to My List');
       saveBar.querySelector('.preview-saved-label').hidden = !selected;
       button.classList.toggle('preview-remove', selected);
-      button.setAttribute('aria-label', selected ? 'Remove lot from my list' : 'Add lot to my list');
+      button.setAttribute('aria-label', selected ? 'Remove lot from My List' : 'Add lot to My List');
       button.setAttribute('aria-pressed', String(selected));
     }
     {
       document.querySelectorAll('.card-collection-toggle').forEach(button => {
         if (!button.firstElementChild.querySelector('.preview-heart')) button.firstElementChild.innerHTML = heartIcon;
-        button.title = button.getAttribute('aria-pressed') === 'true' ? 'Saved to My list · Remove' : 'Add to My list';
+        button.title = button.getAttribute('aria-pressed') === 'true' ? 'Saved to My List · Remove' : 'Add to My List';
       });
       document.querySelectorAll('#productGrid .card').forEach(card => {
         const product = products.find(item => productKey(item) === card.dataset.productId);

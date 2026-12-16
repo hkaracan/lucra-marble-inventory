@@ -23,9 +23,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=0e68f7ff9236" />
-  <link rel="stylesheet" href="ui/inventory-statistics.css?v=4">
-  <link rel="stylesheet" href="ui/container-builder.css?v=inventory-planner-1">
+  <link rel="stylesheet" href="styles.css?v=ux-1" />
+  <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
+  <link rel="stylesheet" href="ui/container-builder.css?v=ux-1">
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
 </head>
 <body data-layout="classic">
@@ -92,12 +92,13 @@
       <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
       <dl class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
         <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
-        <div><dt>Unique slab photos</dt><dd data-stock="photos"></dd></div>
+        <div><dt data-i18n="available">Available</dt><dd data-stock="available"></dd></div>
+        <div><dt data-i18n="slabPhotos">Slab photos</dt><dd data-stock="photos"></dd></div>
         <div><dt>Total area</dt><dd data-stock="area"></dd></div>
       </dl>
       <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
       <div class="advanced-filters" id="advancedFilters" aria-label="More inventory filters">
-        <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
+        <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="recommended" data-i18n="recommendedSort">Recommended</option><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
         <label><span data-i18n="minArea">Min m²</span> <input id="minArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" /></label>
         <label><span data-i18n="maxArea">Max m²</span> <input id="maxArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" /></label>
         <label><span data-i18n="minSlabs">Min slabs</span> <input id="minSlabs" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /></label>
@@ -363,11 +364,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js?v=20260930-01"></script>
   <script src="ui/sizing.js?v=6f49d8278ac1"></script>
-  <script src="ui/inventory-statistics.js?v=3"></script>
+  <script src="ui/inventory-statistics.js?v=ux-1"></script>
   <script src="ui/container-core.js?v=inventory-planner-1"></script>
   <script src="ui/container-display.js?v=lot-actions-1"></script>
-  <script src="ui/container-cart.js?v=inventory-planner-1"></script>
-  <script src="app.js?v=inventory-planner-1"></script>
+  <script src="ui/container-cart.js?v=ux-1"></script>
+  <script src="app.js?v=ux-1"></script>
   <script src="ui/container-builder.js?v=inventory-planner-1"></script>
 </body>
 </html>

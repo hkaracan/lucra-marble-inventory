@@ -114,7 +114,7 @@
   originalSize.closest('label').classList.add('preview-omitted-filter');
   const group = document.createElement('fieldset');
   group.className = 'preview-dimension-fields';
-  group.innerHTML = '<legend>Minimum slab dimensions (cm)</legend><div><label for="minSlabLength">Minimum length<input id="minSlabLength" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 290" aria-describedby="slabDimensionHint"></label><label for="minSlabWidth">Minimum width<input id="minSlabWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 190" aria-describedby="slabDimensionHint"></label></div><p id="slabDimensionHint">Shows bundles with at least one listed size that fits, in either orientation. Other slabs in the bundle may be smaller.</p>';
+  group.innerHTML = '<legend>Minimum slab dimensions (cm)</legend><div><label for="minSlabLength">Minimum length<input id="minSlabLength" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 290" aria-describedby="slabDimensionHint"></label><label for="minSlabWidth">Minimum width<input id="minSlabWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 190" aria-describedby="slabDimensionHint"></label></div><p id="slabDimensionHint">Shows lots with at least one listed size that fits, in either orientation. Other slabs in the lot may be smaller.</p>';
   originalSize.closest('label').after(group);
   const length = group.querySelector('#minSlabLength'), width = group.querySelector('#minSlabWidth');
   const storageKey = 'lucraSlabDimensions';
@@ -144,7 +144,7 @@
 
   const totals = document.createElement('dl');
   totals.className = 'preview-selection-totals';
-  totals.setAttribute('aria-label','My list totals');
+  totals.setAttribute('aria-label','My List totals');
   totals.setAttribute('aria-live','polite');
   totals.setAttribute('aria-atomic','true');
   document.querySelector('#presentationCollectionTitle').after(totals);

@@ -6,19 +6,19 @@
   const write = (key, value) => {try {localStorage.setItem(key, JSON.stringify(value));} catch {}};
   const phone = matchMedia('(max-width:720px)');
   const tablet = matchMedia('(min-width:721px) and (max-width:1024px)');
+  const wide = matchMedia('(min-width:1400px)');
   const device = () => phone.matches ? 'phone' : tablet.matches ? 'tablet' : 'computer';
-  let columns = read('lucraResponsiveColumns', {phone:1, tablet:2, computer:Number(catalogColumns)});
+  const defaults = {phone:1, tablet:2, computer:Number(catalogColumns)};
+  let columns = {...defaults, ...read('lucraResponsiveColumns', {})};
   const density = $('.catalog-view');
   const one = document.createElement('button');
   one.type = 'button'; one.className = 'catalog-view-button'; one.dataset.columns = '1';
   one.textContent = '1'; one.setAttribute('aria-label', '1 card per row');
   density.insertBefore(one, density.querySelector('button'));
   function applyColumns() {
-    columns = read('lucraResponsiveColumns', columns);
-    const kind = device(), allowed = kind === 'phone' ? [1, 2] : kind === 'tablet' ? [2, 3] : [2, 3, 4];
-    const chosen = allowed.includes(columns[kind]) ? columns[kind] : allowed[0];
-    columns[kind] = chosen;
-    write('lucraResponsiveColumns', columns);
+    const kind = device();
+    const allowed = kind === 'phone' ? [1, 2] : kind === 'tablet' ? [2, 3] : wide.matches ? [2, 3, 4] : [2, 3];
+    const chosen = allowed.includes(columns[kind]) ? columns[kind] : kind === 'computer' ? 3 : defaults[kind];
     document.body.dataset.previewColumns = String(chosen);
     grid.style.setProperty('--preview-columns', chosen);
     density.querySelectorAll('button').forEach(button => {
@@ -38,22 +38,20 @@
   }, true);
   phone.addEventListener('change', applyColumns);
   tablet.addEventListener('change', applyColumns);
+  wide.addEventListener('change', applyColumns);
   applyColumns();
 
   const meta = document.createElement('div');
   meta.className = 'preview-catalogue-meta';
-  const metaNodes = [$('#publicCatalogueFreshness'), $('#resultCount')];
-  const metaSlots = metaNodes.map(node => {
-    const marker = document.createComment('preview: catalogue metadata position');
-    node.before(marker);
-    return marker;
-  });
+  const freshness = $('#publicCatalogueFreshness');
+  const freshnessSlot = document.createComment('inventory freshness position');
+  freshness.before(freshnessSlot);
   function arrangeCatalogueMeta() {
     if (phone.matches) {
-      $('.catalog-head').after(meta);
-      metaNodes.forEach(node => meta.append(node));
+      $('.catalogue-overview').append(meta);
+      meta.append(freshness);
     } else {
-      metaNodes.forEach((node, index) => metaSlots[index].after(node));
+      freshnessSlot.after(freshness);
       meta.remove();
     }
   }
@@ -82,12 +80,12 @@
   };
   const compareList = document.createElement('button');
   compareList.type = 'button'; compareList.className = 'secondary preview-compare-list';
-  compareList.textContent = 'Compare my list';
+  compareList.textContent = 'Compare My List';
   $('.presentation-collection-actions').prepend(compareList);
   const comparison = document.createElement('dialog');
   comparison.className = 'preview-comparison';
   comparison.setAttribute('aria-labelledby', 'previewComparisonTitle');
-  comparison.innerHTML = '<header><h2 id="previewComparisonTitle">Compare my list</h2><button type="button" aria-label="Close list comparison">×</button></header><div class="preview-comparison-body"></div>';
+  comparison.innerHTML = '<header><h2 id="previewComparisonTitle">Compare My List</h2><button type="button" aria-label="Close list comparison">×</button></header><div class="preview-comparison-body"></div>';
   document.body.append(comparison);
   comparison.querySelector('header button').addEventListener('click', () => comparison.close());
   const returnToComparison = document.createElement('button');
@@ -120,7 +118,7 @@
       const photo = productThumbnailImage(product);
       return `<th scope="col">${photo?.src ? `<button type="button" class="preview-comparison-photo" data-compare-gallery="${escapeHtml(productKey(product))}" aria-label="View gallery for ${escapeHtml(product.name)}"><img src="${escapeHtml(photo.thumbSrc || photo.src)}" alt="" loading="lazy"></button>` : ''}<strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code)}</small></th>`;
     }).join('');
-    comparison.querySelector('.preview-comparison-body').innerHTML = `<div class="preview-comparison-scroll" role="region" aria-label="Lot comparison. Scroll horizontally for more lots" tabindex="0"><table class="preview-comparison-table" style="--comparison-count:${selected.length}"><caption class="sr-only">Compare ${selected.length} selected bundles</caption><colgroup><col class="preview-comparison-label">${selected.map(() => '<col>').join('')}</colgroup><thead><tr><th scope="col">Details</th>${headers}</tr></thead><tbody>${rows.map(([label, value]) => `<tr><th scope="row">${label}</th>${selected.map(product => `<td>${escapeHtml(String(value(product) || 'Not available'))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    comparison.querySelector('.preview-comparison-body').innerHTML = `<div class="preview-comparison-scroll" role="region" aria-label="Lot comparison. Scroll horizontally for more lots" tabindex="0"><table class="preview-comparison-table" style="--comparison-count:${selected.length}"><caption class="sr-only">Compare ${countLabel(selected.length,'bundleSingular','bundles')}</caption><colgroup><col class="preview-comparison-label">${selected.map(() => '<col>').join('')}</colgroup><thead><tr><th scope="col">Details</th>${headers}</tr></thead><tbody>${rows.map(([label, value]) => `<tr><th scope="row">${label}</th>${selected.map(product => `<td>${escapeHtml(String(value(product) || 'Not available'))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     comparison.showModal();
   });
   function decorateList() {

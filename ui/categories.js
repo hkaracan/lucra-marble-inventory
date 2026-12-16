@@ -33,10 +33,7 @@
   }
   const statuses = document.querySelector('#inventoryFilters');
   statuses.before(bar);
-  const availability = document.createElement('div');
-  availability.className = 'preview-desktop-availability';
-  document.querySelector('#advancedFilters').prepend(availability);
-  availability.append(statuses);
+  document.querySelector('#catalogQuickFilters').append(statuses);
   const review = document.createElement('p');
   review.className = 'sales-only preview-category-review';
   document.querySelector('#healthSummary').before(review);

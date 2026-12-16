@@ -90,7 +90,7 @@ function previewSavedChanges(records, inventory) {
 
   const shareList = document.createElement('button');
   shareList.type = 'button'; shareList.className = 'primary preview-share-list';
-  shareList.textContent = 'Share my list';
+  shareList.textContent = 'Share My List';
   $('.presentation-collection-actions').prepend(shareList);
   const listActions = $('.presentation-collection-actions');
   const actionOrder = [shareList, $('.preview-compare-list'), $('#requestPresentationQuote'), $('#printPresentationCollection'), $('#sharePresentationCollection'), $('#openPresentationCollection'), $('#copyPresentationCollectionSummary'), $('#whatsappPresentationCollection'), $('#clearPresentationCollection')];
@@ -103,7 +103,7 @@ function previewSavedChanges(records, inventory) {
     if (!selected.length) return;
     const title = commitCustomerCollectionTitle(), url = publicCustomerCollectionUrl(selected, title);
     if (navigator.share) {
-      try {await navigator.share({title:title || 'Lucra Marble · My list', text:customerCollectionSummary(selected, title), url}); setText(listFeedback, 'Sharing completed.'); return;}
+      try {await navigator.share({title:title || 'Lucra Marble · My List', text:customerCollectionSummary(selected, title), url}); setText(listFeedback, 'Sharing completed.'); return;}
       catch (error) {if (error?.name === 'AbortError') {setText(listFeedback, 'Sharing cancelled.'); return;}}
     }
     await copyText(url, shareList, 'List link copied');
@@ -141,7 +141,7 @@ function previewSavedChanges(records, inventory) {
     if (!retry) {
       retry = document.createElement('button'); retry.type = 'button';
       retry.className = 'preview-photo-retry'; retry.textContent = 'Retry photo';
-      retry.setAttribute('aria-label', `Retry photo for ${image.closest('.card').querySelector('h3').textContent}`);
+      retry.setAttribute('aria-label', `Retry photo for ${image.closest('.card').querySelector('h3').textContent}. Photo unavailable`);
       retry.addEventListener('click', event => {
         event.preventDefault(); event.stopPropagation();
         const src = image.getAttribute('src'), srcset = image.getAttribute('srcset');

@@ -58,7 +58,6 @@
       const lot = products.get(id);
       control.innerHTML = lot ? lotControl(id, lot, control.hasAttribute('data-cb-detail')) : '';
     }
-    chip.hidden = !state.lots.length;
   }
 
   function refreshPlan(changedId, nextShipment = core.planSavedShipment(state, products)) {
@@ -68,10 +67,17 @@
     const { fill, bundleSpaces } = core.spaceUsage(shipment.plans);
     const needsReview = shipment.unplaced.length > 0 || state.lots.some(item => products.get(item.id)?.reserved);
     const count = shipment.plans.length;
+    const hasSelection = state.lots.length > 0;
+    const selectedBundles = state.lots.reduce((total, item) => total + qty(item.id), 0);
     chip.innerHTML = capacityIcon(fill, count, needsReview, suggestedMove);
+    if (chip.closest('.catalogue-nav')) {
+      chip.insertAdjacentHTML('beforeend', '<span class="catalogue-container-label">Container <span>Builder</span></span>');
+      if (hasSelection) chip.insertAdjacentHTML('beforeend', `<span class="catalogue-container-total">${plural(selectedBundles, 'bundle')}</span>`);
+    }
     const summary = `${count} planned ${count === 1 ? 'container' : 'containers'}, ${Math.round(fill * 100)}% ${bundleSpaces ? 'of 20 ft bundle spaces used' : 'floor used'}${needsReview ? ', selections need review' : ''}${suggestedMove ? ', bundles can move to an earlier container' : ''}`;
-    chip.setAttribute('aria-label', `Open container plan, ${summary}`);
-    chip.title = summary;
+    chip.setAttribute('aria-label', hasSelection ? `Container Builder, ${plural(selectedBundles, 'bundle')} selected, ${summary}` : 'Container Builder');
+    chip.title = hasSelection ? summary : 'Open Container Builder';
+    chip.hidden = !hasSelection && !chip.closest('.catalogue-nav');
     syncControls(changedId);
   }
 
