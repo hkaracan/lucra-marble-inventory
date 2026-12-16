@@ -80,6 +80,16 @@ Object.assign(translations.en,{sharedListMetaTitle:'Shared slab list',sharedList
 Object.assign(translations.tr,{sharedListMetaTitle:'Paylaşılan plaka listesi',sharedListMetaDescription:'Denizli, Türkiye’den paylaşılan Lucra Marble plaka listesini görüntüleyin.'});
 Object.assign(translations.en,{resetAll:'Reset all',activeFilters:'Active filters',removeFilter:'Remove filter',searchFilter:'Search',statusFilter:'Status',sortFilter:'Sort',minAreaFilter:'Min m²',maxAreaFilter:'Max m²',minSlabsFilter:'Min slabs',maxSlabsFilter:'Max slabs',sizeFilter:'Size',surfaceFilter:'Surface',allSurfaces:'All surfaces',packingFilter:'Packing',photosFilter:'Photos'});
 Object.assign(translations.en,{quoteFromShortlist:'Request a quote',requestQuoteFromList:'Request a quote',shortlistQuoteTitle:'Request a quote',shortlistQuoteHint:'Send one enquiry for the selected lots, quantities, delivery destination, and contact details.',selectedQuoteBundles:'Selected lots',quantity:'Number of slabs',contactName:'Contact name',company:'Company',email:'Email',phone:'Phone / WhatsApp',deliveryDestination:'Delivery destination',deliveryPlaceholder:'City, country, or delivery address',quoteNotes:'Additional notes',quoteNotesPlaceholder:'Project timing, finish, or other requirements',emailQuoteRequest:'Email quote request',whatsappQuoteRequest:'Send request via WhatsApp',quoteRequestMissingSelection:'Select at least one lot first.',quoteRequestMissingQuantity:'Enter a number of slabs of at least 1 for every lot.',quoteRequestMissingFields:'Please complete the required fields.',quoteRequestPrepared:'Quote request ready',openLink:'Open link',openListLink:'Open list link'});
+Object.assign(translations.en,{
+  quoteQuantityHint:'Quantities start at one slab per lot. Edit them to match your request.',
+  quoteListed:'listed',quoteKnownOnly:' (known only)',quoteRequested:'requested',
+  quoteQuantityRequired:'Enter a quantity for each lot',
+});
+Object.assign(translations.tr,{
+  quoteQuantityHint:'Her lot için başlangıç miktarı bir plakadır. Miktarları talebinize göre düzenleyin.',
+  quoteListed:'listeleniyor',quoteKnownOnly:' (adedi bilinenler)',quoteRequested:'talep ediliyor',
+  quoteQuantityRequired:'Her lot için bir miktar girin',
+});
 function t(key){return translations[language][key]??translations.en[key]??key}
 function message(key,values){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,String(value)),t(key))}
 Object.assign(translations.en,{slabInventory:'Slab Inventory',inventoryNav:'Inventory',myListNav:'My List',contactSales:'Contact Sales',recommendedSort:'Recommended',filteredResults:'Filtered results',listedArea:'Area listed',knownListedArea:'Known listed area',similarStock:'Ask about similar stock',cardAverageSize:'{size} avg.',cardPartialAverageSize:'{size} avg. where measured',mediaNotListed:'Media not listed'});
@@ -923,16 +933,6 @@ function quoteStockWarning(quantity,stock){
   const count=new Intl.NumberFormat(language==='tr'?'tr-TR':'en-GB').format(Number(stock));
   return language==='tr'?`Şu anda yalnızca ${count} plaka listeleniyor. Bu miktar için Lucra’dan teyit isteyin.`:`Only ${count} ${Number(stock)===1?'slab is':'slabs are'} currently listed. Ask Lucra to confirm this quantity.`;
 }
-Object.assign(translations.en,{
-  quoteQuantityHint:'Quantities start at one slab per lot. Edit them to match your request.',
-  quoteListed:'listed',quoteKnownOnly:' (known only)',quoteRequested:'requested',
-  quoteQuantityRequired:'Enter a quantity for each lot',
-});
-Object.assign(translations.tr,{
-  quoteQuantityHint:'Her lot için başlangıç miktarı bir plakadır. Miktarları talebinize göre düzenleyin.',
-  quoteListed:'listeleniyor',quoteKnownOnly:' (adedi bilinenler)',quoteRequested:'talep ediliyor',
-  quoteQuantityRequired:'Her lot için bir miktar girin',
-});
 function updateQuoteStockWarnings(){
   const inputs=[...shortlistQuoteItems.querySelectorAll('[data-quote-quantity]')];
   for(const input of inputs){
