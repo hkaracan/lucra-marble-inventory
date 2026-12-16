@@ -26,6 +26,31 @@ html:has(#cbWorkspace[open]), body:has(#cbWorkspace[open]) { overflow: hidden; o
 .cb-intro p,.cb-foot,.cb-detail { color: var(--muted); }
 .cb-intro p { margin-top: 6px; }
 .cb-message { padding-top: 10px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.cb-start {
+  max-width:760px;
+  margin-block:20px 12px;
+  padding:clamp(16px,4vw,28px);
+}
+.cb-start-icon {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  margin-bottom:10px;
+  border-radius:var(--action-radius);
+  background:var(--light);
+  color:var(--teal);
+}
+.cb-start-icon svg {width:24px;height:24px}
+.container-builder .cb-start>p {max-width:56ch;margin-top:6px;color:var(--muted)}
+.cb-start-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.container-builder .cb-start-feedback:empty {display:none}
+.container-builder .cb-start-feedback:not(:empty) {margin-top:12px;font-size:13px}
+.cb-start:not([hidden]) ~ .cb-foot {margin-top:12px;font-size:13px}
+.cb-picker .cb-panel-head>button {font-size:12px}
+@media (max-width:480px) {
+  .cb-start-actions button {flex:1 1 100%}
+}
 .cb-grid { display: grid; grid-template: "picker plan" min-content "selection plan" auto / minmax(0, 1fr) minmax(0, 1.65fr);
   gap: 14px; align-items: start; margin-top: 10px; }
 .cb-picker { grid-area: picker; }

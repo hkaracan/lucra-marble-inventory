@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work through 16 December 2026. Phases 1–6 are complete locally.
+Local beta work through 16 December 2026. Phases 1–7 are complete locally.
 
 ## Baseline
 
@@ -19,6 +19,8 @@ Local beta work through 16 December 2026. Phases 1–6 are complete locally.
 - The gallery remembers the last viewed photo when reopened from the same card image. If the card photo changed, the gallery opens on the new card image. Closing returns focus and scroll to the catalogue card, including after saving rebuilt the grid.
 - **Phase 6** adds a non-sticky desktop My List toolbar with saved stock totals and direct review, compare, share, container and quote actions. The desktop and mobile list dialogs reuse the same actions, and list names persist on leaving the title field. Existing ordering, print, links, and removal undo remain available.
 - The customer comparison uses landscape slab photos, aligned stock specifications, photo switching, gallery and quote actions, and the existing container controls. Compare any number of saved lots on desktop and switch between pairs on phones. Removing a comparison column only affects the current comparison. Reopen it to start from the saved list, or add an excluded lot back without leaving the dialog.
+- **Phase 7** keeps Container Builder in the desktop header and adds it to the fixed mobile navigation. Both show the number of bundles selected for planning. A stale selection with no bundle estimate displays Review. An empty plan explains the workflow and offers Browse inventory, Add from My List, and Select an inventory lot.
+- Add from My List filters the existing lot picker to saved lots for the current session. The lot and quantity still need confirmation through the picker. Configured and shared drafts open the planner directly, with the existing 2D diagram and packing rules.
 - The responsive layout is the default entry point. The opt-in Classic layout retains its original navigation and shares the updated cards and stock summary. Cards display thickness only if a positive numeric `thicknessMm` field is supplied by the source. The current snapshots have no verified thickness.
 
 ## Verification
@@ -28,6 +30,7 @@ Local beta work through 16 December 2026. Phases 1–6 are complete locally.
 - Phase 4 browser tests used the locally saved 60-lot snapshot and checked duplicate numeric codes, keyboard suggestions, combined filters, reload and legacy preference restoration, Classic, touch swipes, and successful retry of a cached slab photograph. Optional facets were tested with fixtures.
 - Phase 5 Chrome checks covered a 1366 px desktop, two phone widths, landscape, two tablet widths, and Classic. Verified jump controls, media sections with real counts, zoom, fullscreen, swipe, saved lots, quote drafts, add to container, focus and photo resume, comparison return, copy, print preparation, and Drive and QR link markup. Video links were checked locally. Live Drive playback and device-camera QR scans remain unverified.
 - Phase 6 Chrome checks covered the list toolbar, naming and order after reload, share URL order, print preparation, removal undo, two-column mobile comparison, differences-only rows, gallery return, and adding a bundle from comparison with undo. Optional thickness and incomplete-stock totals were tested with fixtures.
+- Phase 7 Chrome checks covered the 320 px and 390 px mobile navigation, phone landscape, a 1024 px tablet, desktop and Classic. Verified empty-plan routes, saved-lot picker scope, restored equipment settings, stale inventory references, selected bundle counts, and direct Container Builder links.
 - Local browser checks use saved inventory and locally cached product photos when available. Missing cached photos exercise the existing fallback. Enquiry actions are intercepted so no messages are sent.
 
 ## Search data and follow-up
@@ -39,7 +42,6 @@ Local beta work through 16 December 2026. Phases 1–6 are complete locally.
 
 ## Next phases
 
-7. Container Builder onboarding and discoverability
 8. Quantity and selection workflows
 9. Container Builder interface
 10. Mobile navigation and workflows

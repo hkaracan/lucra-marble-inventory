@@ -30,8 +30,8 @@
   <link rel="stylesheet" href="ui/sales-workspace.css?v=ea1ba945b248">
   <link rel="stylesheet" href="ui/list-undo.css?v=212b768f678f">
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
-  <link rel="stylesheet" href="ui/container-builder.css?v=ux-1">
-  <link rel="stylesheet" href="ui/catalogue.css?v=ux-4">
+  <link rel="stylesheet" href="ui/container-builder.css?v=ux-5">
+  <link rel="stylesheet" href="ui/catalogue.css?v=ux-5">
   <link rel="stylesheet" href="ui/product-gallery.css?v=1">
   <link rel="stylesheet" href="ui/my-list.css?v=1">
 </head>
@@ -55,7 +55,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 12.7a4.8 4.8 0 0 1 7-6.6l.5.5.5-.5a4.8 4.8 0 0 1 7 6.6Z"/></svg>
         <span data-i18n="myListNav">My List</span><span id="desktopListCount" class="catalogue-nav-count">0</span>
       </button>
-      <button type="button" id="cbCartButton" class="cb-cart-chip" aria-haspopup="dialog" hidden></button>
+      <button type="button" id="cbCartButton" class="cb-cart-chip" data-cb-navigation aria-haspopup="dialog" aria-controls="cbWorkspace" aria-label="Container Builder" disabled></button>
       <a class="catalogue-nav-contact" id="contactSales" data-i18n="contactSales">Contact Sales</a>
     </nav>
   </header>
@@ -397,11 +397,11 @@
   <script src="ui/inventory-statistics.js?v=ux-1"></script>
   <script src="ui/container-core.js?v=inventory-planner-1"></script>
   <script src="ui/container-display.js?v=lot-actions-1"></script>
-  <script src="ui/container-cart.js?v=ux-4"></script>
+  <script src="ui/container-cart.js?v=ux-5"></script>
   <script src="ui/material-search-aliases.js?v=1"></script>
   <script src="ui/inventory-search.js?v=1"></script>
   <script src="app.js?v=ux-4"></script>
-  <script src="ui/container-builder.js?v=inventory-planner-1"></script>
+  <script src="ui/container-builder.js?v=ux-5"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
     <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true">▦</span>Inventory</button>
     <button type="button" id="previewList"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span>My List</button>
@@ -417,7 +417,7 @@
   </dialog>
   <script src="ui/material-categories.js?v=c10d1246e668"></script>
   <script src="ui/categories.js?v=ux-2"></script>
-  <script src="ui/mobile.js?v=ux-4"></script>
+  <script src="ui/mobile.js?v=ux-5"></script>
   <script src="ui/browsing.js?v=ux-4"></script>
   <script src="ui/list-comparison.js?v=1"></script>
   <script src="ui/reliability.js?v=ux-3"></script>

@@ -29,7 +29,10 @@
     try { localStorage.setItem(core.draftKey, JSON.stringify(state)); } catch {}
     return nextShipment;
   }
-  const qty = id => core.quantity(state, id, products.get(id));
+  const qty = id => {
+    const lot = products.get(id);
+    return lot ? core.quantity(state, id, lot) : 0;
+  };
   const packingMessage = 'This lot needs a bundle estimate before it can be added to a container plan.';
 
   function lotControl(id, lot, detail) {
@@ -69,17 +72,36 @@
     const count = shipment.plans.length;
     const hasSelection = state.lots.length > 0;
     const selectedBundles = state.lots.reduce((total, item) => total + qty(item.id), 0);
-    chip.innerHTML = capacityIcon(fill, count, needsReview, suggestedMove);
-    if (chip.closest('.catalogue-nav')) {
-      chip.insertAdjacentHTML('beforeend', '<span class="catalogue-container-label">Container <span>Builder</span></span>');
-      if (hasSelection) chip.insertAdjacentHTML('beforeend', `<span class="catalogue-container-total">${plural(selectedBundles, 'bundle')}</span>`);
-    }
-    const summary = `${count} planned ${count === 1 ? 'container' : 'containers'}, ${Math.round(fill * 100)}% ${bundleSpaces ? 'of 20 ft bundle spaces used' : 'floor used'}${needsReview ? ', selections need review' : ''}${suggestedMove ? ', bundles can move to an earlier container' : ''}`;
-    chip.setAttribute('aria-label', hasSelection ? `Container Builder, ${plural(selectedBundles, 'bundle')} selected, ${summary}` : 'Container Builder');
-    chip.title = hasSelection ? summary : 'Open Container Builder';
-    chip.hidden = !hasSelection && !chip.closest('.catalogue-nav');
+    renderNavigation({fill, bundleSpaces, needsReview, count, hasSelection, selectedBundles, canMove: Boolean(suggestedMove)});
     syncControls(changedId);
   }
+
+  function renderNavigation({fill=0, bundleSpaces=0, needsReview=false, count=0, hasSelection=false, selectedBundles=0, canMove=false}={}) {
+    const responsive = chip.hasAttribute('data-cb-navigation');
+    const symbol = capacityIcon(fill, 0, needsReview, canMove);
+    chip.innerHTML = responsive ? `<span class="catalogue-container-icon" aria-hidden="true">${symbol}</span>
+      <span class="catalogue-container-label" aria-hidden="true">Container <span>Builder</span></span>` : symbol;
+    if (responsive && hasSelection) {
+      const badge = selectedBundles
+        ? `<span class="catalogue-container-number">${selectedBundles}</span><span class="catalogue-container-unit"> ${selectedBundles===1?'bundle':'bundles'}</span>`
+        : '<span class="catalogue-container-review">Review</span>';
+      chip.insertAdjacentHTML('beforeend', `<span class="catalogue-container-total" aria-hidden="true">${badge}</span>`);
+    }
+    if (!responsive && hasSelection) {
+      chip.insertAdjacentHTML('beforeend', `<span class="cb-cart-count" aria-hidden="true">${selectedBundles||'!'}</span>`);
+    }
+    const usage = `${Math.round(fill * 100)}% ${bundleSpaces ? 'of 20 ft bundle spaces used' : 'floor used'}`;
+    const summary = [
+      hasSelection ? selectedBundles ? `${plural(selectedBundles, 'bundle')} selected` : 'Selected lots need review' : '',
+      count ? `${plural(count, 'planned container')}, ${usage}` : '',
+      needsReview && selectedBundles ? 'Selections need review' : '',
+      canMove ? 'Bundles can move to an earlier container' : '',
+    ].filter(Boolean).join(' · ');
+    chip.setAttribute('aria-label', hasSelection ? `Container Builder · ${summary}` : 'Container Builder');
+    chip.title = hasSelection ? summary : 'Open Container Builder';
+    chip.disabled = !records;
+  }
+  renderNavigation();
 
   function setInventory(next) {
     if (records === next) return;
@@ -101,7 +123,7 @@
     if (notice.hidden) return;
     const viewportHeight = document.documentElement.clientHeight;
     const modal = notice.closest('dialog');
-    const header = modal ? modal.querySelector('.preview-product-toolbar, .comparison-header') : chip.closest('.site-header');
+    const header = modal ? modal.querySelector('.preview-product-toolbar, .comparison-header') : document.querySelector('.site-header');
     const nav = modal ? null : document.querySelector('.preview-nav');
     const top = Math.max(12, (header?.getBoundingClientRect().bottom ?? 0) + 8);
     const bottom = nav?.getClientRects().length ? nav.getBoundingClientRect().top - 8 : viewportHeight - 12;

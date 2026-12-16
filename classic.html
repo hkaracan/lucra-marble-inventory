@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=ux-3" />
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
-  <link rel="stylesheet" href="ui/container-builder.css?v=ux-1">
+  <link rel="stylesheet" href="ui/container-builder.css?v=ux-5">
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
   <link rel="stylesheet" href="ui/product-gallery.css?v=1">
 </head>
@@ -43,7 +43,7 @@
         <span class="mode-icon">◫</span><span id="modeLabel">Presentation Mode</span>
       </button>
     </div>
-    <button type="button" id="cbCartButton" class="cb-cart-chip" aria-haspopup="dialog" hidden></button>
+    <button type="button" id="cbCartButton" class="cb-cart-chip" aria-haspopup="dialog" aria-controls="cbWorkspace" aria-label="Container Builder" disabled></button>
   </header>
 
   <main>
@@ -396,10 +396,10 @@
   <script src="ui/inventory-statistics.js?v=ux-1"></script>
   <script src="ui/container-core.js?v=inventory-planner-1"></script>
   <script src="ui/container-display.js?v=lot-actions-1"></script>
-  <script src="ui/container-cart.js?v=ux-4"></script>
+  <script src="ui/container-cart.js?v=ux-5"></script>
   <script src="ui/material-search-aliases.js?v=1"></script>
   <script src="ui/inventory-search.js?v=1"></script>
   <script src="app.js?v=ux-4"></script>
-  <script src="ui/container-builder.js?v=inventory-planner-1"></script>
+  <script src="ui/container-builder.js?v=ux-5"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 (() => {
   const core = window.LucraContainerCore;
-  const { escape, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitDecision, longSlabNote, lotColor, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
+  const { escape, icon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitDecision, longSlabNote, lotColor, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
   const $ = id => document.getElementById(id);
   const format = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
   const roundKg = kg => format.format(Math.ceil(kg - 1e-8)) + ' kg';
@@ -20,6 +20,17 @@
     </header>
     <p class="cb-message" id="cbStatus" role="status"></p>
     <p class="cb-sr-only" id="cbLive" role="status"></p>
+    <section class="cb-panel cb-start" id="cbStart" aria-labelledby="cbStartTitle" hidden>
+      <div class="cb-start-icon">${icon}</div>
+      <h2 id="cbStartTitle">Plan your shipment</h2>
+      <p>Combine marble bundles, estimate shipment weight, and see what fits in the remaining space.</p>
+      <div class="cb-start-actions">
+        <button type="button" id="cbSelectInventory" class="cb-primary">Select an inventory lot</button>
+        <button type="button" id="cbAddSaved" class="cb-secondary">Add from My List</button>
+        <button type="button" id="cbBrowseInventory" class="cb-secondary">Browse inventory</button>
+      </div>
+      <p class="cb-start-feedback" id="cbStartFeedback" role="status"></p>
+    </section>
     <div class="cb-grid" id="cbBuilder" hidden>
       <section class="cb-panel cb-plan" aria-labelledby="cbPlanTitle">
         <div class="cb-panel-head">
@@ -42,7 +53,11 @@
         </div>
       </section>
       <section class="cb-panel cb-picker" aria-labelledby="cbPickerTitle">
-        <h2 id="cbPickerTitle">Add inventory bundles</h2>
+        <div class="cb-panel-head">
+          <h2 id="cbPickerTitle">Add inventory bundles</h2>
+          <button type="button" id="cbShowAllLots" class="cb-secondary" hidden>Show all inventory lots</button>
+        </div>
+        <p class="cb-message" id="cbPickerFeedback" role="status" hidden></p>
         <form id="cbAddLot" class="cb-add">
           <label>Inventory lot<select id="cbInventory" required><option value="">Choose a lot</option></select></label>
           <label>Bundles<select id="cbAddCount" required disabled><option value="1">1</option></select></label>
@@ -71,6 +86,9 @@
   let highlighted = null;
   let shipment;
   let sharedPlan = false;
+  let pickerScope = 'inventory';
+  let showingPlan = false;
+  let browseOnClose = false;
   const quantity = id => core.quantity(state, id, products.get(id));
 
   function open(records, requested = [], { hash = '', quote = false } = {}) {
@@ -85,6 +103,9 @@
     }
     active = 0;
     highlighted = null;
+    pickerScope = 'inventory';
+    browseOnClose = false;
+    $('cbStartFeedback').textContent = '';
     $('cbEquipment').open = false;
     $('cbDestination').value = state.destination ?? '';
     $('cbInventory').value = '';
@@ -103,14 +124,14 @@
       reserved ? `${plural(reserved, 'reserved lot')} can be added manually after confirming availability.` : '',
     ].filter(Boolean).join(' ');
     $('cbStatus').hidden = !$('cbStatus').textContent;
-    $('cbBuilder').hidden = false;
+    showingPlan = state.lots.length > 0 || sharedPlan || hasConfiguredDraft();
     const previousCount = state.containers.length;
     const nextShipment = entering.length ? persist(core.planAfterBundleChange(state, products, { entering })) :
       core.planSavedShipment(state, products);
     render({ enteringBundles: entering, nextShipment, automaticAdded: state.containers.length - previousCount });
     if (!workspace.open) workspace.showModal();
     workspace.scrollTop = 0;
-    if (quote) $('cbDestination').focus();
+    if (quote && !$('cbQuote').hidden) $('cbDestination').focus();
   }
 
   function renderAddCount() {
@@ -126,12 +147,29 @@
     count.disabled = $('cbAddButton').disabled = !available;
   }
 
+  function pickerLots(scope) {
+    const choices = scope === 'saved'
+      ? selectedPresentationProducts().map(product => {
+        const id = productKey(product);
+        return [id, products.get(id)];
+      })
+      : [...products];
+    return choices.filter(([id, lot]) => lot && lot.units.length > quantity(id));
+  }
+
   function renderLots() {
     $('cbLotCount').textContent = state.lots.length;
     const selected = $('cbInventory').value;
+    const choices = pickerLots(pickerScope);
+    $('cbPickerTitle').textContent = pickerScope === 'saved' ? 'Add from My List' : 'Add inventory bundles';
+    $('cbShowAllLots').hidden = pickerScope !== 'saved';
+    const feedback = $('cbPickerFeedback');
+    feedback.hidden = choices.length > 0;
+    feedback.textContent = choices.length ? '' : pickerScope === 'saved'
+      ? 'No more bundles can be added from My List. Browse all inventory lots to keep building.'
+      : 'No inventory lots currently have bundles available to add.';
     $('cbInventory').innerHTML = '<option value="">Choose a lot</option>' +
-      [...products].filter(([id, lot]) => lot.units.length > quantity(id))
-        .map(([id, lot]) => `<option value="${escape(id)}">${escape(lotLabel(lot))}${lot.reserved ? ' · Reserved' : ''}</option>`).join('');
+      choices.map(([id, lot]) => `<option value="${escape(id)}">${escape(lotLabel(lot))}${lot.reserved ? ' · Reserved' : ''}</option>`).join('');
     $('cbInventory').value = selected;
     if ($('cbInventory').selectedIndex < 0) $('cbInventory').selectedIndex = 0;
     renderAddCount();
@@ -274,6 +312,46 @@
     }
   }
 
+  function hasConfiguredDraft() {
+    const defaults = core.standard();
+    const config = state.containers[0];
+    return state.containers.length > 1 || Boolean(state.destination) ||
+      Object.keys(defaults).some(key => config[key] !== defaults[key]);
+  }
+
+  function updateStartView() {
+    $('cbStart').hidden = showingPlan;
+    $('cbBuilder').hidden = $('cbShare').hidden = $('cbJumpQuote').hidden = $('cbQuote').hidden = !showingPlan;
+  }
+
+  function revealPicker(scope) {
+    pickerScope = scope;
+    showingPlan = true;
+    $('cbInventory').value = '';
+    renderLots();
+    updateStartView();
+    $('cbInventory').focus();
+  }
+
+  $('cbSelectInventory').addEventListener('click', () => revealPicker('inventory'));
+  $('cbAddSaved').addEventListener('click', () => {
+    if (!selectedPresentationProducts().length) {
+      $('cbStartFeedback').textContent = 'My List is empty. Use the heart on a lot to save it, then return here.';
+      return;
+    }
+    if (!pickerLots('saved').length) {
+      $('cbStartFeedback').textContent = 'The saved lots have no estimated bundles available to add. Select another inventory lot.';
+      return;
+    }
+    revealPicker('saved');
+  });
+  $('cbShowAllLots').addEventListener('click', () => revealPicker('inventory'));
+  $('cbBrowseInventory').addEventListener('click', () => {
+    browseOnClose = true;
+    for (const dialog of document.querySelectorAll('#productDialog[open], #previewListDialog[open], #previewFilters[open], .preview-comparison[open]')) dialog.close();
+    workspace.close();
+  });
+
   let exitTimer;
   function render({ enteringBundles = [], updateControls = true, showNewBundle = false, exiting = null,
     nextShipment = core.planSavedShipment(state, products), automaticAdded = 0, feedback = '' } = {}) {
@@ -305,7 +383,7 @@
     $('cbAddContainer').disabled = shipment.plans.length >= 100;
     $('cbOptimize').hidden = shipment.plans.length < 2;
     $('cbShare').disabled = !state.lots.length;
-    $('cbQuote').hidden = false;
+    updateStartView();
     const canQuote = state.lots.some(item => products.has(item.id) && !core.needsReservedConfirmation(state, item.id, products.get(item.id)));
     $('cbQuoteEmail').disabled = $('cbQuoteWhatsApp').disabled = $('cbJumpQuote').disabled = !canQuote;
   }
@@ -537,6 +615,15 @@
       history.replaceState(history.state, '', url);
     }
     window.LucraContainerCart.reload();
+    if (browseOnClose) {
+      browseOnClose = false;
+      if (sharedCollectionActive) clearSharedCollection();
+      requestAnimationFrame(() => {
+        const catalog = $('catalog');
+        catalog.focus({ preventScroll: true });
+        catalog.scrollIntoView();
+      });
+    }
   });
   window.LucraContainerBuilder = { open };
 })();

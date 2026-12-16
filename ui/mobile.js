@@ -10,6 +10,10 @@
   const filterSheet = $('#previewFilters');
   const listSheet = $('#previewListDialog');
   const desktopList = $('#desktopMyList');
+  const containerNav = $('#cbCartButton');
+  const mobileNav = $('.preview-nav');
+  const containerNavSlot = document.createComment('desktop container navigation position');
+  containerNav.before(containerNavSlot);
   const desktopListCount = $('#desktopListCount');
   const viewControls = $('#catalogueViewControls');
   const sortLabel = $('#sortSelect').closest('label');
@@ -186,6 +190,8 @@
   function arrange() {
     closeSheets();
     arrangeViewControls();
+    if (mobile.matches && containerNav.parentElement !== mobileNav) mobileNav.append(containerNav);
+    if (!mobile.matches && containerNav.parentElement === mobileNav) containerNavSlot.after(containerNav);
     if (mobile.matches) {
       const controls = $('.controls');
       controls.prepend(searchRow);
