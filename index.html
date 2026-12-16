@@ -23,15 +23,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=ux-1" />
-  <link rel="stylesheet" href="ui/mobile.css?v=ux-1" />
+  <link rel="stylesheet" href="styles.css?v=ux-2" />
+  <link rel="stylesheet" href="ui/mobile.css?v=ux-2" />
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
   <link rel="stylesheet" href="ui/qr-labels.css?v=1">
   <link rel="stylesheet" href="ui/sales-workspace.css?v=ea1ba945b248">
   <link rel="stylesheet" href="ui/list-undo.css?v=212b768f678f">
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
   <link rel="stylesheet" href="ui/container-builder.css?v=ux-1">
-  <link rel="stylesheet" href="ui/catalogue.css?v=ux-1">
+  <link rel="stylesheet" href="ui/catalogue.css?v=ux-2">
 </head>
 <body class="mobile-preview">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -95,10 +95,10 @@
         </label>
         <div class="filters" id="inventoryFilters" role="group" aria-labelledby="inventoryFiltersLabel">
           <span class="sr-only" id="inventoryFiltersLabel" data-i18n="inventoryFiltersLabel">Inventory filters</span>
-          <button class="filter active" data-filter="all" data-i18n="allBundles" type="button" aria-pressed="true">All lots</button>
-          <button class="filter" data-filter="available" data-i18n="available" type="button" aria-pressed="false">Available</button>
-          <button class="filter" data-filter="reserved" data-i18n="reserved" type="button" aria-pressed="false">Reserved</button>
+          <button class="filter" data-filter="available" data-i18n="availableOnly" type="button" aria-pressed="false">Available only</button>
           <button class="filter" data-filter="recent" data-i18n="recentlyAdded" type="button" aria-pressed="false">Recently added</button>
+          <button class="filter active" data-filter="all" data-i18n="allBundles" type="button" aria-pressed="true">All lots</button>
+          <button class="filter" data-filter="reserved" data-i18n="reserved" type="button" aria-pressed="false">Reserved</button>
         </div>
       </div>
       <div class="catalogue-toolbar">
@@ -114,6 +114,9 @@
         <label><span data-i18n="maxSlabs">Max slabs</span> <input id="maxSlabs" type="number" min="0" step="1" inputmode="numeric" placeholder="—" /></label>
         <label><span data-i18n="size">Size</span> <input id="dimensionFilter" type="search" data-i18n-placeholder="sizePlaceholder" placeholder="e.g. 190 × 290" /></label>
         <label><span data-i18n="surfaceFilter">Surface</span> <select id="surfaceFilter"><option value="all" data-i18n="allSurfaces">All surfaces</option></select></label>
+        <label hidden><span data-i18n="bookmatchFilter">Bookmatching</span> <select id="bookmatchFilter"><option value="all" data-i18n="allBookmatching">All lots</option><option value="bookmatched" data-i18n="bookmatchedOnly">Bookmatched</option></select></label>
+        <label hidden><span data-i18n="thicknessFilter">Thickness</span> <select id="thicknessFilter"><option value="all" data-i18n="allThicknesses">All thicknesses</option></select></label>
+        <label hidden><span data-i18n="colourFilter">Colour</span> <select id="colourFilter"><option value="all" data-i18n="allColours">All colours</option></select></label>
         <label><span data-i18n="packing">Packing</span> <select id="packingFilter"><option value="all" data-i18n="allData">All data</option><option value="connected" data-i18n="connected">Connected</option><option value="partial" data-i18n="fileFound">File found</option><option value="missing" data-i18n="missing">Missing</option></select></label>
         <label><span data-i18n="photos">Photos</span> <select id="mediaFilter"><option value="all" data-i18n="allPhotos">All photos</option><option value="with-images" data-i18n="withImages">With images</option><option value="missing" data-i18n="missingImages">Missing images</option></select></label>
         <button id="clearFilters" class="quiet-button" type="button" data-i18n="resetAll">Reset all</button>
@@ -238,7 +241,14 @@
       <p class="result-count" id="resultCount" role="status"></p>
       <div class="grid" id="productGrid"></div>
       <div class="empty" id="emptyState" hidden>
-        <p data-i18n="noMatchingBundles">No matching lots</p><span data-i18n="tryAnother">Try another material name or clear the filter.</span>
+        <p id="emptySearchTitle" data-i18n="noMatchingBundles">No matching lots</p>
+        <span id="emptySearchDetail"></span>
+        <div id="relatedMaterials" class="related-materials" hidden></div>
+        <div id="emptySearchActions" class="empty-search-actions">
+          <button id="emptyClearFilters" type="button" class="secondary" data-i18n="clearFilters">Clear filters</button>
+          <a id="emptySearchHelp" class="secondary" data-i18n="searchHelp">Request help finding this material</a>
+          <a id="emptyContactSales" class="primary" data-i18n="contactSales">Contact Sales</a>
+        </div>
       </div>
     </section>
   </main>
@@ -368,7 +378,9 @@
   <script src="ui/container-core.js?v=inventory-planner-1"></script>
   <script src="ui/container-display.js?v=lot-actions-1"></script>
   <script src="ui/container-cart.js?v=ux-1"></script>
-  <script src="app.js?v=ux-1"></script>
+  <script src="ui/material-search-aliases.js?v=1"></script>
+  <script src="ui/inventory-search.js?v=1"></script>
+  <script src="app.js?v=ux-2"></script>
   <script src="ui/container-builder.js?v=inventory-planner-1"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
     <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true">▦</span>Inventory</button>
@@ -384,19 +396,19 @@
     <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the heart on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
   <script src="ui/material-categories.js?v=c10d1246e668"></script>
-  <script src="ui/categories.js?v=ux-1"></script>
-  <script src="ui/mobile.js?v=ux-1"></script>
-  <script src="ui/browsing.js?v=ux-1"></script>
+  <script src="ui/categories.js?v=ux-2"></script>
+  <script src="ui/mobile.js?v=ux-2"></script>
+  <script src="ui/browsing.js?v=ux-2"></script>
   <script src="ui/reliability.js?v=ux-1"></script>
 
 
-  <script src="ui/discovery.js?v=1e1398be173b-lots"></script>
+  <script src="ui/discovery.js?v=ux-2"></script>
   <script src="ui/quality.js?v=9400bdf5ea"></script>
 <script src="ui/refinements.js?v=ux-1"></script>
 <script src="ui/analytics-policy.js?v=e893c749abb4"></script>
 <script src="ui/analytics.js?v=74a044adf743"></script>
   <script src="ui/qr-labels.js?v=1"></script>
-  <script src="ui/sales-workspace.js?v=ux-1"></script>
+  <script src="ui/sales-workspace.js?v=ux-2"></script>
   <script src="ui/list-undo.js?v=ux-1"></script>
 </body>
 </html>

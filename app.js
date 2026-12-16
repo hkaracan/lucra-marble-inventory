@@ -84,6 +84,8 @@ function t(key){return translations[language][key]??translations.en[key]??key}
 function message(key,values){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,String(value)),t(key))}
 Object.assign(translations.en,{slabInventory:'Slab Inventory',inventoryNav:'Inventory',myListNav:'My List',contactSales:'Contact Sales',recommendedSort:'Recommended',filteredResults:'Filtered results',listedArea:'Area listed',knownListedArea:'Known listed area',similarStock:'Ask about similar stock',cardAverageSize:'{size} avg.',cardPartialAverageSize:'{size} avg. where measured',mediaNotListed:'Media not listed'});
 Object.assign(translations.tr,{inventoryNav:'Envanter',myListNav:'Listem',contactSales:'Satış ekibiyle iletişime geçin',recommendedSort:'Önerilen',filteredResults:'Filtrelenmiş sonuçlar',listedArea:'Listelenen alan',knownListedArea:'Bilinen listelenen alan',similarStock:'Benzer stokları sorun',cardAverageSize:'Ort. {size}',cardPartialAverageSize:'Ölçülen plakalarda ort. {size}',mediaNotListed:'Medya listelenmemiş'});
+Object.assign(translations.en,{availableOnly:'Available only',matchingMaterialGroup:'Matching material group',bookmatchFilter:'Bookmatching',allBookmatching:'All lots',bookmatchedOnly:'Bookmatched',thicknessFilter:'Thickness',allThicknesses:'All thicknesses',colourFilter:'Colour',allColours:'All colours',noExactMatches:'No exact matches for “{query}”',matchingLotsFiltered:'Matching lots are outside the current filters.',ambiguousBlock:'More than one lot uses those digits. Enter the full block number, including its letter prefix.',relatedMaterials:'Did you mean one of these materials?',searchHelp:'Request help finding this material',noSearchMatchHint:'Check the spelling or enter the material name or full block number.'});
+Object.assign(translations.tr,{availableOnly:'Yalnızca mevcut',matchingMaterialGroup:'Eşleşen malzeme grubu',bookmatchFilter:'Kitap eşleme',allBookmatching:'Tüm lotlar',bookmatchedOnly:'Kitap eşlemeli',thicknessFilter:'Kalınlık',allThicknesses:'Tüm kalınlıklar',colourFilter:'Renk',allColours:'Tüm renkler',noExactMatches:'“{query}” için tam eşleşme yok',matchingLotsFiltered:'Eşleşen lotlar mevcut filtrelerin dışında.',ambiguousBlock:'Bu rakamlar birden fazla lotta kullanılıyor. Harf önekiyle birlikte tam blok numarasını girin.',relatedMaterials:'Bu malzemelerden birini mi arıyordunuz?',searchHelp:'Bu malzemeyi bulmak için yardım isteyin',noSearchMatchHint:'Yazımı kontrol edin veya malzeme adını ya da tam blok numarasını girin.'});
 function countLabel(count,singularKey,pluralKey=singularKey){const value=Number(count)||0;return `${value} ${value===1?t(singularKey):t(pluralKey)}`}
 function setMetaContent(selector,content){const element=document.querySelector(selector);if(element)element.setAttribute('content',content)}
 function thumbnailNameStem(value){return String(value||'').replace(/\.[^.]+$/,'').trim().replace(/[\s_-]+/g,'').toLowerCase()}
@@ -170,6 +172,10 @@ const defaultCatalogSort='recommended';
 const contactSalesLink=document.querySelector('#contactSales');
 if(contactSalesLink)contactSalesLink.href=`mailto:${lucraQuoteEmail}`;
 const minArea=document.querySelector('#minArea'), maxArea=document.querySelector('#maxArea'), minSlabs=document.querySelector('#minSlabs'), maxSlabs=document.querySelector('#maxSlabs'), dimensionFilter=document.querySelector('#dimensionFilter'), surfaceFilter=document.querySelector('#surfaceFilter'), packingFilter=document.querySelector('#packingFilter'), mediaFilter=document.querySelector('#mediaFilter'), clearFiltersButton=document.querySelector('#clearFilters');
+const bookmatchFilter=document.querySelector('#bookmatchFilter');
+const thicknessFilter=document.querySelector('#thicknessFilter');
+const colourFilter=document.querySelector('#colourFilter');
+const catalogueFacetFields={surfaceFilter,bookmatchFilter,thicknessFilter,colourFilter};
 const advancedFiltersToggle=document.querySelector('#advancedFiltersToggle');
 const showMissingPacking=document.querySelector('#showMissingPacking');
 const shortlistCount=document.querySelector('#shortlistCount'), compareSelectedButton=document.querySelector('#compareSelected'), copyShortlistButton=document.querySelector('#copyShortlist'), shareCollectionButton=document.querySelector('#shareCollection'), exportVisibleButton=document.querySelector('#exportVisible'), clearShortlistButton=document.querySelector('#clearShortlist');
@@ -232,14 +238,35 @@ if(isGithubPages){
 }
 function numberFilterValue(input){const value=Number(input.value);return input.value.trim()!==''&&Number.isFinite(value)?value:null}
 function normalizeDimensionText(value){return String(value??'').toLowerCase().replace(/(?:centimeters?|cm)/g,'').replace(/[×✕✖*]/g,'x').replace(/\s*x\s*/g,'x').replace(/\s+/g,'').trim()}
-function filteredProducts(){
-  const q=search.value.trim().toLowerCase(),dimensionQuery=normalizeDimensionText(dimensionFilter.value);
-  const minAreaValue=numberFilterValue(minArea),maxAreaValue=numberFilterValue(maxArea),minSlabsValue=numberFilterValue(minSlabs),maxSlabsValue=numberFilterValue(maxSlabs);
-  const visible=products.filter(p=>{
-    const text=`${p.name} ${p.code} ${p.groupName||''}`.toLowerCase();
-    const dimensions=normalizeDimensionText((p.dimensions||[]).join(' '));
-    const area=p.sqm==null||p.sqm===''?null:Number(p.sqm),slabs=p.pcs==null||p.pcs===''?null:Number(p.pcs),packingClass=packingListSummary(p).className,hasImages=Boolean(p.images?.length),surfaceMatches=surfaceFilter.value==='all'||productSurfaceTypes(p).some(surface=>surface.split(' · ').includes(surfaceFilter.value));
-    return (!sharedCollectionActive||sharedCollectionKeys.has(productKey(p)))&&(currentFilter==='all'||(currentFilter==='reserved'?p.reserved:currentFilter==='recent'?Boolean(bundleFreshness(p)):!p.reserved))&&text.includes(q)&&(!dimensionQuery||dimensions.includes(dimensionQuery))&&(minAreaValue===null||(Number.isFinite(area)&&area>=minAreaValue))&&(maxAreaValue===null||(Number.isFinite(area)&&area<=maxAreaValue))&&(minSlabsValue===null||(Number.isFinite(slabs)&&slabs>=minSlabsValue))&&(maxSlabsValue===null||(Number.isFinite(slabs)&&slabs<=maxSlabsValue))&&surfaceMatches&&(packingFilter.value==='all'||packingClass===packingFilter.value)&&(mediaFilter.value==='all'||(mediaFilter.value==='with-images'?hasImages&&!p.skippedPhotoFolders?.length:!hasImages));
+let indexedInventory, inventorySearchIndex;
+function catalogueSearch(){
+  if(indexedInventory!==products){
+    indexedInventory=products;
+    inventorySearchIndex=window.LucraInventorySearch.createIndex(products,lucraMaterialSearchAliases);
+  }
+  return inventorySearchIndex;
+}
+function filteredProducts(query=search.value){
+  const matches=new Set(catalogueSearch().match(query).products);
+  const dimensionQuery=normalizeDimensionText(dimensionFilter.value);
+  const minAreaValue=numberFilterValue(minArea),maxAreaValue=numberFilterValue(maxArea);
+  const minSlabsValue=numberFilterValue(minSlabs),maxSlabsValue=numberFilterValue(maxSlabs);
+  const visible=products.filter(product=>{
+    if(!matches.has(product)||sharedCollectionActive&&!sharedCollectionKeys.has(productKey(product)))return false;
+    if(currentFilter==='available'&&product.reserved||currentFilter==='reserved'&&!product.reserved)return false;
+    if(currentFilter==='recent'&&!bundleFreshness(product))return false;
+
+    const area=product.sqm==null||product.sqm===''?null:Number(product.sqm);
+    const slabs=product.pcs==null||product.pcs===''?null:Number(product.pcs);
+    if(minAreaValue!==null&&(!Number.isFinite(area)||area<minAreaValue))return false;
+    if(maxAreaValue!==null&&(!Number.isFinite(area)||area>maxAreaValue))return false;
+    if(minSlabsValue!==null&&(!Number.isFinite(slabs)||slabs<minSlabsValue))return false;
+    if(maxSlabsValue!==null&&(!Number.isFinite(slabs)||slabs>maxSlabsValue))return false;
+    if(dimensionQuery&&!normalizeDimensionText((product.dimensions||[]).join(' ')).includes(dimensionQuery))return false;
+    if(!matchesCatalogueFacets(product))return false;
+    if(packingFilter.value!=='all'&&packingListSummary(product).className!==packingFilter.value)return false;
+    const hasImages=Boolean(product.images?.length);
+    return mediaFilter.value==='all'||(mediaFilter.value==='with-images'?hasImages&&!product.skippedPhotoFolders?.length:!hasImages);
   });
   const byName=(a,b)=>a.name.localeCompare(b.name)||a.code.localeCompare(b.code);
   const addedTimestamp=product=>{const timestamp=Date.parse(product?.addedAt||'');return Number.isFinite(timestamp)?timestamp:0};
@@ -766,14 +793,46 @@ function productSurfaceTypes(product){
   const excluded=surfaceExclusionsByCode[String(product?.code||'').toUpperCase()]||new Set();
   return [...new Set(values.map(normalizeSurfaceLabel).filter(Boolean).map(surface=>surface.split(' · ').filter(part=>!excluded.has(part)).join(' · ')).filter(Boolean))];
 }
-function surfaceFilterValues(){
-  return [...new Set(products.flatMap(product=>productSurfaceTypes(product).flatMap(surface=>surface.split(' · ').map(value=>value.trim()).filter(Boolean))))].sort((a,b)=>a.localeCompare(b));
+const verifiedSurfaceFinishes=new Set([...Object.values(surfaceLabelTranslations)
+  .filter(label=>label!=='Bookmatched'&&label!=='HTL'),'Filled','Unfilled']);
+function catalogueFacets(product){
+  const values=productSurfaceTypes(product).flatMap(value=>value.split(' · '));
+  const thickness=product.thicknessMm;
+  const colours=Array.isArray(product.colourTags)?product.colourTags.filter(value=>typeof value==='string'&&value.trim()).map(value=>value.trim()):[];
+  return {
+    surfaceFilter:values.filter(value=>verifiedSurfaceFinishes.has(value)),
+    bookmatchFilter:values.includes('Bookmatched')?['bookmatched']:[],
+    thicknessFilter:typeof thickness==='number'&&Number.isFinite(thickness)&&thickness>0?[String(thickness)]:[],
+    colourFilter:colours,
+  };
 }
+function matchesCatalogueFacets(product){
+  const enabled=Object.entries(catalogueFacetFields).filter(([,field])=>field.value!=='all');
+  if(!enabled.length)return true;
+  const facets=catalogueFacets(product);
+  return enabled.every(([id,field])=>facets[id].includes(field.value));
+}
+let facetInventory;
 function populateSurfaceFilter(){
-  if(!surfaceFilter)return;
-  const selected=surfaceFilter.value,values=surfaceFilterValues();
-  surfaceFilter.innerHTML=`<option value="all">${escapeHtml(t('allSurfaces'))}</option>${values.map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')}`;
-  surfaceFilter.value=values.includes(selected)?selected:'all';
+  if(facetInventory===products)return;
+  facetInventory=products;
+  const records=products.map(catalogueFacets);
+  for(const [id,field] of Object.entries(catalogueFacetFields)){
+    const selected=field.value;
+    const values=[...new Set(records.flatMap(record=>record[id]))];
+    if(id!=='bookmatchFilter'){
+      values.sort(id==='thicknessFilter'?(a,b)=>Number(a)-Number(b):(a,b)=>a.localeCompare(b));
+      for(const option of [...field.options].slice(1))option.remove();
+      for(const value of values)field.add(new Option(id==='thicknessFilter'?`${value} mm`:value,value));
+    }
+    field.value=values.includes(selected)?selected:'all';
+    if(id!=='surfaceFilter')field.closest('label').hidden=values.length===0;
+  }
+}
+function restoredCatalogFilterValue(id,fields){
+  if(id==='surfaceFilter'&&fields?.surfaceFilter==='Bookmatched')return 'all';
+  if(id==='bookmatchFilter'&&!fields?.bookmatchFilter&&fields?.surfaceFilter==='Bookmatched')return 'bookmatched';
+  return fields?.[id]??(id in catalogueFacetFields?'all':undefined);
 }
 function productSurfaceLabel(product){
   const surfaces=productSurfaceTypes(product);
@@ -1096,7 +1155,9 @@ function activeFilterEntries(){
   if(sortSelect.value!==defaultCatalogSort&&sortSelect.value!=='shared-order')entries.push({key:'sort',label:`${t('sortFilter')}: ${sortSelect.options[sortSelect.selectedIndex]?.textContent||sortSelect.value}`});
   [[minArea,'minAreaFilter'],[maxArea,'maxAreaFilter'],[minSlabs,'minSlabsFilter'],[maxSlabs,'maxSlabsFilter']].forEach(([input,key])=>{if(input.value.trim())entries.push({key:input.id,label:`${t(key)}: ${input.value.trim()}`})});
   if(dimensionFilter.value.trim())entries.push({key:'dimension',label:`${t('sizeFilter')}: ${dimensionFilter.value.trim()}`});
-  if(surfaceFilter.value!=='all')entries.push({key:'surface',label:`${t('surfaceFilter')}: ${surfaceFilter.options[surfaceFilter.selectedIndex]?.textContent||surfaceFilter.value}`});
+  for(const [id,field] of Object.entries(catalogueFacetFields)){
+    if(field.value!=='all')entries.push({key:id,label:`${t(id)}: ${field.selectedOptions[0]?.textContent||field.value}`});
+  }
   if(packingFilter.value!=='all')entries.push({key:'packing',label:`${t('packingFilter')}: ${packingFilter.options[packingFilter.selectedIndex]?.textContent||packingFilter.value}`});
   if(mediaFilter.value!=='all')entries.push({key:'media',label:`${t('photosFilter')}: ${mediaFilter.options[mediaFilter.selectedIndex]?.textContent||mediaFilter.value}`});
   return entries;
@@ -1112,18 +1173,18 @@ function clearSingleFilter(key){
   else if(key==='status')setCatalogStatusFilter('all');
   else if(key==='sort')sortSelect.value=defaultCatalogSort;
   else{
-    const controls={minArea,maxArea,minSlabs,maxSlabs,dimension:dimensionFilter,surface:surfaceFilter,packing:packingFilter,media:mediaFilter};
+    const controls={minArea,maxArea,minSlabs,maxSlabs,dimension:dimensionFilter,packing:packingFilter,media:mediaFilter,...catalogueFacetFields};
     const control=controls[key];
-    if(control)control.value=['surface','packing','media'].includes(key)?'all':'';
+    if(control)control.value=control.tagName==='SELECT'?'all':'';
   }
   render();
 }
-function resetAllFilters(){
-  search.value='';
+function resetAllFilters({keepSearch=false}={}){
+  if(!keepSearch)search.value='';
   setCatalogStatusFilter('all');
-  sortSelect.value=defaultCatalogSort;
+  sortSelect.value=sharedCollectionActive&&sortSelect.querySelector('[value=shared-order]')?'shared-order':defaultCatalogSort;
   [minArea,maxArea,minSlabs,maxSlabs,dimensionFilter].forEach(input=>input.value='');
-  surfaceFilter.value='all';
+  for(const field of Object.values(catalogueFacetFields))field.value='all';
   packingFilter.value='all';
   mediaFilter.value='all';
   document.body.classList.remove('filters-open');
@@ -1134,6 +1195,53 @@ function resetAllFilters(){
   render();
 }
 
+const emptyTitle=document.querySelector('#emptySearchTitle');
+const emptyDetail=document.querySelector('#emptySearchDetail');
+const relatedMaterials=document.querySelector('#relatedMaterials');
+const emptyClearFilters=document.querySelector('#emptyClearFilters');
+const emptySearchHelp=document.querySelector('#emptySearchHelp');
+const emptyContactSales=document.querySelector('#emptyContactSales');
+emptyContactSales.href=`mailto:${lucraQuoteEmail}`;
+emptyClearFilters.addEventListener('click',()=>{
+  const keepSearch=Boolean(search.value.trim()&&activeFilterEntries().some(entry=>!['search','sort'].includes(entry.key)));
+  resetAllFilters({keepSearch});
+  search.focus({preventScroll:true});
+});
+function renderEmptySearch(visible){
+  empty.hidden=visible.length>0;
+  if(empty.hidden)return;
+  const query=search.value.trim();
+  const match=catalogueSearch().match(query);
+  const hasMatches=query&&match.products.some(product=>!sharedCollectionActive||sharedCollectionKeys.has(productKey(product)));
+  const names=query&&!hasMatches&&!match.ambiguousCode?catalogueSearch().related(query,filteredProducts('')):[];
+  emptyTitle.textContent=query&&!hasMatches?message('noExactMatches',{query}):t('noMatchingBundles');
+  emptyDetail.textContent=match.ambiguousCode?t('ambiguousBlock'):hasMatches?t('matchingLotsFiltered'):query?t('noSearchMatchHint'):t('tryAnother');
+  emptyClearFilters.hidden=activeFilterEntries().length===0;
+  emptySearchHelp.hidden=!query;
+  if(query){
+    const subject=language==='tr'?'Malzeme arama desteği':'Help finding a material';
+    const body=language==='tr'?`Merhaba, “${query}” için uygun stok bulmama yardımcı olabilir misiniz?`:`Hello, could you help me find stock for “${query}”?`;
+    emptySearchHelp.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+  relatedMaterials.hidden=names.length===0;
+  relatedMaterials.replaceChildren();
+  if(!names.length)return;
+  const heading=document.createElement('p');
+  heading.textContent=t('relatedMaterials');
+  relatedMaterials.append(heading);
+  for(const name of names){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='secondary';
+    button.textContent=name;
+    button.addEventListener('click',()=>{
+      search.value=name;
+      search.dispatchEvent(new Event('input',{bubbles:true}));
+      search.focus({preventScroll:true});
+    });
+    relatedMaterials.append(button);
+  }
+}
 function cardSpecifications(product){
   const average=window.LucraSizing.averageSize(product);
   const size=average?message(average.partial?'cardPartialAverageSize':'cardAverageSize',{size:`${Math.round(average.height)} × ${Math.round(average.width)} cm`}):'';
@@ -1159,10 +1267,11 @@ function render(){
   const visible=filteredProducts();
   const lotCount=countLabel(visible.length,'bundleSingular','bundles');
   const isFiltered=sharedCollectionActive||activeFilterEntries().some(entry=>entry.key!=='sort');
-  count.textContent=isFiltered?`${t('filteredResults')} · ${lotCount} · ${visible.filter(product=>!product.reserved).length} ${t('available').toLocaleLowerCase()}`:lotCount;
+  const resultLabel=catalogueSearch().match(search.value).groupOnly?'matchingMaterialGroup':'filteredResults';
+  count.textContent=isFiltered?`${t(resultLabel)} · ${lotCount} · ${visible.filter(product=>!product.reserved).length} ${t('available').toLocaleLowerCase()}`:lotCount;
   count.dataset.lotCount=lotCount;
   count.classList.toggle('is-filtered',isFiltered);
-  empty.hidden=visible.length>0;
+  renderEmptySearch(visible);
   renderSalesDashboard(visible);
   renderActiveFilterChips();
   grid.innerHTML=visible.map((p,index)=>{const selected=presentationSelection.has(productKey(p)),slabImages=catalogSlabImages(p),catalogIndex=catalogImageIndex(p,slabImages),preferredImage=productThumbnailImage(p),image=catalogImageIndexes.has(productKey(p))?(slabImages[catalogIndex]||preferredImage||p.images[0]):(preferredImage||slabImages[catalogIndex]||p.images[0]),cardSrc=image?.thumbSrc||image?.src,hasCatalogNav=slabImages.length>1,specifications=cardSpecifications(p),blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${blockLabel}`:'';return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
@@ -1204,7 +1313,7 @@ document.querySelectorAll('.filter').forEach(btn=>btn.addEventListener('click',(
 catalogViewButtons.forEach(button=>button.addEventListener('click',()=>setCatalogColumns(button.dataset.columns)));
 search.addEventListener('input',render);
 sortSelect.addEventListener('change',render);
-[minArea,maxArea,minSlabs,maxSlabs,dimensionFilter,surfaceFilter,packingFilter,mediaFilter].forEach(input=>input.addEventListener(input.tagName==='SELECT'?'change':'input',render));
+[minArea,maxArea,minSlabs,maxSlabs,dimensionFilter,...Object.values(catalogueFacetFields),packingFilter,mediaFilter].forEach(input=>input.addEventListener(input.tagName==='SELECT'?'change':'input',render));
 clearFiltersButton.addEventListener('click',resetAllFilters);
 activeFilterChips?.addEventListener('click',event=>{const chip=event.target.closest('[data-clear-filter]');if(chip)clearSingleFilter(chip.dataset.clearFilter)});
 clearCollectionButton.addEventListener('click',clearSharedCollection);

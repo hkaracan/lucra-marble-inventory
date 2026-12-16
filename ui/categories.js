@@ -38,7 +38,7 @@
   review.className = 'sales-only preview-category-review';
   document.querySelector('#healthSummary').before(review);
   const originalFilter = filteredProducts;
-  filteredProducts = function() { return originalFilter().filter(window.lucraMatchesMaterialCategory); };
+  filteredProducts = function(...args) { return originalFilter(...args).filter(window.lucraMatchesMaterialCategory); };
   const originalEntries = activeFilterEntries;
   activeFilterEntries = function() {
     const entries = originalEntries();
@@ -51,7 +51,7 @@
     else originalClear(key);
   };
   const originalReset = resetAllFilters;
-  resetAllFilters = function() { selected = 'all'; remember(); return originalReset(); };
+  resetAllFilters = function(...args) { selected = 'all'; remember(); return originalReset(...args); };
   const originalRender = render;
   render = function(...args) {
     bar.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category === selected)));

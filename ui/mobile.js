@@ -20,11 +20,16 @@
   sortLabel.before(sortSlot);
   density.before(densitySlot);
   function arrangeViewControls() {
-    const desktopCustomer = !mobile.matches && !document.body.classList.contains('sales-mode');
-    if (desktopCustomer && sortLabel.parentElement !== viewControls) viewControls.append(sortLabel, density);
-    if (!desktopCustomer && sortLabel.parentElement === viewControls) {
-      sortSlot.after(sortLabel);
-      densitySlot.after(density);
+    const customer = !document.body.classList.contains('sales-mode');
+    const sortParent = customer && !filterSheet.open ? viewControls : sortSlot.parentElement;
+    if (sortLabel.parentElement !== sortParent) {
+      if (sortParent === viewControls) viewControls.prepend(sortLabel);
+      else sortSlot.after(sortLabel);
+    }
+    const densityParent = customer && !mobile.matches ? viewControls : densitySlot.parentElement;
+    if (density.parentElement !== densityParent) {
+      if (densityParent === viewControls) viewControls.append(density);
+      else densitySlot.after(density);
     }
   }
   const filterPanel = $('#advancedFilters');
@@ -89,6 +94,7 @@
   searchRow.className = 'preview-search-row';
   const slots = new Map();
   const statuses = $('#inventoryFilters');
+  const quickFilters = new Set(['search','material-category','status','sort']);
   const statusSection = document.createElement('section');
   statusSection.className = 'preview-sheet-status';
   statusSection.innerHTML = '<h3>Availability</h3>';
@@ -127,6 +133,7 @@
       if (review) review.open = true;
     }
     sheet.showModal();
+    arrangeViewControls();
     update();
   }
   [filterSheet, listSheet].forEach(sheet => {
@@ -147,6 +154,7 @@
         filterToggle.setAttribute('aria-expanded', 'false');
       }
       if (sheet === listSheet) restore(selectionPanel);
+      arrangeViewControls();
       update();
       lastFocus?.focus();
     });
@@ -242,7 +250,7 @@
     setText(desktopListCount, String(total));
     desktopList.setAttribute('aria-label', `${t('myListNav')} · ${countLabel(total,'bundleSingular','bundles')}`);
     setText($('#previewApply'), `Show ${$('#resultCount').dataset.lotCount || 'lots'}`);
-    const count = activeFilterEntries().length;
+    const count = activeFilterEntries().filter(entry => !quickFilters.has(entry.key)).length;
     setText(filterCount, String(count));
     filterCount.hidden = count === 0;
     if (mobile.matches) {
@@ -411,8 +419,14 @@
   };
   gridNode.addEventListener('pointerdown', event => {
     if (!mobile.matches || event.pointerType === 'mouse' || event.target.closest('button')) return;
-    const image = event.target.closest('.card-image');
-    if (image) swipe = {image, x:event.clientX, y:event.clientY, id:event.pointerId};
+    const card = event.target.closest('.card');
+    const image = card?.querySelector('.card-image');
+    const bounds = image?.getBoundingClientRect();
+    // The stretched lot link can receive a touch that starts on the photo.
+    if (bounds && event.clientX >= bounds.left && event.clientX <= bounds.right &&
+        event.clientY >= bounds.top && event.clientY <= bounds.bottom) {
+      swipe = {image, x:event.clientX, y:event.clientY, id:event.pointerId};
+    }
   });
   gridNode.addEventListener('pointerup', event => {
     if (!swipe || swipe.id !== event.pointerId) return;

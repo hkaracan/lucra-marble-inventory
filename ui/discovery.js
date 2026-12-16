@@ -181,23 +181,21 @@
   }
   function suggest() {
     if (mobileSearch.matches) return;
-    const query = input.value.trim().toLocaleLowerCase();
+    const query = input.value.trim();
     if (!query || document.activeElement !== input) return close();
-    const eligible = products.filter(product =>
-      (!sharedCollectionActive || sharedCollectionKeys.has(productKey(product))) &&
-      (!window.lucraMatchesMaterialCategory || window.lucraMatchesMaterialCategory(product)));
+    const eligible = filteredProducts(query);
+    const exact = name => name.toLocaleLowerCase() === query.toLocaleLowerCase();
     const names = [...new Set(eligible.map(product => product.name))]
-      .filter(name => name.toLocaleLowerCase().includes(query))
-      .sort((a, b) => Number(b.toLocaleLowerCase().startsWith(query)) - Number(a.toLocaleLowerCase().startsWith(query)) || a.localeCompare(b));
-    choices = names.slice(0, 4).map(name => ({value: name, label: name, detail: 'Material'}));
-    const bundles = eligible.filter(product => product.code && product.code !== '—' &&
-      `${product.name} ${product.code}`.toLocaleLowerCase().includes(query));
+      .sort((a, b) => Number(exact(b)) - Number(exact(a)) || a.localeCompare(b));
+    const isBlockQuery = /^[a-z]*[ -]*[0-9]+$/i.test(query);
+    choices = isBlockQuery ? [] : names.slice(0, 4).map(name => ({value: name, label: name, detail: 'Material'}));
     const codes = new Set();
-    for (const product of bundles) {
+    for (const product of eligible) {
       if (choices.length >= 8) break;
-      if (codes.has(product.code)) continue;
+      const blockLabel = productBlockLabel(product);
+      if (!blockLabel || codes.has(product.code)) continue;
       codes.add(product.code);
-      choices.push({value: product.code, label: productBlockLabel(product), detail: product.name});
+      choices.push({value: product.code, label: blockLabel, detail: product.name});
     }
     list.replaceChildren();
     choices.forEach((choice, index) => {

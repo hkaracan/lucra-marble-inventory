@@ -127,15 +127,15 @@
   const originalRender=render;render=function(...args){if(hasLoadedInventory&&pendingFilters){applyFilters(pendingFilters);pendingFilters=null;}const result=originalRender(...args);if(!hasLoadedInventory)update();return result;};
   const originalDashboard=renderSalesDashboard;renderSalesDashboard=function(...args){const result=originalDashboard(...args);update();return result;};
   // Shared filter controls retain independent state for each staff view.
-  const filterIds=['searchInput','sortSelect','minArea','maxArea','minSlabs','maxSlabs','dimensionFilter','surfaceFilter','packingFilter','mediaFilter','minSlabLength','minSlabWidth'];
+  const filterIds=['searchInput','sortSelect','minArea','maxArea','minSlabs','maxSlabs','dimensionFilter',...Object.keys(catalogueFacetFields),'packingFilter','mediaFilter','minSlabLength','minSlabWidth'];
   const snapshot=()=>({fields:Object.fromEntries(filterIds.map(id=>[id,$('#'+id).value])),status:currentFilter,category:window.LucraMaterialCategory.get(),salesSearch,salesSort,salesQuickFilter,showMissingPackingValue});
   const parseFilters=key=>{try{const value=JSON.parse(read(key,'null'));return value&&typeof value==='object'&&!Array.isArray(value)?value:null}catch{return null}};
-  const defaults=snapshot();defaults.fields=Object.fromEntries(filterIds.map(id=>[id,id==='sortSelect'?defaultCatalogSort:['surfaceFilter','packingFilter','mediaFilter'].includes(id)?'all':'']));defaults.status=defaults.category='all';
+  const defaults=snapshot();defaults.fields=Object.fromEntries(filterIds.map(id=>[id,id==='sortSelect'?defaultCatalogSort:(id in catalogueFacetFields||['packingFilter','mediaFilter'].includes(id))?'all':'']));defaults.status=defaults.category='all';
   const states={customer:parseFilters('lucraCustomerFilters')||snapshot(),sales:parseFilters('lucraSalesFilters')||defaults};
   let pendingFilters=states.customer;
   function applyFilters(state){
     if(products.length)populateSurfaceFilter();
-    for(const id of filterIds){const field=$('#'+id),value=state.fields?.[id];if(typeof value!=='string')continue;if(field.tagName==='SELECT'&&![...field.options].some(option=>option.value===value))continue;field.value=value;}
+    for(const id of filterIds){const field=$('#'+id),value=restoredCatalogFilterValue(id,state.fields);if(typeof value!=='string')continue;if(field.tagName==='SELECT'&&(field.closest('label')?.hidden||![...field.options].some(option=>option.value===value)))continue;field.value=value;}
     setCatalogStatusFilter(['all','available','reserved','recent'].includes(state.status)?state.status:'all');
     window.LucraMaterialCategory.set(state.category);
     salesSearch=typeof state.salesSearch==='string'?state.salesSearch:'';

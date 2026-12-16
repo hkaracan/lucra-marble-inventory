@@ -70,8 +70,8 @@
     $('#sortSelect').prepend(sharedOrder);
     $('#sortSelect').value = 'shared-order';
   }
-  filteredProducts = () => {
-    const visible = originalFilteredProducts();
+  filteredProducts = (...args) => {
+    const visible = originalFilteredProducts(...args);
     if (sharedCollectionActive && $('#sortSelect').value === 'shared-order') {
       const order = new Map([...sharedCollectionKeys].map((key, index) => [key, index]));
       return visible.sort((a, b) => order.get(productKey(a)) - order.get(productKey(b)));
@@ -176,21 +176,15 @@
     compareContent.querySelectorAll('tbody tr').forEach(row => [...row.children].forEach((cell, index) => {cell.dataset.label = labels[index];}));
   }).observe(compareContent, {childList:true});
 
-  const clearEmpty = document.createElement('button');
-  clearEmpty.type = 'button'; clearEmpty.className = 'secondary preview-clear-empty';
-  clearEmpty.textContent = 'Reset filters';
   function resetBrowsingFilters() {
     resetAllFilters();
     $('#searchInput').focus({preventScroll:true});
   }
-  clearEmpty.addEventListener('click', resetBrowsingFilters);
-  $('#emptyState').append(clearEmpty);
   const chips = $('#activeFilterChips');
   const originalRenderChips = renderActiveFilterChips;
   renderActiveFilterChips = () => {
     originalRenderChips();
     const active = activeFilterEntries().length > 0;
-    clearEmpty.hidden = !active;
     if (!active) return;
     const reset = document.createElement('button');
     reset.type = 'button'; reset.className = 'preview-reset-filters';
@@ -209,7 +203,7 @@
   }, true);
   renderActiveFilterChips();
 
-  const controlIds = ['searchInput', 'sortSelect', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', 'surfaceFilter'];
+  const controlIds = ['searchInput', 'sortSelect', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', ...Object.keys(catalogueFacetFields)];
   const saved = read('lucraResponsiveBrowsing', {});
   let restored = false, knownProducts;
   function saveBrowsing() {
@@ -226,9 +220,9 @@
     knownProducts = products;
     if (!restored) {
       if (!sharedCollectionActive) controlIds.forEach(id => {
-        const field = $('#' + id), value = saved.fields?.[id];
+        const field = $('#' + id), value = restoredCatalogFilterValue(id,saved.fields);
         if (typeof value !== 'string') return;
-        if (field.tagName !== 'SELECT' || [...field.options].some(option => option.value === value)) field.value = value;
+        if (field.tagName !== 'SELECT' || !field.closest('label')?.hidden && [...field.options].some(option => option.value === value)) field.value = value;
       });
       if (!sharedCollectionActive && ['all', 'available', 'reserved', 'recent'].includes(saved.status)) setCatalogStatusFilter(saved.status);
       (saved.photos || []).forEach(entry => {

@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work for 14 December 2026. Phases 1–3 are the scope of this checkout.
+Local beta work through 16 December 2026. Phases 1–4 are complete locally.
 
 ## Baseline
 
@@ -13,17 +13,26 @@ Local beta work for 14 December 2026. Phases 1–3 are the scope of this checkou
 - **Phase 1** standardized customer action styling, focus states, availability colors and the lot, slab and bundle terminology in the affected views. The gallery, My List, comparison, quote forms and Container Builder still use their existing interaction models. The 2D plan retains its dark treatment.
 - **Phase 2** replaced the responsive catalogue’s large introduction with a sticky desktop header. My List and Container Builder open while empty. Contact Sales uses the approved quotation email. Catalogue-wide counts, known listed area and update time sit with the heading. Filtered counts show the number of matching lots and available lots near the grid.
 - **Phase 3** defaults to three columns on desktop, two on tablet and one on phones. Stored density and sort choices still apply. A saved four-column preference resumes on large desktop screens. Cards use packing-list averages, catalogue finishes and actual media counts, with controls below the photo. Reserved lots show a similar-stock enquiry that opens a WhatsApp draft. Recommended sorting puts recently added available lots first, then other available lots, then reserved lots. Recent lots use the existing 10-day window and sort newest first within it.
+- **Phase 4** supports accent-insensitive names, Grey/Gray, Vein Cut/Veincut, curated aliases, spaced block numbers and unambiguous numbers without a prefix. The catalogue labels group-only matches separately. A typo can show a short list of related materials without changing the results. Empty search offers filter clearing and email drafts for Sales.
+- Availability, recent stock and sorting are accessible from the catalogue toolbar on both desktop and mobile. Bookmatching has its own filter and prior Bookmatched surface preferences migrate automatically. Thickness and colour facets only appear when supported by catalogue data.
 - The responsive layout is the default entry point. The opt-in Classic layout retains its original navigation and shares the updated cards and stock summary. Cards display thickness only if a positive numeric `thicknessMm` field is supplied by the source. The current snapshots have no verified thickness.
 
 ## Verification
 
-- Passed 60 Node tests, 46 Python tests and the material taxonomy check. Chrome covered ten viewports from 320 × 568 to 2560 × 1440, including landscape, with a separate 320 px two-column check. At 1366 × 768 the first photo started at 343 px, down from 710 px on the same checkout. Across tested desktop sizes it started at 341–346 px.
-- Browser checks covered density and sort persistence, search and filters, photo navigation and gallery keyboard focus, direct and shared links, empty My List, Save, quote opening, reserved enquiries, bundle selection, and the integrated planner and quote at 390 px and 1440 px. Staff filter ownership was exercised with a simulated session. Live sign-in, remote media delivery and Safari/Firefox remain unverified. The additional browser pass after the final photo error badge adjustment was blocked by the Codex approval usage limit.
+- Passed 64 Node tests, 46 Python tests and the material taxonomy check. Chrome covered ten viewports from 320 × 568 to 2560 × 1440, including landscape, with a separate 320 px two-column check. At 1366 × 768 the first photo started at 343 px, down from 710 px on the same checkout. Across tested desktop sizes it started at 341–346 px.
+- Browser checks covered density and sort persistence, search and filters, photo navigation and gallery keyboard focus, direct and shared links, empty My List, Save, quote opening, reserved enquiries, bundle selection, and the integrated planner and quote at 390 px and 1440 px. Staff filter ownership was exercised with a simulated session. Live sign-in, remote media delivery and Safari/Firefox remain unverified.
+- Phase 4 browser tests used the locally saved 60-lot snapshot and checked duplicate numeric codes, keyboard suggestions, combined filters, reload and legacy preference restoration, Classic, touch swipes, and successful retry of a cached slab photograph. Optional facets were tested with fixtures.
 - Local browser checks use saved inventory and locally cached product photos when available. Missing cached photos exercise the existing fallback. Enquiry actions are intercepted so no messages are sent.
+
+## Search data and follow-up
+
+- Maintain spelling aliases in `ui/material-search-aliases.js`. Add equivalent spellings in groups and keep distinct cuts or finishes separate. This configuration affects search only.
+- No verified `thicknessMm` or `colourTags` values are present in the audited stock snapshots, so those filters are hidden. The thickness filter uses a positive numeric measurement in millimetres. Colour uses explicit per-lot tags and does not infer tags from names.
+- Finish abbreviations requiring Lucra confirmation include `L.F.` in Arabescato Imperiale K6235, `K.Ç` (normalized as `K.c`) in Marine Grey K6202, and `HTL` in the source finish for Nimbus White Veincut K6169. The finish filter omits those abbreviations and keeps verified finishes from the same lots.
+- Empty-state help uses the existing Lucra quote email and opens a draft.
 
 ## Next phases
 
-4. Search and filtering
 5. Product gallery
 6. My List and comparison workflows
 7. Container Builder onboarding and discoverability

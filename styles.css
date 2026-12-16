@@ -453,3 +453,16 @@ body:not(.sales-mode) .card-collection-toggle {width:44px;height:44px;min-height
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+.advanced-filters label[hidden],.empty-search-actions [hidden],.related-materials[hidden] {display:none!important}
+.empty-search-actions,.related-materials {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:16px
+}
+.related-materials p {flex-basis:100%;margin:0;font-size:14px;font-weight:600}
+.empty-search-actions :is(a,button),.related-materials button {
+  display:inline-flex;align-items:center;justify-content:center;min-height:var(--action-height);
+  padding:8px 14px;border-radius:var(--action-radius);font-size:13px;text-decoration:none
+}
+#emptyState {padding:42px 20px;border-radius:var(--action-radius)}
+#emptySearchTitle {overflow-wrap:anywhere;font:700 22px/1.2 Manrope,"DM Sans",sans-serif}
+.related-materials p {font-family:"DM Sans",sans-serif}
