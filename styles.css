@@ -466,3 +466,6 @@ body:not(.sales-mode) .card-collection-toggle {width:44px;height:44px;min-height
 #emptyState {padding:42px 20px;border-radius:var(--action-radius)}
 #emptySearchTitle {overflow-wrap:anywhere;font:700 22px/1.2 Manrope,"DM Sans",sans-serif}
 .related-materials p {font-family:"DM Sans",sans-serif}
+
+.quote-quantity-hint,.quote-quantity-summary {margin:4px 0 8px;color:var(--muted);font-size:13px;line-height:1.4}
+.quote-quantity-summary {color:var(--navy);font-weight:650}

@@ -923,14 +923,32 @@ function quoteStockWarning(quantity,stock){
   const count=new Intl.NumberFormat(language==='tr'?'tr-TR':'en-GB').format(Number(stock));
   return language==='tr'?`Şu anda yalnızca ${count} plaka listeleniyor. Bu miktar için Lucra’dan teyit isteyin.`:`Only ${count} ${Number(stock)===1?'slab is':'slabs are'} currently listed. Ask Lucra to confirm this quantity.`;
 }
+Object.assign(translations.en,{
+  quoteQuantityHint:'Quantities start at one slab per lot. Edit them to match your request.',
+  quoteListed:'listed',quoteKnownOnly:' (known only)',quoteRequested:'requested',
+  quoteQuantityRequired:'Enter a quantity for each lot',
+});
+Object.assign(translations.tr,{
+  quoteQuantityHint:'Her lot için başlangıç miktarı bir plakadır. Miktarları talebinize göre düzenleyin.',
+  quoteListed:'listeleniyor',quoteKnownOnly:' (adedi bilinenler)',quoteRequested:'talep ediliyor',
+  quoteQuantityRequired:'Her lot için bir miktar girin',
+});
 function updateQuoteStockWarnings(){
-  for(const input of shortlistQuoteItems.querySelectorAll('[data-quote-quantity]')){
+  const inputs=[...shortlistQuoteItems.querySelectorAll('[data-quote-quantity]')];
+  for(const input of inputs){
     const product=quoteRequestRecords.find(product=>productKey(product)===input.dataset.quoteQuantity);
     const note=document.getElementById(input.getAttribute('aria-describedby'));
     const message=quoteStockWarning(input.value,product?.pcs);
     if(note.textContent!==message)note.textContent=message;
     note.hidden=!message;
   }
+  const summary=document.querySelector('#shortlistQuoteQuantitySummary');
+  const savedStock=window.LucraSizing.totals(quoteRequestRecords);
+  const stock=savedStock.missingSlabs===savedStock.bundles?t('countUnavailable'):
+    `${countLabel(savedStock.slabs,'slab','slabs')} ${t('quoteListed')}${savedStock.missingSlabs?t('quoteKnownOnly'):''}`;
+  const requested=inputs.every(input=>input.validity.valid)?
+    `${countLabel(inputs.reduce((sum,input)=>sum+Number(input.value),0),'slab','slabs')} ${t('quoteRequested')}`:t('quoteQuantityRequired');
+  summary.textContent=`${stock} · ${requested}`;
 }
 shortlistQuoteItems.addEventListener('input',event=>{if(event.target.closest('[data-quote-quantity]'))updateQuoteStockWarnings()});
 function openShortlistQuoteDialog(records=selectedPresentationProducts()){
@@ -1735,7 +1753,7 @@ document.querySelector('#copyLink').addEventListener('click',async(e)=>{const ur
 openPresentationCollectionButton.addEventListener('click',()=>{const selected=selectedPresentationProducts();if(selected.length){const title=commitCustomerCollectionTitle();window.open(publicCustomerCollectionUrl(selected,title),'_blank','noopener,noreferrer')}});
 requestPresentationQuoteButton.addEventListener('click',()=>openShortlistQuoteDialog());
 document.querySelector('#buildContainerFromList')?.addEventListener('click', () => {
-  window.LucraContainerCart?.openBuilder(selectedPresentationProducts().map(productKey));
+  window.LucraContainerCart?.openListSelection(selectedPresentationProducts().map(productKey));
 });
 openProductLink.addEventListener('click',event=>{if(!currentProduct){event.preventDefault();return}openProductLink.href=customerProductUrl(currentProduct)});
 shareProductButton.addEventListener('click',shareCustomerProduct);

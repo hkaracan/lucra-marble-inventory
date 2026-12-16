@@ -85,21 +85,26 @@
   let active = 0;
   let highlighted = null;
   let shipment;
-  let sharedPlan = false;
+  let saveToLocalDraft = true;
   let pickerScope = 'inventory';
   let showingPlan = false;
   let browseOnClose = false;
   const quantity = id => core.quantity(state, id, products.get(id));
 
-  function open(records, requested = [], { hash = '', quote = false } = {}) {
+  function open(records, requested = [], { hash = '', quote = false, prepared } = {}) {
     if (!records) return;
     products = core.indexLots(records);
-    sharedPlan = hash.startsWith('#plan=');
-    try {
-      const draft = sharedPlan ? decodeURIComponent(hash.slice(6)) : localStorage.getItem(core.draftKey);
-      state = core.restoreDraft(draft);
-    } catch {
-      state = core.restoreDraft();
+    const sharedPlan = hash.startsWith('#plan=');
+    saveToLocalDraft = !sharedPlan && !prepared?.separate;
+    if (prepared) {
+      state = prepared.state;
+    } else {
+      try {
+        const draft = sharedPlan ? decodeURIComponent(hash.slice(6)) : localStorage.getItem(core.draftKey);
+        state = core.restoreDraft(draft);
+      } catch {
+        state = core.restoreDraft();
+      }
     }
     active = 0;
     highlighted = null;
@@ -119,16 +124,20 @@
       else if (core.setQuantity(state, id, lot, 1)) entering.push(id + ':1');
       else skipped++;
     }
+    const saved = !prepared || !saveToLocalDraft || saveDraft();
     $('cbStatus').textContent = [
+      prepared?.separate ? 'Separate plan. Your saved plan is unchanged. Copy this plan’s link to keep it.' : '',
+      !saved ? 'This plan could not be saved on this device. Copy the plan link to keep it.' : '',
       skipped ? `${plural(skipped, 'unavailable lot')} skipped.` : '',
       reserved ? `${plural(reserved, 'reserved lot')} can be added manually after confirming availability.` : '',
     ].filter(Boolean).join(' ');
     $('cbStatus').hidden = !$('cbStatus').textContent;
-    showingPlan = state.lots.length > 0 || sharedPlan || hasConfiguredDraft();
+    showingPlan = sharedPlan || window.LucraContainerSelection.hasDraft(state);
     const previousCount = state.containers.length;
-    const nextShipment = entering.length ? persist(core.planAfterBundleChange(state, products, { entering })) :
-      core.planSavedShipment(state, products);
-    render({ enteringBundles: entering, nextShipment, automaticAdded: state.containers.length - previousCount });
+    const nextShipment = prepared?.shipment ?? (entering.length ? persist(core.planAfterBundleChange(state, products, { entering })) :
+      core.planSavedShipment(state, products));
+    render({ enteringBundles: prepared?.entering ?? entering, nextShipment,
+      automaticAdded: prepared?.automaticAdded ?? state.containers.length - previousCount });
     if (!workspace.open) workspace.showModal();
     workspace.scrollTop = 0;
     if (quote && !$('cbQuote').hidden) $('cbDestination').focus();
@@ -300,8 +309,11 @@
   }
 
   function saveDraft() {
-    if (sharedPlan) return;
-    try { localStorage.setItem(core.draftKey, JSON.stringify(draftWithDestination())); } catch {}
+    if (!saveToLocalDraft) return false;
+    try {
+      localStorage.setItem(core.draftKey, JSON.stringify(draftWithDestination()));
+      return true;
+    } catch { return false; }
   }
 
   function highlightBundles() {
@@ -310,13 +322,6 @@
     for (const shape of shapes) {
       shape.classList.toggle('cb-bundle-muted', hasMatch && shape.dataset.bundleLot !== highlighted);
     }
-  }
-
-  function hasConfiguredDraft() {
-    const defaults = core.standard();
-    const config = state.containers[0];
-    return state.containers.length > 1 || Boolean(state.destination) ||
-      Object.keys(defaults).some(key => config[key] !== defaults[key]);
   }
 
   function updateStartView() {

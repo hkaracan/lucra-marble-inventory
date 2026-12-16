@@ -167,13 +167,21 @@
     const containersAdded = shipment.plans.length - previous.plans.length;
     const diagramPlan = containersAdded < 0 ? shipment.plans.at(-1) : placement;
     const waiting = !removing && !placement && shipment.waiting.find(item => item.unit.lotId === id && item.unit.number === unitNumber);
-    const title = containersAdded > 0 ? automaticContainerTitle(previous.plans.length + 1, containersAdded) :
-      removing ? 'Bundle removed' : placement ? `Added to container ${number + 1}` : waiting ? 'Bundle waiting for space' : 'Added for review';
+    const title = removing ? '1 bundle removed' : placement ? `1 bundle added to Container ${number + 1}`
+      : waiting ? '1 bundle selected · waiting for space' : '1 bundle selected for review';
+    const changedShipment = removing ? previous : shipment;
+    const selection = placement?.units.find(unit => unit.lotId === id && unit.number === unitNumber) ??
+      changedShipment.selected.get(id)?.find(unit => unit.number === unitNumber);
+    const selectedStock = selection ? [
+      plural(selection.slabs,'slab'),
+      Number.isFinite(selection.sqm) ? `${selection.sqm.toLocaleString('en-GB',{ maximumFractionDigits:1 })} m²` : 'Area unavailable',
+      Number.isFinite(selection.kg) ? `Est. ${Math.round(selection.kg).toLocaleString('en-GB')} kg` : 'Weight unavailable',
+    ].join(' · ') : '';
     const issue = shipment.unplaced.find(item => item.lotId === id);
     const newZipper = placement?.layout.zipper && !previous.plans[number]?.layout.zipper;
     const lot = products.get(id);
     const explanation = [
-      containersAdded > 0 ? 'The existing load reached a packing limit.' : '',
+      containersAdded > 0 ? `${automaticContainerTitle(previous.plans.length + 1, containersAdded)}.` : '',
       containersAdded < 0 ? `${plural(-containersAdded, 'empty container')} removed.` :
         removing && suggestedMove ? 'Open the container plan to review the suggested bundle move.' : '',
       waiting ? `${fitReason(waiting.issues[0])}${waiting.alternative ? ` ${plural(waiting.alternative.slabs, 'slab')} can fit.` : ''}` :
@@ -183,11 +191,12 @@
         `New ${waiting.nextType} ft container · ${fitReason(waiting.nextIssues[0])}` : '',
       !removing && lot.reserved ? 'Reserved · availability unconfirmed.' : '',
     ].filter(Boolean).join(' ');
-    live.textContent = `${title}. ${lotLabel(products.get(id))}. ${after} selected.${explanation ? ' ' + explanation : ''}`;
+    live.textContent = [title,lotLabel(lot),selectedStock,explanation].filter(Boolean).join('. ');
     notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>${title}</strong><p>${escape(lotLabel(products.get(id)))}</p></div>
       <div class="cb-notice-actions">
       ${after || state.lots.length ? '<button type="button" data-cb-review>View plan</button>' : ''}
       <button type="button" data-cb-undo>Undo</button></div></div>
+      ${selectedStock ? `<p class="cb-notice-stock">${escape(selectedStock)}</p>` : ''}
       ${explanation ? `<p class="cb-notice-explanation">${escape(explanation)}</p>` : ''}
       ${diagramPlan ? floorDiagram(diagramPlan.spec, diagramPlan.layout, products, removing ? [] : [bundleKey], 'Notice',
         removing && containersAdded === 0 ? [bundleKey] : []) : ''}`;
@@ -253,7 +262,7 @@
       state = core.restoreDraft(previousDraft);
       refreshPlan(id, persist());
       live.textContent = 'Bundle quantity and container plan restored.';
-    } else if (core.quantity(latest, id, products.get(id)) === after) {
+    } else if (products.has(id) && core.quantity(latest, id, products.get(id)) === after) {
       change(id, before, {
         includeReserved: previousSelection.includeReserved,
         restoredAdjustments: before > after ? previousSelection.adjustments : null,
@@ -298,5 +307,10 @@
   window.addEventListener('scroll', positionNotice, { capture: true, passive: true });
   window.addEventListener('resize', positionNotice);
 
-  window.LucraContainerCart = { setInventory, markup, openBuilder, reload };
+  function openListSelection(ids) {
+    hideNotice();
+    window.LucraContainerList?.open(() => records,ids);
+  }
+
+  window.LucraContainerCart = { setInventory, markup, openBuilder, openListSelection, reload };
 })();

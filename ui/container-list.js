@@ -1,0 +1,248 @@
+(() => {
+  const core = window.LucraContainerCore;
+  const selection = window.LucraContainerSelection;
+  const { escape, lotLabel, plural } = window.LucraContainerDisplay;
+  const number = new Intl.NumberFormat('en-GB',{ maximumFractionDigits:1 });
+  const dialog = document.createElement('dialog');
+  dialog.id = 'cbListSelection';
+  dialog.className = 'container-builder cb-list-dialog';
+  dialog.setAttribute('aria-labelledby','cbListTitle');
+  dialog.innerHTML = `
+    <form class="cb-list-form">
+      <header class="cb-list-heading">
+        <h2 id="cbListTitle">Choose bundle quantities</h2>
+        <p>Bundle quantities are packing estimates. Review the slabs and shipment weight before adding them to a plan.</p>
+      </header>
+      <div class="cb-list-body">
+        <fieldset id="cbListDestination" class="cb-list-options" hidden>
+          <legend>Container plan</legend>
+          <label><input type="radio" name="cbListTarget" value="existing" checked> Add to my saved plan</label>
+          <label><input type="radio" name="cbListTarget" value="separate"> Start a separate plan</label>
+          <p id="cbListDestinationNote"></p>
+        </fieldset>
+        <fieldset class="cb-list-options">
+          <legend>Bundle selection</legend>
+          <label><input type="radio" name="cbListPreset" value="one" checked> One bundle from each lot</label>
+          <label><input type="radio" name="cbListPreset" value="all"> Entire lots</label>
+          <label><input type="radio" name="cbListPreset" value="custom"> Custom bundle quantities</label>
+        </fieldset>
+        <p id="cbListPresetNote" class="cb-list-note"></p>
+        <div id="cbListLots"></div>
+      </div>
+      <div class="cb-list-footer">
+        <div class="cb-list-summary" role="status">
+          <strong id="cbListTotals"></strong>
+          <p id="cbListPlacement"></p>
+        </div>
+        <p id="cbListError" role="alert"></p>
+        <div class="cb-list-buttons">
+          <button id="cbListCancel" type="button" class="cb-secondary">Cancel</button>
+          <button id="cbListConfirm" type="submit" class="cb-primary"></button>
+        </div>
+      </div>
+    </form>`;
+  document.body.append(dialog);
+  const $ = id => document.getElementById(id);
+  const form = dialog.querySelector('form');
+  const rows = $('cbListLots');
+  let getRecords, records, ids, rawDraft, saved, existing, products, prepared;
+  let target, preset, worker, fallbackTimer;
+  let amounts = new Map();
+
+  function readDraft() {
+    try { return localStorage.getItem(core.draftKey); }
+    catch { return null; }
+  }
+
+  function base() {
+    return target === 'existing' ? saved : core.restoreDraft();
+  }
+
+  function available(id) {
+    return selection.remaining(base(),id,products.get(id));
+  }
+
+  function takeBaseline() {
+    rawDraft = readDraft();
+    saved = core.restoreDraft(rawDraft);
+    existing = selection.hasDraft(saved);
+    records = getRecords();
+    products = core.indexLots(records);
+  }
+
+  function measured(total, missing, bundles, unit, approximate = false) {
+    if (missing === bundles) return unit === 'kg' ? 'Weight unavailable' : 'Area unavailable';
+    return `${approximate?'Est. ':''}${number.format(unit==='kg'?Math.round(total):total)} ${unit}${missing?' (known only)':''}`;
+  }
+
+  function showResult(result, valid) {
+    prepared = result;
+    const totals = prepared?.totals;
+    $('cbListTotals').textContent = totals?.bundles ? [
+      plural(totals.bundles,'estimated bundle'), plural(totals.slabs,'slab'),
+      measured(totals.area,totals.missingArea,totals.bundles,'m²'),
+      measured(totals.weight,totals.missingWeight,totals.bundles,'kg',true),
+    ].join(' · ') : 'No bundles selected';
+    const pending = totals ? totals.bundles - prepared.packed : 0;
+    $('cbListPlacement').textContent = prepared?.lotLimitExceeded ? 'A plan can contain up to 100 lots. Choose fewer lots or start a separate plan.'
+      : !valid ? 'Enter a whole bundle quantity within the available amount for each lot.'
+      : totals?.bundles ? [
+        `${plural(prepared.packed,'bundle')} placed in the preview`,
+        pending ? `${plural(pending,'bundle')} still ${pending===1?'needs':'need'} review or space` : '',
+      ].filter(Boolean).join(' · ') : '';
+    $('cbListConfirm').disabled = !totals?.bundles;
+  }
+
+  function stopCalculation() {
+    worker?.terminate();
+    worker = null;
+    clearTimeout(fallbackTimer);
+  }
+
+  function calculate(valid) {
+    stopCalculation();
+    if (!valid) {
+      showResult(null,false);
+      return;
+    }
+    const state = base();
+    const selected = [...amounts.values()].reduce((sum,count) => sum + count,0);
+    const alreadySelected = state.lots.reduce((sum,lot) => sum + (lot.qty ?? products.get(lot.id)?.units.length ?? 0),0);
+    const runLocally = () => showResult(selection.preview(state,products,amounts),true);
+    if (!selected || selected + alreadySelected <= 32) {
+      runLocally();
+      return;
+    }
+
+    // Large selections can require many packing passes. Keep the picker interactive.
+    prepared = null;
+    $('cbListTotals').textContent = 'Calculating shipment preview…';
+    $('cbListPlacement').textContent = '';
+    $('cbListConfirm').disabled = true;
+    if (typeof Worker === 'function' && location.protocol !== 'file:') {
+      try {
+        const calculation = new Worker('ui/container-selection-worker.js?v=1');
+        worker = calculation;
+        calculation.addEventListener('message',event => {
+          if (worker !== calculation) return;
+          stopCalculation();
+          showResult(event.data,true);
+        });
+        calculation.addEventListener('error',event => {
+          event.preventDefault();
+          if (worker !== calculation) return;
+          stopCalculation();
+          fallbackTimer = setTimeout(runLocally,0);
+        });
+        const lots = new Map([...products].map(([id,{ units,reserved,example }]) => [id,{ units,reserved,example }]));
+        calculation.postMessage({ base:state,lots,amounts });
+        return;
+      } catch { stopCalculation(); }
+    }
+    fallbackTimer = setTimeout(runLocally,0);
+  }
+
+  function update() {
+    const separate = existing && target === 'separate';
+    $('cbListDestination').hidden = !existing;
+    $('cbListDestinationNote').textContent = separate
+      ? 'Your saved plan stays on this device. Copy the separate plan’s link to keep it.'
+      : 'These quantities add to the bundles already in your saved plan. Existing partial bundles retain their adjustments.';
+    $('cbListPresetNote').textContent = preset === 'all'
+      ? 'Selects every remaining estimated bundle from eligible lots.'
+      : 'Reserved lots can be reviewed individually in Container Builder.';
+    const inputs = [...rows.querySelectorAll('input')];
+    for (const input of inputs) {
+      const value = Number(input.value);
+      const max = Number(input.max);
+      const row = input.closest('.cb-list-lot');
+      row.querySelector('[data-bundle-step="-1"]').disabled = !value;
+      row.querySelector('[data-bundle-step="1"]').disabled = value >= max;
+    }
+    $('cbListConfirm').textContent = separate ? 'Open separate plan' : target === 'existing' ? 'Add to saved plan' : 'Start container plan';
+    calculate(inputs.every(input => input.validity.valid));
+  }
+
+  function refreshRows() {
+    form.elements.cbListTarget.value = target === 'existing' ? 'existing' : 'separate';
+    form.elements.cbListPreset.value = preset;
+    rows.innerHTML = ids.map(id => {
+      const lot = products.get(id);
+      const record = lot || records.find(product => productKey(product) === id);
+      const name = escape(lotLabel(record));
+      const max = available(id);
+      const inPlan = target === 'existing' && lot ? core.quantity(saved,id,lot) : 0;
+      const reason = record?.reserved ? 'Reserved · review availability in Container Builder'
+        : !lot?.units.length ? 'Bundle estimate unavailable'
+        : `${plural(max,'estimated bundle')} available to add${inPlan ? ` · ${plural(inPlan,'bundle')} already selected` : ''}`;
+      const value = preset === 'one' ? Math.min(1,max) : preset === 'all' ? max : Math.min(amounts.get(id) || 0,max);
+      amounts.set(id,value);
+      return `<div class="cb-list-lot" data-lot="${escape(id)}">
+        <span><strong>${name}</strong><small>${escape(reason)}</small></span>
+        ${max ? `<div class="cb-list-stepper">
+          <button type="button" aria-label="Remove one bundle from ${name}" data-bundle-step="-1">−</button>
+          <input type="number" min="0" max="${max}" step="1" value="${value}" inputmode="numeric" required aria-label="Estimated bundles to add · ${name}">
+          <button type="button" aria-label="Add one more bundle of ${name}" data-bundle-step="1">+</button>
+        </div>` : ''}
+      </div>`;
+    }).join('');
+    update();
+  }
+
+  function open(readRecords, selectedIds) {
+    getRecords = readRecords;
+    if (!getRecords() || !selectedIds.length) return;
+    ids = [...new Set(selectedIds)];
+    takeBaseline();
+    target = existing ? 'existing' : 'new';
+    preset = 'one';
+    amounts = new Map();
+    $('cbListError').textContent = '';
+    refreshRows();
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector('.cb-list-body').scrollTop = 0;
+  }
+
+  form.addEventListener('change',event => {
+    if (event.target.name === 'cbListTarget') target = event.target.value;
+    else if (event.target.name === 'cbListPreset') preset = event.target.value;
+    else return;
+    $('cbListError').textContent = '';
+    refreshRows();
+  });
+  function setAmount(input) {
+    if (input.validity.valid) amounts.set(input.closest('[data-lot]').dataset.lot,Number(input.value));
+    preset = 'custom';
+    form.elements.cbListPreset.value = preset;
+    $('cbListError').textContent = '';
+    update();
+  }
+  rows.addEventListener('input',event => { if (event.target.matches('input')) setAmount(event.target); });
+  rows.addEventListener('click',event => {
+    const button = event.target.closest('[data-bundle-step]');
+    if (!button) return;
+    const input = button.parentElement.querySelector('input');
+    const current = Math.min(Number(input.max),Math.max(0,Math.trunc(Number(input.value) || 0)));
+    input.value = String(Math.min(Number(input.max),Math.max(0,current + Number(button.dataset.bundleStep))));
+    setAmount(input);
+    if (button.disabled) input.focus({ preventScroll:true });
+  });
+  $('cbListCancel').addEventListener('click',() => dialog.close());
+  dialog.addEventListener('close',() => { if (!dialog.open) stopCalculation(); });
+  form.addEventListener('submit',event => {
+    event.preventDefault();
+    if (!prepared?.totals?.bundles || !form.checkValidity()) return;
+    if (readDraft() !== rawDraft || records !== getRecords()) {
+      const wasExisting = existing;
+      takeBaseline();
+      if (!existing) target = 'new';
+      else if (!wasExisting) target = 'existing';
+      refreshRows();
+      $('cbListError').textContent = 'The saved plan or inventory changed. Review the updated quantities before continuing.';
+      return;
+    }
+    dialog.close();
+    window.LucraContainerCart.openBuilder([], { prepared:{ ...prepared, separate:existing && target === 'separate' } });
+  });
+  window.LucraContainerList = { open };
+})();

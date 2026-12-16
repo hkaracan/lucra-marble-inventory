@@ -1,0 +1,64 @@
+(function (root) {
+  const commonJs = typeof module !== 'undefined' && module.exports;
+  const core = commonJs ? require('./container-core.js') : root.LucraContainerCore;
+
+  function hasDraft(state) {
+    const standard = core.standard();
+    return state.lots.length > 0 || state.containers.length > 1 || Boolean(state.destination) ||
+      Object.keys(standard).some(key => state.containers[0][key] !== standard[key]);
+  }
+
+  function remaining(state, id, lot) {
+    return lot && !lot.reserved ? lot.units.length - core.quantity(state, id, lot) : 0;
+  }
+
+  function summarize(units) {
+    const result = { bundles:units.length, slabs:0, area:0, weight:0, missingArea:0, missingWeight:0 };
+    for (const unit of units) {
+      result.slabs += unit.slabs;
+      if (Number.isFinite(unit.sqm)) result.area += unit.sqm;
+      else result.missingArea++;
+      if (Number.isFinite(unit.kg)) result.weight += unit.kg;
+      else result.missingWeight++;
+    }
+    return result;
+  }
+
+  function preview(base, products, amounts) {
+    const state = core.restoreDraft(JSON.stringify(base));
+    const ids = new Set(state.lots.map(lot => lot.id));
+    const changes = [];
+    for (const [id, amount] of amounts) {
+      if (!Number.isInteger(amount) || amount < 1) continue;
+      const lot = products.get(id);
+      const count = Math.min(amount,remaining(state,id,lot));
+      if (!count) continue;
+      ids.add(id);
+      changes.push({ id, lot, count });
+    }
+    if (ids.size > 100) return { lotLimitExceeded:true };
+    if (!changes.length) return { totals:summarize([]), packed:0 };
+
+    // Preserve placements and adjustments before adding quantities to the copied draft.
+    const previous = core.planShipment(state,products);
+    core.rememberPlacements(state,previous.plans);
+    const entering = new Set();
+    for (const { id, lot, count } of changes) {
+      const before = core.quantity(state,id,lot);
+      core.setQuantity(state,id,lot,before + count);
+      for (let slot=before+1;slot<=before+count;slot++) entering.add(id + ':' + slot);
+    }
+
+    const shipment = core.planAfterBundleChange(state,products,{ entering:[...entering] });
+    const isNew = unit => entering.has(unit.lotId + ':' + unit.number);
+    const selected = [...shipment.selected.values()].flat().filter(isNew);
+    const packed = shipment.plans.reduce((count,plan) => count + plan.units.filter(isNew).length,0);
+    core.rememberPlacements(state,shipment.plans);
+    return { state, shipment, entering:[...entering], totals:summarize(selected), packed,
+      automaticAdded:shipment.plans.length-previous.plans.length };
+  }
+
+  const api = { hasDraft, remaining, preview };
+  if (commonJs) module.exports = api;
+  else root.LucraContainerSelection = api;
+})(typeof window !== 'undefined' ? window : this);

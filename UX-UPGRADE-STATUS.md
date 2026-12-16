@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work through 16 December 2026. Phases 1–7 are complete locally.
+Local beta work through 16 December 2026. Phases 1–8 are complete locally.
 
 ## Baseline
 
@@ -21,16 +21,19 @@ Local beta work through 16 December 2026. Phases 1–7 are complete locally.
 - The customer comparison uses landscape slab photos, aligned stock specifications, photo switching, gallery and quote actions, and the existing container controls. Compare any number of saved lots on desktop and switch between pairs on phones. Removing a comparison column only affects the current comparison. Reopen it to start from the saved list, or add an excluded lot back without leaving the dialog.
 - **Phase 7** keeps Container Builder in the desktop header and adds it to the fixed mobile navigation. Both show the number of bundles selected for planning. A stale selection with no bundle estimate displays Review. An empty plan explains the workflow and offers Browse inventory, Add from My List, and Select an inventory lot.
 - Add from My List filters the existing lot picker to saved lots for the current session. The lot and quantity still need confirmation through the picker. Configured and shared drafts open the planner directly, with the existing 2D diagram and packing rules.
+- **Phase 8** adds a quantity review when starting from My List. Choose one bundle per lot, entire lots, or custom quantities. The preview shows estimated bundles, slabs, area, weight, and which new bundles are placed or still need review or space. Totals label known measurements when data is incomplete. Reserved lots can still be reviewed individually in the planner.
+- Add to a saved plan to retain its existing selections, equipment, and partial adjustments. A separate plan stays open for the current session and can be kept with Copy plan link. Direct-add notices report the selected bundle and its estimated contents with View plan and Undo. Quote forms show listed stock and requested slabs separately.
 - The responsive layout is the default entry point. The opt-in Classic layout retains its original navigation and shares the updated cards and stock summary. Cards display thickness only if a positive numeric `thicknessMm` field is supplied by the source. The current snapshots have no verified thickness.
 
 ## Verification
 
-- Passed 64 Node tests, 46 Python tests and the material taxonomy check. Chrome covered ten viewports from 320 × 568 to 2560 × 1440, including landscape, with a separate 320 px two-column check. At 1366 × 768 the first photo started at 343 px, down from 710 px on the same checkout. Across tested desktop sizes it started at 341–346 px.
+- Passed 67 Node tests, 46 Python tests and the material taxonomy check. Chrome covered ten viewports from 320 × 568 to 2560 × 1440, including landscape, with a separate 320 px two-column check. At 1366 × 768 the first photo started at 343 px, down from 710 px on the same checkout. Across tested desktop sizes it started at 341–346 px.
 - Browser checks covered density and sort persistence, search and filters, photo navigation and gallery keyboard focus, direct and shared links, empty My List, Save, quote opening, reserved enquiries, bundle selection, and the integrated planner and quote at 390 px and 1440 px. Staff filter ownership was exercised with a simulated session. Live sign-in, remote media delivery and Safari/Firefox remain unverified.
 - Phase 4 browser tests used the locally saved 60-lot snapshot and checked duplicate numeric codes, keyboard suggestions, combined filters, reload and legacy preference restoration, Classic, touch swipes, and successful retry of a cached slab photograph. Optional facets were tested with fixtures.
 - Phase 5 Chrome checks covered a 1366 px desktop, two phone widths, landscape, two tablet widths, and Classic. Verified jump controls, media sections with real counts, zoom, fullscreen, swipe, saved lots, quote drafts, add to container, focus and photo resume, comparison return, copy, print preparation, and Drive and QR link markup. Video links were checked locally. Live Drive playback and device-camera QR scans remain unverified.
 - Phase 6 Chrome checks covered the list toolbar, naming and order after reload, share URL order, print preparation, removal undo, two-column mobile comparison, differences-only rows, gallery return, and adding a bundle from comparison with undo. Optional thickness and incomplete-stock totals were tested with fixtures.
 - Phase 7 Chrome checks covered the 320 px and 390 px mobile navigation, phone landscape, a 1024 px tablet, desktop and Classic. Verified empty-plan routes, saved-lot picker scope, restored equipment settings, stale inventory references, selected bundle counts, and direct Container Builder links.
+- Phase 8 Chrome checks covered desktop, tablet, phones down to 320 px and phone landscape. Verified quantity presets, partial and incomplete stock, reserved lots, separate and saved plans, reconfirmation after a draft change, direct add and undo, and live quote totals. A large-selection check exercised background calculation, switching presets before completion, and saving a multi-container plan.
 - Local browser checks use saved inventory and locally cached product photos when available. Missing cached photos exercise the existing fallback. Enquiry actions are intercepted so no messages are sent.
 
 ## Search data and follow-up
@@ -42,7 +45,6 @@ Local beta work through 16 December 2026. Phases 1–7 are complete locally.
 
 ## Next phases
 
-8. Quantity and selection workflows
 9. Container Builder interface
 10. Mobile navigation and workflows
 11. Quotation and lead generation

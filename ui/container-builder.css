@@ -314,3 +314,78 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
   .cb-quote-actions > button { flex: 1 1 140px; }
   #cbWorkspace .cb-main { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 }
+
+.cb-notice-stock {
+  margin:0 0 6px;
+  color:#285447;
+  font-size:13px;
+  font-weight:650;
+}
+#cbListSelection {
+  width:min(720px,calc(100vw - 24px));
+  max-height:92dvh;
+  margin:auto;
+  padding:0;
+  border-radius:18px;
+  background:white;
+}
+.cb-list-form {
+  display:flex;
+  flex-direction:column;
+  max-height:92dvh;
+  min-height:0;
+}
+.cb-list-heading,.cb-list-body,.cb-list-footer {padding:14px 18px}
+.cb-list-heading,.cb-list-footer {flex:none}
+.cb-list-heading {border-bottom:1px solid var(--line)}
+.cb-list-heading>p,.cb-list-note,.cb-list-lot small,.cb-list-summary>p {
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.4;
+}
+.container-builder .cb-list-heading>p,.container-builder .cb-list-note {margin-top:4px}
+.cb-list-body {overflow:auto;overscroll-behavior:contain}
+.cb-list-options {
+  display:flex;
+  flex-wrap:wrap;
+  gap:2px 14px;
+  margin:0 0 8px;
+  padding:4px 8px 8px;
+  border:1px solid var(--line);
+  border-radius:var(--action-radius);
+}
+.cb-list-options legend {font-size:13px;font-weight:700}
+.cb-list-options label {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-height:44px;
+  font-size:13px;
+}
+.container-builder .cb-list-options input {width:18px;min-height:18px;margin:0;accent-color:var(--navy)}
+.cb-list-options p {flex-basis:100%;color:var(--muted);font-size:12px}
+.cb-list-lot {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:10px 0;
+  border-bottom:1px solid var(--line);
+}
+.cb-list-lot strong,.cb-list-lot small {display:block;overflow-wrap:anywhere}
+.cb-list-lot small {margin-top:3px}
+.cb-list-stepper {display:flex;align-items:center;gap:4px;flex:none}
+.container-builder .cb-list-stepper input {width:64px;text-align:center;padding:4px}
+.container-builder .cb-list-stepper button {min-width:42px;padding:4px;font-size:19px}
+.cb-list-footer {border-top:1px solid var(--line);background:#f7fbf9}
+.cb-list-summary>strong {font-size:14px}
+.cb-list-buttons {display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+#cbListError {color:#86421c;font-size:13px}
+#cbListError:empty {display:none}
+@media(max-width:480px) {
+  .cb-list-heading,.cb-list-body,.cb-list-footer {padding:10px 12px}
+  .cb-list-lot {font-size:13px}
+  .cb-list-lot small {font-size:11px}
+  .container-builder .cb-list-stepper input {width:46px}
+  .container-builder .cb-list-stepper button {min-width:36px}
+}
