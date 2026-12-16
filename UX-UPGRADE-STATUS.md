@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work through 16 December 2026. Phases 1–8 are complete locally.
+Local beta work through 16 December 2026. Phases 1–9 are complete locally.
 
 ## Baseline
 
@@ -23,6 +23,8 @@ Local beta work through 16 December 2026. Phases 1–8 are complete locally.
 - Add from My List filters the existing lot picker to saved lots for the current session. The lot and quantity still need confirmation through the picker. Configured and shared drafts open the planner directly, with the existing 2D diagram and packing rules.
 - **Phase 8** adds a quantity review when starting from My List. Choose one bundle per lot, entire lots, or custom quantities. The preview shows estimated bundles, slabs, area, weight, and which new bundles are placed or still need review or space. Totals label known measurements when data is incomplete. Reserved lots can still be reviewed individually in the planner.
 - Add to a saved plan to retain its existing selections, equipment, and partial adjustments. A separate plan stays open for the current session and can be kept with Copy plan link. Direct-add notices report the selected bundle and its estimated contents with View plan and Undo. Quote forms show listed stock and requested slabs separately.
+- **Phase 9** shows the active container’s weight and physical capacity above the floor diagram. The physical meter uses the existing eight bundle spaces for 20 ft equipment and estimated floor coverage for 40 ft equipment. Container controls show size and load per container. Selected lots have thumbnails, matching diagram colours, selected quantities, area, estimated weight, and explicit container assignments.
+- The lot picker reuses catalogue material and block search. Complete your container recommends extra bundles for the active container using the existing weight and placement checks. Equipment settings and packing assumptions expand on demand. Fit and missing-data messages, unverified route limits, and final logistics approval stay visible in the plan.
 - The responsive layout is the default entry point. The opt-in Classic layout retains its original navigation and shares the updated cards and stock summary. Cards display thickness only if a positive numeric `thicknessMm` field is supplied by the source. The current snapshots have no verified thickness.
 
 ## Verification
@@ -34,6 +36,7 @@ Local beta work through 16 December 2026. Phases 1–8 are complete locally.
 - Phase 6 Chrome checks covered the list toolbar, naming and order after reload, share URL order, print preparation, removal undo, two-column mobile comparison, differences-only rows, gallery return, and adding a bundle from comparison with undo. Optional thickness and incomplete-stock totals were tested with fixtures.
 - Phase 7 Chrome checks covered the 320 px and 390 px mobile navigation, phone landscape, a 1024 px tablet, desktop and Classic. Verified empty-plan routes, saved-lot picker scope, restored equipment settings, stale inventory references, selected bundle counts, and direct Container Builder links.
 - Phase 8 Chrome checks covered desktop, tablet, phones down to 320 px and phone landscape. Verified quantity presets, partial and incomplete stock, reserved lots, separate and saved plans, reconfirmation after a draft change, direct add and undo, and live quote totals. A large-selection check exercised background calculation, switching presets before completion, and saving a multi-container plan.
+- Phase 9 Chrome checks covered desktop, tablet, Classic, phone landscape and widths down to 320 px. Verified 20 ft bundle-space and 40 ft floor meters, over-limit feedback, diagram colour matching, lot search, missing packing and reserved-stock warnings, tab switching, and placement in the intended container after quick-add.
 - Local browser checks use saved inventory and locally cached product photos when available. Missing cached photos exercise the existing fallback. Enquiry actions are intercepted so no messages are sent.
 
 ## Search data and follow-up
@@ -45,7 +48,6 @@ Local beta work through 16 December 2026. Phases 1–8 are complete locally.
 
 ## Next phases
 
-9. Container Builder interface
 10. Mobile navigation and workflows
 11. Quotation and lead generation
 12. Verified visual material tags
