@@ -127,7 +127,7 @@
     }
     if (sheet === listSheet) {
       moveTo(selectionPanel, $('#previewListBody'));
-      const review = selectionPanel.querySelector('details');
+      const review = selectionPanel.querySelector('.collection-review');
       if (review) review.open = true;
     }
     sheet.showModal();
@@ -366,7 +366,7 @@
     undoSelection = {key, selected:!selected};
     const product = products.find(item => productKey(item) === key);
     const name = product?.name || 'Lot';
-    setText(toast.querySelector('span'), `${name} ${selected ? 'added to' : 'removed from'} My list`);
+    setText(toast.querySelector('span'), `${name} ${selected ? 'added to' : 'removed from'} My List`);
     const host = document.querySelector('dialog[open]') || document.body;
     if (toast.parentElement !== host) {
       if (toast.matches(':popover-open')) toast.hidePopover();

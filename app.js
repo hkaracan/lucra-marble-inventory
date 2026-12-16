@@ -636,7 +636,16 @@ function selectedPresentationProducts(){return products.filter(product=>presenta
 function savePresentationSelection(){try{localStorage.setItem('lucraCustomerCollection',JSON.stringify([...presentationSelection]))}catch(error){}}
 function prunePresentationSelection(){const valid=new Set(products.map(product=>productKey(product)));let changed=false;presentationSelection.forEach(key=>{if(!valid.has(key)){presentationSelection.delete(key);changed=true}});if(changed)savePresentationSelection()}
 function togglePresentationSelection(id,selected){if(!hasLoadedInventory)return;if(selected)presentationSelection.add(id);else presentationSelection.delete(id);savePresentationSelection();render()}
-function commitCustomerCollectionTitle(){customerCollectionTitle=customerCollectionTitle.trim();presentationCollectionName.value=customerCollectionTitle;try{localStorage.setItem('lucraCustomerCollectionTitle',customerCollectionTitle)}catch(error){}renderPresentationCollection();return customerCollectionTitle}
+function persistCustomerCollectionTitle(){
+  customerCollectionTitle=customerCollectionTitle.trim();
+  presentationCollectionName.value=customerCollectionTitle;
+  try{localStorage.setItem('lucraCustomerCollectionTitle',customerCollectionTitle)}catch(error){}
+}
+function commitCustomerCollectionTitle(){
+  persistCustomerCollectionTitle();
+  renderPresentationCollection();
+  return customerCollectionTitle;
+}
 function renderPresentationCollection(){
   const selected=selectedPresentationProducts();
   presentationCollection.hidden=document.body.classList.contains('sales-mode')||selected.length===0;

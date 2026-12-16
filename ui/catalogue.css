@@ -57,7 +57,6 @@ body.mobile-preview.search-keyboard-open :is(.catalogue-overview,.catalogue-tool
   }
   .catalogue-view-controls {margin-inline-start:auto;gap:14px}
   .catalogue-view-controls label {display:flex;align-items:center;gap:6px;color:#4e606b;font-size:13px}
-  body.mobile-preview:not(.sales-mode) .presentation-collection:not([hidden]),
   body.mobile-preview.shared-collection-mode .collection-banner {top:64px}
 }
 

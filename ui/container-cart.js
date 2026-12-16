@@ -100,9 +100,9 @@
   function positionNotice() {
     if (notice.hidden) return;
     const viewportHeight = document.documentElement.clientHeight;
-    const gallery = notice.closest('dialog');
-    const header = gallery?.querySelector('.preview-product-toolbar') ?? chip.closest('.site-header');
-    const nav = gallery ? null : document.querySelector('.preview-nav');
+    const modal = notice.closest('dialog');
+    const header = modal ? modal.querySelector('.preview-product-toolbar, .comparison-header') : chip.closest('.site-header');
+    const nav = modal ? null : document.querySelector('.preview-nav');
     const top = Math.max(12, (header?.getBoundingClientRect().bottom ?? 0) + 8);
     const bottom = nav?.getClientRects().length ? nav.getBoundingClientRect().top - 8 : viewportHeight - 12;
     const anchor = noticeAnchor?.isConnected ? noticeAnchor.getBoundingClientRect() : null;
@@ -117,7 +117,7 @@
   }
 
   function revealNotice(control, duration) {
-    (control?.closest('#productDialog[open]') ?? document.body).append(notice);
+    (control?.closest('dialog[open]') ?? document.body).append(notice);
     noticeAnchor = control;
     notice.hidden = false;
     positionNotice();
@@ -239,7 +239,7 @@
       live.textContent = 'Bundle quantity restored.';
     }
     hideNotice();
-    const control = [...document.querySelectorAll('[data-cb-id]')].find(item => item.dataset.cbId === id && item.getClientRects().length && (!document.querySelector('dialog[open]') || item.closest('dialog[open]')));
+    const control = [...document.querySelectorAll('[data-cb-id]')].find(item => item.dataset.cbId === id && item.getClientRects().length && (!document.querySelector('dialog:modal') || item.closest('dialog:modal')));
     (control?.querySelector('button') ?? chip).focus({ preventScroll: true });
   });
   function openBuilder(ids = [], options = {}) {

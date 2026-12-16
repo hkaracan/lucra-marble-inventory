@@ -143,67 +143,64 @@
   render();
 })();
 
-/* Keep original list actions and handlers while shortening the browsing panel. */
+/* The catalogue toolbar and My List dialog share the original actions. */
 (() => {
   const panel = document.querySelector('#presentationCollection');
   const sheet = document.querySelector('#previewListDialog');
-  const mobile = matchMedia('(max-width:1024px)');
+  document.querySelector('#presentationCollectionName').addEventListener('change',persistCustomerCollectionTitle);
   const body = document.createElement('div');
   body.className = 'preview-list-content';
   while (panel.firstChild) body.append(panel.firstChild);
+
   const header = document.createElement('div');
   header.className = 'preview-list-summary-row';
   const review = document.createElement('button');
-  review.type = 'button'; review.className = 'secondary preview-list-review';
-  body.id = 'previewListContent';
-  review.setAttribute('aria-controls', body.id);
-  const summary = document.createElement('span');
+  review.type = 'button';
+  review.className = 'secondary preview-list-review';
+  review.textContent = 'Review list';
+  review.setAttribute('aria-haspopup', 'dialog');
+  review.setAttribute('aria-controls', sheet.id);
+  review.addEventListener('click', () => document.querySelector('#desktopMyList').click());
+
+  const summary = document.createElement('p');
   summary.className = 'preview-list-compact-totals';
+  summary.setAttribute('role', 'status');
   const primary = document.createElement('div');
   primary.className = 'preview-list-primary';
-  header.append(review, summary, primary);
-  panel.append(header, body);
-  const footer = document.createElement('footer');
-  footer.className = 'preview-sheet-footer preview-list-footer';
-  sheet.append(footer);
-  const quote = document.querySelector('#requestPresentationQuote');
-  const share = document.querySelector('.preview-share-list');
   const actions = body.querySelector('.presentation-collection-actions');
-  const compare = body.querySelector('.preview-compare-list');
+  const compare = actions.querySelector('.preview-compare-list');
+  const share = actions.querySelector('.preview-share-list');
   const container = actions.querySelector('#buildContainerFromList');
-  const tools = document.createElement('div');
-  tools.className = 'preview-list-tools';
-  if (compare) tools.append(compare);
-  if (container) tools.append(container);
-  if (tools.childElementCount) actions.before(tools);
+  const quote = actions.querySelector('#requestPresentationQuote');
+  primary.append(compare, share, container, quote);
+  header.append(summary, review, primary, body.querySelector('.preview-share-feedback'));
+  panel.append(header, body);
+
   const utilities = document.createElement('details');
   utilities.className = 'preview-list-utilities';
   const utilityTitle = document.createElement('summary');
   utilityTitle.textContent = 'More actions';
-  actions.before(utilities); utilities.append(utilityTitle, actions);
-  let expanded = false;
+  actions.before(utilities);
+  utilities.append(utilityTitle, actions);
+
   function update() {
-    const count = window.LucraSizing.totals(selectedPresentationProducts());
-    const parts = [`${count.bundles} ${count.bundles === 1 ? 'lot' : 'lots'}`];
-    if (!count.missingSlabs) parts.push(`${count.slabs} slabs`);
-    if (!count.missingArea) parts.push(`${count.area.toFixed(2)} m²`);
+    const counts = window.LucraSizing.totals(selectedPresentationProducts());
+    const parts = [`${countLabel(counts.bundles,'bundleSingular','bundles')} saved`];
+    if (counts.missingSlabs < counts.bundles) {
+      parts.push(`${countLabel(counts.slabs,'slab','slabs')}${counts.missingSlabs ? ' listed' : ''}`);
+    }
+    if (counts.missingArea < counts.bundles) {
+      parts.push(`${counts.area.toFixed(2)} m²${counts.missingArea ? ' listed' : ''}`);
+    }
     summary.textContent = parts.join(' · ');
-    review.textContent = expanded ? 'Close list' : 'Review list';
-    review.setAttribute('aria-expanded', String(expanded));
-    body.hidden = !mobile.matches && !expanded;
-    header.hidden = mobile.matches;
-    footer.hidden = !mobile.matches || count.bundles === 0 || document.body.classList.contains('sales-mode');
-    const target = mobile.matches ? footer : primary;
-    if (quote.parentElement !== target) target.append(quote, share);
+    compare.disabled = counts.bundles < 2;
+    container.disabled = counts.bundles === 0;
   }
-  review.addEventListener('click', () => {
-    expanded = !expanded;
-    if (expanded) body.querySelector('.collection-review').open = true;
-    update();
-  });
   const originalCollection = renderPresentationCollection;
-  renderPresentationCollection = function(...args) { const result = originalCollection(...args); update(); return result; };
-  mobile.addEventListener('change', update);
-  sheet.addEventListener('close', update);
+  renderPresentationCollection = function(...args) {
+    const result = originalCollection(...args);
+    update();
+    return result;
+  };
   update();
 })();

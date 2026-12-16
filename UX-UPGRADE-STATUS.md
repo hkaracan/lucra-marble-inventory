@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work through 16 December 2026. Phases 1–5 are complete locally.
+Local beta work through 16 December 2026. Phases 1–6 are complete locally.
 
 ## Baseline
 
@@ -17,6 +17,8 @@ Local beta work through 16 December 2026. Phases 1–5 are complete locally.
 - Availability, recent stock and sorting are accessible from the catalogue toolbar on both desktop and mobile. Bookmatching has its own filter and prior Bookmatched surface preferences migrate automatically. Thickness and colour facets only appear when supported by catalogue data.
 - **Phase 5** gives the gallery photo and stock panel a 62/38 desktop split. Stock, average dimensions, finish, verified thickness, estimated weight, and purchase actions appear before utility details. Slab photos, extra views and videos have separate sections with counts. The jump selector distinguishes source slab numbers from photo positions. Camera-only sequences use photo positions. Videos link to their Drive files without loading an embedded player.
 - The gallery remembers the last viewed photo when reopened from the same card image. If the card photo changed, the gallery opens on the new card image. Closing returns focus and scroll to the catalogue card, including after saving rebuilt the grid.
+- **Phase 6** adds a non-sticky desktop My List toolbar with saved stock totals and direct review, compare, share, container and quote actions. The desktop and mobile list dialogs reuse the same actions, and list names persist on leaving the title field. Existing ordering, print, links, and removal undo remain available.
+- The customer comparison uses landscape slab photos, aligned stock specifications, photo switching, gallery and quote actions, and the existing container controls. Compare any number of saved lots on desktop and switch between pairs on phones. Removing a comparison column only affects the current comparison. Reopen it to start from the saved list, or add an excluded lot back without leaving the dialog.
 - The responsive layout is the default entry point. The opt-in Classic layout retains its original navigation and shares the updated cards and stock summary. Cards display thickness only if a positive numeric `thicknessMm` field is supplied by the source. The current snapshots have no verified thickness.
 
 ## Verification
@@ -25,6 +27,7 @@ Local beta work through 16 December 2026. Phases 1–5 are complete locally.
 - Browser checks covered density and sort persistence, search and filters, photo navigation and gallery keyboard focus, direct and shared links, empty My List, Save, quote opening, reserved enquiries, bundle selection, and the integrated planner and quote at 390 px and 1440 px. Staff filter ownership was exercised with a simulated session. Live sign-in, remote media delivery and Safari/Firefox remain unverified.
 - Phase 4 browser tests used the locally saved 60-lot snapshot and checked duplicate numeric codes, keyboard suggestions, combined filters, reload and legacy preference restoration, Classic, touch swipes, and successful retry of a cached slab photograph. Optional facets were tested with fixtures.
 - Phase 5 Chrome checks covered a 1366 px desktop, two phone widths, landscape, two tablet widths, and Classic. Verified jump controls, media sections with real counts, zoom, fullscreen, swipe, saved lots, quote drafts, add to container, focus and photo resume, comparison return, copy, print preparation, and Drive and QR link markup. Video links were checked locally. Live Drive playback and device-camera QR scans remain unverified.
+- Phase 6 Chrome checks covered the list toolbar, naming and order after reload, share URL order, print preparation, removal undo, two-column mobile comparison, differences-only rows, gallery return, and adding a bundle from comparison with undo. Optional thickness and incomplete-stock totals were tested with fixtures.
 - Local browser checks use saved inventory and locally cached product photos when available. Missing cached photos exercise the existing fallback. Enquiry actions are intercepted so no messages are sent.
 
 ## Search data and follow-up
@@ -36,7 +39,6 @@ Local beta work through 16 December 2026. Phases 1–5 are complete locally.
 
 ## Next phases
 
-6. My List and comparison workflows
 7. Container Builder onboarding and discoverability
 8. Quantity and selection workflows
 9. Container Builder interface
