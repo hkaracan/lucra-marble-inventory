@@ -1,7 +1,6 @@
 // No Workers Static Assets binding. Only a direct, Access-authenticated
 // invocation supplies ctx.access. The build adds the UI and CSP constants.
 const staffEmail = 'hasan@lucramarble.com';
-const feeds = new Set(['/data/inventory.json', '/data/sync_history.json', '/data/sync_status.json']);
 const headers = {
   'Cache-Control': 'private, no-store',
   'Referrer-Policy': 'no-referrer',
@@ -34,18 +33,6 @@ export default {
     }
 
     const {pathname} = new URL(request.url);
-    if (feeds.has(pathname)) {
-      // Never forward Access cookies, identity headers or caller query strings.
-      try {
-        const source = new URL(pathname, 'https://inventory.lucramarble.com');
-        const result = await fetch(source, {method: request.method, redirect: 'error', cache: 'no-store'});
-        if (result.status === 200 && /^application\/json\b/i.test(result.headers.get('Content-Type') || '')) {
-          return reply(200, result.body, 'application/json');
-        }
-      } catch { /* Treat an unavailable publication as an error, never a local snapshot. */ }
-      return reply(502, 'The published inventory is temporarily unavailable.');
-    }
-
     const key = pathname === '/' ? '/index.html' : pathname;
     if (!Object.hasOwn(files, key)) return reply(404, 'Not found.');
     const [type, encoded] = files[key];
