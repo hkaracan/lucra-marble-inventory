@@ -524,7 +524,10 @@ def _packing_mapping(rows: list[list]) -> dict | None:
         if not has_block or not has_measure:
             continue
 
-        block_col = _find_column(headers, lambda header: "block" in header or "bundle" in header)
+        # Some exports put the bundle sequence before the block reference.
+        block_col = _find_column(headers, lambda header: "block" in header)
+        if block_col is None:
+            block_col = _find_column(headers, lambda header: "bundle" in header)
         material_col = _find_column(headers, lambda header: any(token in header for token in ("material", "product", "description")))
         finish_col = _find_column(headers, lambda header: "finish" in header or "surface" in header)
         pcs_col = _find_column(headers, lambda header: "pcs" in header or "pieces" in header)
@@ -939,12 +942,27 @@ def normalize_folder(folder: dict[str, str]) -> dict:
     slab_images.sort(key=lambda image: (image["number"], image.get("view", 0)))
     thumbnail_image, thumbnail_source = select_thumbnail_image(slab_images, extra_images)
     packing = packing or {"lines": [], "totalPcs": len(slab_images) or None, "totalSqm": None}
+    blocks = [line["block"].upper() for line in packing["lines"] if line.get("block")]
     if code == "—":
-        code_sources = [packing_name or ""] + [str(line.get("block") or "") for line in packing.get("lines", [])]
+        # A numeric folder such as Onyx 5508 can have K55080102 in its
+        # block column. Only drop the four-digit suffix when the folder
+        # and every listed block agree on the lot number.
+        number = re.search(r"\b(\d{4})$", clean_name)
+        if number and blocks and not source_codes(packing_name):
+            prefix = blocks[0][:5]
+            if re.fullmatch(r"[AKLM]" + number[1], prefix) and all(
+                re.fullmatch(prefix + r"\d{4}", block) for block in blocks
+            ):
+                code = prefix
+    if code == "—":
+        code_sources = [packing_name or ""] + blocks
         nested_code = next((match.group(1).upper() for source in code_sources if (match := re.search(r"\b([AKLM]\d+)\b", source, re.I))), None)
         if nested_code:
             code = nested_code
-    if display_name == "Nebula Wave" and "L1009" in source_codes(packing_name):
+    if display_name == "Nebula Wave" and (
+        "L1009" in source_codes(packing_name)
+        or (code == "L009" and blocks and all(re.fullmatch(r"L1009\d{4}", block) for block in blocks))
+    ):
         code = "L1009"
     if not display_name:
         # Code-only folders still need a useful customer-facing name. Packing
@@ -1017,7 +1035,13 @@ def sync_inventory(root_folder_id: str = ROOT_FOLDER_ID) -> dict:
             previous_payload = json.loads(OUTPUT.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             previous_payload = {}
-    root_folders = folder_items(root_folder_id)
+    # The stock root can also hold summary spreadsheets. Only skip them here,
+    # leaving packing files inside each bundle available to the normal parser.
+    root_folders = [
+        item for item in folder_items(root_folder_id)
+        if item.get("kind") != "spreadsheet"
+        and not (item.get("kind", "unknown") == "unknown" and item["name"].lower().endswith((".xls", ".xlsx")))
+    ]
     if root_folder_id == LEGACY_ROOT_FOLDER_ID and not any(
         folder.get("id") == L1014_FOLDER_ID or is_l1014_folder(folder.get("name", ""))
         for folder in root_folders

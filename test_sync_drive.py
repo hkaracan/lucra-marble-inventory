@@ -208,6 +208,32 @@ class MockedSyncTest(unittest.TestCase):
         self.assertTrue(sync_drive.is_bundle_folder("Rosso Levanto L1014"))
         self.assertTrue(sync_drive.is_bundle_folder("K6170"))
 
+    def test_root_spreadsheets_are_not_opened_as_lot_folders(self):
+        tree = {
+            "root": [
+                {"id": "overview", "name": "00 Slabs Stock Genel Tablo.xlsx", "kind": "spreadsheet"},
+                {"id": "native", "name": "Stock overview", "kind": "spreadsheet"},
+                {"id": "fallback", "name": "Totals.XLSX", "kind": "unknown"},
+                {"id": "bundle", "name": "K6170", "kind": "unknown"},
+            ],
+            "bundle": [{"id": "packing", "name": "K6170.xlsx", "kind": "spreadsheet"}],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "data" / "inventory.json"
+            with patch.object(sync_drive, "OUTPUT", output), patch.object(
+                sync_drive, "folder_items", side_effect=lambda key, **kwargs: tree[key]
+            ) as listing, patch.object(
+                sync_drive, "download_file", return_value=workbook_bytes([
+                    ["Block Number", "Material", "Width", "Height", "Pcs"],
+                    ["K617001", "Nimbus", 170, 300, 2],
+                ])
+            ) as download:
+                payload = sync_drive.sync_inventory("root")
+
+        self.assertEqual([call.args[0] for call in listing.call_args_list], ["root", "bundle"])
+        download.assert_called_once_with("packing")
+        self.assertEqual([(p["code"], p["pcs"]) for p in payload["products"]], [("K6170", 2)])
+
     def test_code_only_bundle_folder_is_named_from_its_packing_list(self):
         tree = {
             "root": [{"id": "k6170", "name": "K6170"}],
@@ -389,6 +415,37 @@ class MockedSyncTest(unittest.TestCase):
                 payload["report"]["updated"],
             )
             self.assertEqual(json.loads(status_path.read_text(encoding="utf-8"))["status"], "success")
+
+    def test_block_column_takes_priority_over_bundle_sequence(self):
+        for name, packing, reference, code in [
+            ("Onyx 5508", "5508", "K55080102", "K5508"),
+            ("NebuLa Wave L009", "L009", "L10090102", "L1009"),
+            ("NebuLa Wave L009", "L009", "L0090102", "L009"),
+            ("Moon Cream K6080", "K6080", "K60800102", "K6080"),
+            ("Bronz Terra 2053", "2053", "UMF2053", "—"),
+        ]:
+            with self.subTest(folder=name, reference=reference):
+                sheet = workbook_bytes([
+                    ["BUNDLE NO", "BLOCK NUMBER", "MATERIAL NAME", "FINISH", "THICKNESS (CM)",
+                     "HEIGHT (CM)", "LENGTH (CM)", "PCS", "SQM", "BUNDLE PCS", "BUNDLE SQM"],
+                    [1, reference, "STONE", "HONED", 2, 180, 290, 1, 5.22, 3, 15.66],
+                    [None, None, None, "HONED", 2, 180, 290, 2, 10.44],
+                ])
+                folder = {"id": "lot", "name": name, "_items": [
+                    {"id": "packing", "name": f"{packing} Packing List NEW.xlsx"}
+                ]}
+                with patch.object(sync_drive, "download_file", return_value=sheet):
+                    product = sync_drive.normalize_folder(folder)
+                self.assertEqual([line["block"] for line in product["lines"]], [reference, ""])
+                self.assertEqual(product["code"], code)
+                self.assertEqual((product["pcs"], product["sqm"]), (3, 15.66))
+
+    def test_bundle_only_header_still_provides_the_block_reference(self):
+        result = sync_drive.parse_packing_list(workbook_bytes([
+            ["BUNDLE NO", "MATERIAL", "HEIGHT", "LENGTH", "PCS", "SQM"],
+            ["K6029004", "BRUNO PERLA", 164, 285, 6, 28.04],
+        ]))
+        self.assertEqual(result["lines"][0]["block"], "K6029004")
 
     def test_packing_list_variants_provide_totals_and_dimensions(self):
         bruno = sync_drive.parse_packing_list(
