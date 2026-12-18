@@ -433,6 +433,16 @@ async function statusChecks(browser,width) {
   assert.equal(order[0],0);
   assert.equal(order.at(-1),2);
   assert.deepEqual(order,[...order].sort());
+  const sort=p.locator('#sortSelect');
+  for(const mode of ['name','oldest','area','slabs','newest']) {
+    await sort.selectOption(mode,{force:true});
+    const production=await p.locator('.card .status-badge').evaluateAll(nodes=>nodes.map(node=>node.classList.contains('production')));
+    assert.deepEqual(production,order.map(rank=>rank===2),mode);
+  }
+  await p.reload();
+  await p.locator('.card').first().waitFor({state:'attached'});
+  assert.equal(await sort.inputValue(),'newest');
+  assert.match(await p.locator('.card').last().innerText(),/In production/);
   await p.fill('#searchInput','Euromosa Garden');
   await p.locator('#searchInput').blur();
   assert.equal(await p.locator('.card').count(),2);

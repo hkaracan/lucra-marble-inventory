@@ -123,12 +123,12 @@ test('the catalogue intersects all facets, includes secondary values and clears 
   assert.equal(context.products.filter(context.matchesCatalogueFacets).length,2);
 });
 
-test('recommended puts fresh and other available lots ahead of reserved and production regardless of date', () => {
+test('every catalogue sort keeps production last, even with higher counts and newer dates', () => {
   const src=fs.readFileSync(require.resolve('../app.js'),'utf8');
   const products=[
-    {name:'A',inProduction:true,addedAt:'2026-12-18'},
+    {name:'A',inProduction:true,addedAt:'2026-12-18',pcs:200,sqm:999},
     {name:'B',reserved:true,addedAt:'2026-12-17'},
-    {name:'C'},{name:'D',addedAt:'2026-12-15'},{name:'E',addedAt:'2026-12-16'},
+    {name:'C',pcs:50},{name:'D',addedAt:'2026-12-15',sqm:100},{name:'E',addedAt:'2026-12-16'},
   ];
   const context=vm.createContext({
     products,sortSelect:{value:'recommended'},currentFilter:'all',sharedCollectionActive:false,
@@ -144,8 +144,14 @@ test('recommended puts fresh and other available lots ahead of reserved and prod
   context.currentFilter='production';
   assert.equal(order(),'A');
   context.currentFilter='all';
-  context.sortSelect.value='newest';
-  assert.equal(order(),'ABEDC');
-  context.sortSelect.value='name';
-  assert.equal(order(),'ABCDE');
+  products.push({name:'F',inProduction:true,addedAt:'2025-01-01',pcs:10,sqm:12});
+  for(const [mode,expected] of Object.entries({
+    recommended:'EDCBAF',newest:'BEDCAF',oldest:'CDEBFA',name:'BCDEAF',slabs:'CBDEAF',area:'DBCEAF',
+  })){
+    context.sortSelect.value=mode;
+    assert.equal(order(),expected,mode);
+  }
+  context.currentFilter='production';
+  context.sortSelect.value='oldest';
+  assert.equal(order(),'FA');
 });
