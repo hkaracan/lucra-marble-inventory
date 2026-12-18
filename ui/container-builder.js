@@ -85,7 +85,7 @@
     const sharedPlan = hash.startsWith('#plan=');
     saveToLocalDraft = !sharedPlan && !prepared?.separate;
     if (prepared) state = prepared.state;
-    else if (sharedPlan) state = window.LucraPlanQuote.read(hash.slice(6));
+    else if (sharedPlan) state = window.LucraPlanQuote.read(hash.slice(6),products);
     else state = structuredClone(window.LucraContainerCart.snapshot().state);
     active = container;
     highlighted = null;
@@ -103,7 +103,8 @@
     }
     const saved = !prepared || !saveToLocalDraft || saveDraft();
     $('cbStatus').textContent = [
-      sharedPlan ? 'Shared plan · Changes here won’t replace your saved plan.' : '',
+      sharedPlan && !state.lots.length ? 'This link is incomplete or a lot is unavailable. Ask the sender for a new link or PDF.' :
+        sharedPlan ? 'Shared plan · Changes here won’t replace your saved plan.' : '',
       prepared?.separate ? 'Separate plan. Copy the link to keep it.' : '',
       !saved ? 'Could not save this plan on this device. Copy the link to keep it.' : '',
       skipped ? `${plural(skipped, 'unavailable lot')} skipped.` : '',
@@ -118,7 +119,7 @@
       automaticAdded: prepared?.automaticAdded ?? state.containers.length - previousCount });
     workspace.scrollTop = 0;
     $('cbRail').scrollLeft = 0;
-    if (sharedPlan && state.lots.length && new URLSearchParams(location.search).get('view') === 'quote') {
+    if (sharedPlan && state.lots.length && (hash.startsWith('#plan=q2.') || new URLSearchParams(location.search).get('view') === 'quote')) {
       window.LucraPlanQuote.open({state, shipment, products});
     } else if (quote) openQuote();
   }
@@ -670,7 +671,7 @@
     if (invalid) invalid.reportValidity();
     return !invalid;
   }
-  const shareUrl = () => window.LucraPlanQuote.link(state);
+  const shareUrl = () => window.LucraPlanQuote.link(state,false,products);
   $('cbShare').addEventListener('click', async () => {
     if (!settingsValid()) return;
     const url = shareUrl();

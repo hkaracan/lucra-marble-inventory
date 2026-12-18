@@ -6,31 +6,23 @@
   const area = n => n.toLocaleString('en-GB',{maximumFractionDigits:2})+' m²';
   const join = fields => fields.filter(Boolean).join(' · ');
 
-  // The fragment contains stock identifiers and plan data only. Store each ID
-  // once, even when a lot spans several containers. Accept previous plan links.
-  function link(state, preview = false) {
-    const url = new URL(basePageUrl());
-    url.search = '';
-    if (location.protocol === 'file:') url.pathname = url.pathname.replace(/\/[^/]*$/, '/index.html');
-    if (preview) url.searchParams.set('view','quote');
-    const ids = new Map(state.lots.map((item,i)=>[item.id,i]));
-    const data = [
-      state.containers.map(c=>[c.type,c.limit,c.securing]),
-      state.lots.map(item=>[item.id,item.qty,item.includeReserved?1:0,item.adjustments||[]]),
-      (state.placements||[]).map(p=>[ids.get(p.lotId),p.number,p.source,p.container])
-    ];
-    url.hash = 'plan=b1.'+btoa(JSON.stringify(data)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-    return url.href;
-  }
-  function read(raw) {
-    try {
-      if (!raw.startsWith('b1.')) return core.restoreDraft(decodeURIComponent(raw));
-      const [equipment, selection, coords] = JSON.parse(atob(raw.slice(3).replaceAll('-','+').replaceAll('_','/')));
-      const containers = equipment.map(([type,limit,securing])=>({type,limit,securing}));
-      const lots = selection.map(([id,qty,flag,adjustments])=>({id,qty,includeReserved:flag===1,adjustments}));
-      const placements = coords.map(([i,number,source,container])=>({lotId:lots[i]?.id,number,source,container}));
-      return core.restoreDraft(JSON.stringify({containers,lots,placements}));
-    } catch { return core.restoreDraft(); }
+  const {link,read} = window.LucraContainerLinks;
+  const block = lot => lot?.code && lot.code !== '—' ? String(lot.code) : lot?.name || 'Unavailable lot';
+
+  // Aggregate each block once, even if it is split across containers. The
+  // visual request and PDF retain the individual loads and slab details.
+  function blockLine(entries, products, limit = 4) {
+    const counts = new Map();
+    for (const {lotId,count=1} of entries) counts.set(lotId,(counts.get(lotId)||0)+(count||0));
+    const lots = [...counts.keys()].map(id=>products.get(id));
+    const labels = lots.map(block);
+    const parts = [...counts.values()].slice(0,limit).map((qty,i)=>{
+      const lot = lots[i], label = labels[i];
+      const name = lot && labels.indexOf(label)!==labels.lastIndexOf(label) ? lotLabel(lot) : label;
+      return name+(qty?' × '+qty:'')+(lot?.reserved?' (reserved)':'');
+    });
+    if (counts.size>limit) parts.push('+'+(counts.size-limit)+' more');
+    return join(parts);
   }
 
   function describe({shipment,products,state}) {
@@ -57,15 +49,35 @@
     const review = pending.map(item=>join([item.key,item.qty && plural(item.qty,'bundle')]));
     const all = shipment.used.flatMap(p=>p.units);
     const total = join([plural(loads.length,'container'),plural(all.length,'bundle'),plural(count(all,'slabs'),'slab')]);
-    const message = [
-      'Hello Lucra Marble, could you confirm availability and pricing for this selection?',
-      loads.length > 1 && join([total,area(count(shipment.used,'area')),kg(count(shipment.used,'kg'))+' est.']),
+    const sqm = area(count(shipment.used,'area'));
+    const weight = kg(count(shipment.used,'kg'));
+    const visual = location.protocol === 'file:' ? '' : link(state,true,products);
+    const intro = 'Hi Lucra, could you confirm pricing and availability?';
+    const totals = loads.length && join([total,sqm]);
+    const blocks = blockLine(all,products,visual?4:Infinity);
+    const pendingLine = review.length && join(['Pending review',blockLine(shipment.unplaced,products,visual?3:Infinity)]);
+    const message = [intro,totals,blocks,pendingLine].filter(Boolean).join('\n');
+    const details = [intro,
       ...loads.map(({title,scale,rows})=>[title+' · '+scale,...rows.map(({lot,line,note})=>'• '+join([lotLabel(lot),line,note]))].join('\n')),
       review.length && ['Pending review (excluded from load totals)',...review.map(r=>'• '+r)].join('\n'),
-      'Please reply here so we can discuss the details.'
     ].filter(Boolean).join('\n\n');
-    const visual = location.protocol === 'file:' ? '' : link(state,true);
-    return {loads,review,total,message,visual,area:area(count(shipment.used,'area')),weight:kg(count(shipment.used,'kg'))};
+
+    // Preserve intact links. For exceptionally large plans, offer an explicit
+    // handoff via copied details or a PDF rather than sending a partial URL.
+    const withPlan = text => visual ? text+'\n\nVisual container plan\n'+visual : text;
+    const fits = text => encodeURIComponent(text).length<=1750;
+    let body = withPlan(message);
+    let attached = Boolean(visual);
+    if (!fits(body)) {
+      const short = [intro,totals,review.length && 'Some items need review.'].filter(Boolean).join('\n');
+      if (visual && fits(withPlan(short))) body = withPlan(short);
+      else {
+        attached = false;
+        const summary = [short,blockLine(all,products,Infinity),'I will share the full breakdown separately.'].filter(Boolean).join('\n');
+        body = fits(summary) ? summary : short+'\nI will share the full breakdown separately.';
+      }
+    }
+    return {loads,review,total,message,details,visual,area:sqm,weight,body,attached};
   }
 
   const dialog = document.createElement('dialog');
@@ -92,30 +104,13 @@
   let body='', full='', subject='';
   function open(input) {
     const data = describe(input);
-    const {loads,total,review,message,visual} = data;
-    subject = 'Lucra Marble · Quote request · '+(loads[0]?.rows[0]?.lot.code || 'Container plan')+(loads.length>1?' · '+loads.length+' containers':'');
-    full = message + (visual ? '\n\nView the container plan\n'+visual : '');
-    body = full;
-    let tip = 'Review the draft in WhatsApp or email before sending.';
-    // Keep the channel URL practical. Never cut a material line or a link.
-    if (encodeURIComponent(body).length > 1750) {
-      const short = [
-        'Hello Lucra Marble, could you quote this selection?',
-        loads.length && join([total,data.area,data.weight+' est.']),
-        review.length && 'Some items need review.',
-      ].filter(Boolean).join('\n')+'\n';
-      if (visual && encodeURIComponent(short+visual).length<=1750) {
-        body = short+visual;
-        tip = 'The message includes a link to the full breakdown.';
-      } else {
-        const summary = loads.map(({title,rows})=>title+'\n'+rows.map(({lot,qty})=>
-          (lot.code && lot.code!=='—' ? lot.code : lot.name)+' × '+qty).join(', ')).join('\n');
-        const extra = 'I will share the full breakdown separately.';
-        const withCodes = short+'\nBundles by block\n'+summary+'\n\n'+extra;
-        body = summary && encodeURIComponent(withCodes).length<=1750 ? withCodes : short+extra;
-        tip = 'This plan is long. Copy the details or save the PDF and attach it to your message.';
-      }
-    } else if (!visual) tip = 'Your draft includes the quantities. Use Print / PDF to share photos and the layout.';
+    const {loads,total,review,details,visual,attached} = data;
+    subject = 'Lucra Marble · Quote request · '+(loads.length?block(loads[0].rows[0].lot):'Container plan')+(loads.length>1?' · '+loads.length+' containers':'');
+    full = details + (visual ? '\n\nVisual container plan\n'+visual : '');
+    body = data.body;
+    const tip = attached ? 'WhatsApp and email include a short summary and a link to this plan.'
+      : visual || body!==data.message ? 'This plan is long. Copy the details or save the PDF and attach it to your message.'
+      : 'Your draft includes the quantities. Use Print / PDF to share photos and the layout.';
     dialog.innerHTML = `<header><div><img src="public/lucra-logo.png" alt="Lucra Marble"><h2 id="cbRequestTitle">Quote request</h2></div>
       <button data-close aria-label="Back to plan">×</button></header>
       <div class="cq-body">
