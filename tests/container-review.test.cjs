@@ -77,3 +77,23 @@ test('three lots with identical original color hashes have different colors toge
   view.assignLotColors(shipment);
   assert.equal(new Set(ids.map(id => view.lotColor(id))).size, 3);
 });
+
+test('one centered timber span per bundle in all floor plan sizes, with unique SVG ids', () => {
+  const ui = display();
+  const spec = core.equipment['20'];
+  const lot = {lotId:'stone', length:3250, slabs:10, slabDepth:200, width:420, kg:3230};
+  const layout = core.arrange(Array.from({length:8}, (_,i) => ({...lot,number:i+1})),spec);
+  const products = new Map([['stone',{code:'M&1',name:'<lot>'}]]);
+  const full = ui.floorDiagram(spec,layout,products,['stone:8']);
+  const mini = ui.floorModel(spec,layout,products,{compact:true,entering:['stone:8']});
+  for (const svg of [full,mini]) {
+    assert.equal((svg.match(/data-shape=/g)||[]).length,8);
+    assert.equal((svg.match(/<g data-shape=[^>]+><title>[^<]+<\/title><rect [^>]*width="1080"/g)||[]).length,8);
+    assert.equal((svg.match(/class="cb-bundle-in"/g)||[]).length,1);
+    assert.ok(svg.includes('x="1135"') && svg.includes('x="3685"'));
+    assert.ok(!svg.includes('<lot>'));
+  }
+  assert.notEqual(full.match(/linearGradient id="([^"]+)/)[1],mini.match(/linearGradient id="([^"]+)/)[1]);
+  assert.match(full,/M&amp;1/);
+  assert.doesNotMatch(mini,/<text /);
+});

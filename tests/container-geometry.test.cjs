@@ -17,6 +17,7 @@ function verify(layout, spec, units) {
   let area = 0;
   for (const u of layout.placed) {
     const span = u.frameSpan ?? layout.zipper?.frameSpan;
+    if (layout.zipper) assert.equal(span, 1080);
     const shapes = layout.zipper ? [
       [u.x, u.y + (u.width - u.slabDepth)/2, u.length, u.slabDepth],
       [u.x + (u.length - span)/2, u.y, span, u.width],

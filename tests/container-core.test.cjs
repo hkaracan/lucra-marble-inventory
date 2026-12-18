@@ -211,7 +211,7 @@ test('estimates a four-and-three zipper pattern for a 64-slab lot at 325 cm', ()
   const [plan] = shipment.plans;
   assert.deepEqual(spaceUsage([plan]), { fill: 7 / 8, bundleSpaces: 8 });
   assert.ok(Math.abs(plan.kg - 22225.84) < 1e-6);
-  assert.deepEqual(plan.layout.zipper, { overlap: 700, frameSpan: 1750 });
+  assert.deepEqual(plan.layout.zipper, { overlap: 700, frameSpan: 1080 });
   assert.deepEqual(plan.layout.placed.map(unit => unit.x), [50, 50, 50, 50, 2600, 2600, 2600]);
   state.containers[0].limit = 17000;
   const limited = planShipment(state, lots);
@@ -219,14 +219,29 @@ test('estimates a four-and-three zipper pattern for a 64-slab lot at 325 cm', ()
   assert.ok(limited.waiting.length);
 });
 
-test('places eight 350 cm bundles in two banks with 50 mm wall and package gaps', () => {
-  const unit = { lotId: 'drive-zipper', length: 3500, slabDepth: 200, width: 420 };
+test('a centered 108 cm package cannot shrink to squeeze in eight 350 cm bundles', () => {
+  const spec = equipment['20'];
+  const load = length => Array.from({ length: 8 }, () => ({ length, slabDepth: 200, width: 420 }));
+  // At 350 cm there is just 10 mm between the short end of the frame
+  // and the opposing slab. Check the full widths in that region.
+  const eight = load(3500);
+  const six = arrange(eight.slice(0, 6), spec);
+  assert.equal(six.placed.length, 6);
+  assert.ok(six.placed.every(u => u.frameSpan === 1080));
+  assert.ok(arrange(eight.slice(0, 7), spec).unplaced.length > 0);
+  assert.ok(arrange(eight, spec).unplaced.length > 0);
+  assert.equal(arrange(load(3473), spec).placed.length, 8);
+  assert.ok(arrange(load(3474), spec).unplaced.length > 0);
+});
+
+test('places eight 347 cm bundles in two banks with 50 mm wall and package gaps', () => {
+  const unit = { lotId: 'drive-zipper', length: 3470, slabDepth: 200, width: 420 };
   const eight = Array.from({ length: 8 }, () => ({ ...unit }));
   const spec = equipment['20'];
   const layout = arrange(eight, spec);
   const { frameSpan } = layout.zipper;
-  assert.deepEqual(layout.zipper, { overlap: 1200, frameSpan: 1000 });
-  assert.deepEqual(layout.placed.map(item => item.x), [50, 50, 50, 50, 2350, 2350, 2350, 2350]);
+  assert.deepEqual(layout.zipper, { overlap: 1140, frameSpan: 1080 });
+  assert.deepEqual(layout.placed.map(item => item.x), [50, 50, 50, 50, 2380, 2380, 2380, 2380]);
   const shapes = layout.placed.map(item => [
     { x: item.x, y: item.y + (item.width - item.slabDepth) / 2, length: item.length, width: item.slabDepth },
     { x: item.x + (item.length - frameSpan) / 2, y: item.y, length: frameSpan, width: item.width },
@@ -295,9 +310,20 @@ test('rejects mixed dimensions when the required frame and slab clearance cannot
   assert.equal(layout.zipper, undefined);
 });
 
-test('warehouse example keeps the same bundle positions from one through eight', () => {
-  const lots = indexLots([{ folderId: 'example', example: true, pcs: 80,
+test('an older eight-bundle 350 cm plan retains all selections and flags the two that no longer clear', () => {
+  const lots = indexLots([{ folderId: 'old', pcs: 80,
     lines: [{ pcs: 80, widthCm: 170, heightCm: 350, sqm: 476 }] }]);
+  const state = restoreDraft(JSON.stringify({containers:[{type:'20'}],lots:[{id:'drive-old',qty:8}]}));
+  const { plans, waiting } = planShipment(state, lots);
+  assert.equal(plans[0].units.length, 6);
+  assert.equal(waiting.length, 2);
+  assert.equal(state.lots[0].qty, 8);
+  assert.deepEqual(waiting.map(item => item.unit.number), [7, 8]);
+});
+
+test('a 340 cm load keeps the same bundle positions from one through eight', () => {
+  const lots = indexLots([{ folderId: 'example', example: true, pcs: 80,
+    lines: [{ pcs: 80, widthCm: 175, heightCm: 340, sqm: 476 }] }]);
   const state = restoreDraft();
   const id = 'drive-example';
   const load = count => {
@@ -312,7 +338,7 @@ test('warehouse example keeps the same bundle positions from one through eight',
 });
 
 test('zipper placement uses the actual width of each bundle when a uniform pitch is too wide', () => {
-  const narrow = { lotId: 'drive-mixed-width', length: 3500, slabDepth: 200, width: 420 };
+  const narrow = { lotId: 'drive-mixed-width', length: 3470, slabDepth: 200, width: 420 };
   const spec = equipment['20'];
   const layout = arrange([{ ...narrow, slabDepth: 220, width: 440 }, ...Array(7).fill(narrow)], spec);
   assert.equal(layout.placed.length, 8);
@@ -375,7 +401,7 @@ test('chooses an intact 10-slab bundle when a 12-slab bundle exceeds the payload
 test('offers nine slabs, persists the smaller bundle, and accounts for the slab left out', () => {
   const id = 'drive-repack';
   const products = indexLots([{
-    folderId: 'repack', pcs: 80, example: true, lines: [{ pcs: 80, widthCm: 170, heightCm: 350, sqm: 476 }],
+    folderId: 'repack', pcs: 80, example: true, lines: [{ pcs: 80, widthCm: 175, heightCm: 340, sqm: 476 }],
   }]);
   const state = restoreDraft(JSON.stringify({ containers: [{ type: '20', limit: 27000 }], lots: [{ id, qty: 8 }] }));
   const before = planShipment(state, products);

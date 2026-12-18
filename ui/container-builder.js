@@ -110,7 +110,7 @@
   const compactLayout = matchMedia('(max-width:1024px)');
   const quantity = id => core.quantity(state, id, products.get(id));
 
-  function open(records, requested = [], { hash = '', quote = false, prepared } = {}) {
+  function open(records, requested = [], { hash = '', quote = false, prepared, fromSummary = false, container = 0 } = {}) {
     if (!records) return;
     products = core.indexLots(records);
     pickerSearchIndex = window.LucraInventorySearch.createIndex([...products.values()], lucraMaterialSearchAliases);
@@ -126,7 +126,8 @@
         state = core.restoreDraft();
       }
     }
-    active = 0;
+    active = container;
+    $('cbBack').textContent = fromSummary ? '← Back to plan' : '← Back to inventory';
     setMobilePanel('plan', false);
     delete workspace.dataset.diagramZoom;
     highlighted = null;
@@ -361,9 +362,9 @@
       ${active < state.containers.length && state.containers.length > 1 && !units.length ? '<button type="button" id="cbRemoveContainer" class="cb-remove">Remove empty container</button>' : ''}
       </div><p class="cb-detail"><a href="https://www.hapag-lloyd.com/en/services-information/cargo-fleet/container/${config.type}-standard.html">Equipment payload ${roundKg(spec.payload)}</a> · Interior floor ${spec.length / 1000} × ${spec.width / 1000} m.</p>
       <p class="cb-detail">Enter a confirmed payload limit and securing allowance for the route when available. Height is checked during logistics review.</p>`;
-    const { slabThicknessMm, addedDepthMm, clearanceMm, frameKg, kgPerSqm } = core.packing;
+    const { slabThicknessMm, addedDepthMm, frameLengthMm, clearanceMm, frameKg, kgPerSqm } = core.packing;
     $('cbPackingDetails').innerHTML = `<p><strong>Placement</strong> ${layout.zipper ? 'Staggered zipper layout.' : 'Straight layout.'}
-      The estimate uses ${slabThicknessMm} mm slabs, ${addedDepthMm / 20} cm of frame allowance per side and ${clearanceMm / 10} cm minimum clearance.</p>
+      The estimate uses ${slabThicknessMm} mm slabs, ${addedDepthMm / 20} cm of packaging on each side over the central ${frameLengthMm / 10} cm and ${clearanceMm / 10} cm minimum clearance.</p>
       <p><strong>Weight</strong> Stone area × ${kgPerSqm} kg/m², plus ${frameKg} kg of packaging per bundle and any securing allowance entered above.</p>`;
     const remaining = limit - kg;
     const over = remaining < -1e-8;
@@ -505,7 +506,7 @@
           diagram.outerHTML = floorDiagram(spec, layout, products);
           highlightBundles();
         }
-      }, 560 + Math.min((exiting.keys.length - 1) * 55, 220));
+      }, 560 + Math.min((exiting.keys.length - 1) * 90, 220));
     }
     $('cbAddContainer').disabled = shipment.plans.length >= 100;
     $('cbOptimize').hidden = shipment.plans.length < 2;
@@ -781,6 +782,7 @@
     window.LucraContainerCart.reload();
     if (browseOnClose) {
       browseOnClose = false;
+      window.LucraContainerSummary.close();
       if (sharedCollectionActive) clearSharedCollection();
       requestAnimationFrame(() => {
         const catalog = $('catalog');

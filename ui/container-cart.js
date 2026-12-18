@@ -1,5 +1,6 @@
 (() => {
   const core = window.LucraContainerCore;
+  const summary = window.LucraContainerSummary;
   const { escape, icon, capacityIcon, automaticContainerTitle, confirmReservedLot, fitReason, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
   const chip = document.querySelector('#cbCartButton');
   if (!chip) return;
@@ -11,13 +12,6 @@
   live.className = 'cb-sr-only';
   live.role = 'status';
   document.body.append(notice, live);
-  const quantitySheet = document.createElement('dialog');
-  quantitySheet.id = 'cbQuantitySheet';
-  quantitySheet.className = 'container-builder cb-quantity-sheet';
-  quantitySheet.setAttribute('aria-labelledby', 'cbQuantityTitle');
-  quantitySheet.innerHTML = '<h2 id="cbQuantityTitle"></h2><p class="cb-detail" id="cbQuantityStock"></p><div class="cb-quantity-actions"><div class="cb-card-control" id="cbQuantityControl"></div><button type="button" class="cb-secondary" id="cbQuantityDone" autofocus>Done</button></div>';
-  document.body.append(quantitySheet);
-  const sheetControl = quantitySheet.querySelector('#cbQuantityControl');
   let records;
   let products = new Map();
   let state = load();
@@ -55,33 +49,48 @@
       ${icon}${detail ? `<span>${action}</span>` : ''}<span aria-hidden="true">${hasBundles ? '!' : '?'}</span></button>`;
   }
 
-  function controlMarkup(id, lot, detail, compact) {
-    const original = lotControl(id, lot, detail);
-    if (!compact) return original;
+  function photoStatus(id) {
+    const lot = products.get(id);
     const count = qty(id);
-    const action = lot.units.length ? 'Choose bundle quantity' : 'Packing details needed';
-    const caption = lot.units.length ? 'Bundles' : 'Packing details';
-    return `<span class="cb-card-full">${original}</span>
-      <button type="button" class="cb-card-compact secondary" data-cb-open-quantity aria-haspopup="dialog" aria-controls="cbQuantitySheet"
-        aria-label="${count ? plural(count, 'bundle') + ' selected' : caption + '. ' + action} · ${escape(lotLabel(lot))}">${count ? plural(count, 'bundle') : caption}</button>`;
+    const missing = !lot.units.length || !lot.units[0].kg || !lot.units[0].length;
+    const title = missing ? 'Check packing details' : count === lot.units.length ? 'All bundles selected'
+      : count ? `Add another bundle · ${plural(count, 'bundle')} in plan` : 'Add one bundle to container';
+    return {title, label: title + ' · ' + lotLabel(lot), pin: count || (missing ? '?' : '+')};
   }
 
-  function markup(id, { detail = false, compact = false } = {}) {
+  function photo(id) {
+    const lot = products.get(id);
+    if (!lot || lot.reserved || lot.inProduction) return '';
+    const { title, label, pin } = photoStatus(id);
+    return `<button type="button" class="photo-add" data-photo-lot="${escape(id)}" title="${escape(title)}" aria-label="${escape(label)}">${icon}<span class="pin" aria-hidden="true">${pin}</span></button>`;
+  }
+
+  function markup(id, { detail = false } = {}) {
     const lot = products.get(id);
     if (!lot || lot.inProduction) return '';
-    return `<div class="cb-card-control" data-cb-id="${escape(id)}"${detail ? ' data-cb-detail' : ''}${compact ? ' data-cb-compact' : ''}>${controlMarkup(id, lot, detail, compact)}</div>`;
+    return `<div class="cb-card-control" data-cb-id="${escape(id)}"${detail ? ' data-cb-detail' : ''}>${lotControl(id, lot, detail)}</div>`;
   }
 
   function syncControls(changedId) {
+    for (const button of document.querySelectorAll('[data-photo-lot]')) {
+      const id = button.dataset.photoLot;
+      if (changedId && changedId !== id) continue;
+      const lot = products.get(id);
+      if (!lot || lot.inProduction || lot.reserved) { button.remove(); continue; }
+      const { title, label, pin } = photoStatus(id);
+      button.title = title;
+      button.setAttribute('aria-label', label);
+      button.querySelector('.pin').textContent = pin;
+    }
     for (const control of document.querySelectorAll('[data-cb-id]')) {
       const id = control.dataset.cbId;
       if (changedId && id !== changedId) continue;
       const lot = products.get(id);
-      control.innerHTML = lot && !lot.inProduction ? controlMarkup(id, lot, control.hasAttribute('data-cb-detail'), control.hasAttribute('data-cb-compact')) : '';
+      control.innerHTML = lot && !lot.inProduction ? lotControl(id, lot, control.hasAttribute('data-cb-detail')) : '';
     }
   }
 
-  function refreshPlan(changedId, nextShipment = core.planSavedShipment(state, products)) {
+  function refreshPlan(changedId, nextShipment = core.planSavedShipment(state, products), repaint = true) {
     shipment = nextShipment;
     window.LucraContainerDisplay.assignLotColors(shipment);
     suggestedMove = core.findBundleMove(shipment.plans);
@@ -92,6 +101,7 @@
     const selectedBundles = state.lots.reduce((total, item) => total + qty(item.id), 0);
     renderNavigation({fill, bundleSpaces, needsReview, count, hasSelection, selectedBundles, canMove: Boolean(suggestedMove)});
     syncControls(changedId);
+    if (repaint) summary.refresh();
   }
 
   function renderNavigation({fill=0, bundleSpaces=0, needsReview=false, count=0, hasSelection=false, selectedBundles=0, canMove=false}={}) {
@@ -117,6 +127,7 @@
     ].filter(Boolean).join(' · ');
     chip.setAttribute('aria-label', hasSelection ? `Container Builder ${summary}` : 'Container Builder');
     chip.title = hasSelection ? summary : 'Open Container Builder';
+    chip.setAttribute('aria-controls', hasSelection || count > 1 ? 'cbSummary' : 'cbWorkspace');
     chip.disabled = !records;
   }
   renderNavigation();
@@ -223,7 +234,7 @@
         removing && containersAdded === 0 ? [bundleKey] : []) : ''}`;
     revealNotice(control, explanation ? 6500 : 4200);
   }
-  function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments } = {}) {
+  function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments, fromPlan = false } = {}) {
     // Merge with the latest draft when another tab has been used since this page last rendered.
     state = load(state);
     const lot = products.get(id);
@@ -234,7 +245,7 @@
     const previous = core.planSavedShipment(state, products);
     core.rememberPlacements(state, previous.plans);
     const previousSelection = { ...state.lots.find(item => item.id === id) };
-    const previousDraft = control ? JSON.stringify(state) : '';
+    const previousDraft = control || fromPlan ? JSON.stringify(state) : '';
     if (!core.setQuantity(state, id, lot, next, includeReserved)) return;
     if (restoredAdjustments?.length) {
       const item = state.lots.find(lot => lot.id === id);
@@ -243,7 +254,22 @@
     const after = qty(id);
     const entering = Array.from({ length: Math.max(0, after - before) }, (_, i) => id + ':' + (before + i + 1));
     const nextShipment = core.planAfterBundleChange(state, products, { entering, removing: after < before });
-    refreshPlan(id, persist(nextShipment));
+    refreshPlan(id, persist(nextShipment), !fromPlan);
+    if (fromPlan || control?.matches('[data-photo-lot]')) {
+      const applied = JSON.stringify(core.restoreDraft(JSON.stringify(state)));
+      const restore = () => {
+        if (JSON.stringify(load(state)) !== applied) return false;
+        state = core.restoreDraft(previousDraft);
+        refreshPlan(id, persist());
+        return true;
+      };
+      if (after === before) {
+        if (control) summary.issue(control, 'All bundles selected');
+        return;
+      }
+      summary.changed({id, before, after, previous, restore, control, fromPlan});
+      return;
+    }
     if (control) {
       const selector = after ? '[data-cb-quantity="' + (delta > 0 && after < lot.units.length ? '1' : '-1') + '"]' : '[data-cb-quantity="1"], [data-cb-status]';
       control.querySelector(selector)?.focus({ preventScroll: true });
@@ -255,19 +281,17 @@
   }
 
   document.addEventListener('click', async event => {
-    const compact = event.target.closest('[data-cb-open-quantity]');
-    if (compact) {
-      const id = compact.closest('[data-cb-id]').dataset.cbId;
+    const add = event.target.closest('[data-photo-lot]');
+    if (add) {
+      const id = add.dataset.photoLot;
       const lot = products.get(id);
-      if (!lot) return;
+      if (!lot || lot.reserved || lot.inProduction) return;
       hideNotice();
-      sheetControl.dataset.cbId = id;
-      sheetControl.dataset.cbDetail = '';
-      sheetControl.innerHTML = lotControl(id, lot, true);
-      quantitySheet.querySelector('#cbQuantityTitle').textContent = lotLabel(lot);
-      quantitySheet.querySelector('#cbQuantityStock').textContent = lot.units.length
-        ? `${plural(lot.units.length, 'estimated bundle')} in this lot` : packingMessage;
-      quantitySheet.showModal();
+      reload();
+      const message = !lot.units[0]?.kg || !lot.units[0].length ? 'Packing details needed'
+        : qty(id) >= lot.units.length ? 'All bundles selected' : '';
+      if (message) summary.issue(add, message);
+      else change(id, null, { control: add, delta: 1 });
       return;
     }
     const button = event.target.closest('[data-cb-quantity], [data-cb-status]');
@@ -285,16 +309,6 @@
       return;
     }
     change(id, null, { control, delta: Number(button.dataset.cbQuantity) });
-  });
-  quantitySheet.querySelector('#cbQuantityDone').addEventListener('click', () => quantitySheet.close());
-  quantitySheet.addEventListener('close', () => {
-    const id = sheetControl.dataset.cbId;
-    delete sheetControl.dataset.cbId;
-    sheetControl.replaceChildren();
-    if (notice.parentElement === quantitySheet) hideNotice();
-    if (document.querySelector('dialog:modal')) return;
-    const card = [...document.querySelectorAll('#productGrid [data-cb-compact]')].find(control => control.dataset.cbId === id);
-    (card?.querySelector('[data-cb-open-quantity]') ?? chip).focus({preventScroll:true});
   });
   notice.addEventListener('click', event => {
     if (!event.target.closest('[data-cb-undo]')) {
@@ -321,7 +335,6 @@
   });
   function openBuilder(ids = [], options = {}) {
     hideNotice();
-    if (quantitySheet.open) quantitySheet.close();
     window.LucraContainerBuilder?.open(records, ids, options);
   }
 
@@ -340,7 +353,10 @@
     openBuilder(new URLSearchParams(search).getAll('add'), { hash, quote: hash === '#container-quote' });
   }
 
-  chip.addEventListener('click', () => openBuilder());
+  chip.addEventListener('click', () => {
+    if (!state.lots.length && state.containers.length === 1) openBuilder();
+    else summary.open();
+  });
   window.addEventListener('hashchange', openLinkedPlan);
   document.addEventListener('DOMContentLoaded', openLinkedPlan);
 
@@ -363,5 +379,11 @@
     window.LucraContainerList?.open(() => records,ids);
   }
 
-  window.LucraContainerCart = { setInventory, markup, openBuilder, openListSelection, reload };
+  window.LucraContainerCart = { setInventory, markup, photo, openBuilder, openListSelection, reload,
+    snapshot: () => ({ products, state, shipment }),
+    step(id, delta) {
+      const lot = products.get(id);
+      if (lot && !lot.inProduction && !lot.reserved) change(id, null, { delta, fromPlan: true });
+    }
+  };
 })();

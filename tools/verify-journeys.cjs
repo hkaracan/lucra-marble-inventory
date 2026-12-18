@@ -100,6 +100,39 @@ async function layout(browser, engine, width, height) {
   }
   await close();
 }
+// One click adds, without opening the inspector or requiring confirmation.
+// The same millimetre positions must survive each transition.
+async function floorJourney(browser, engine, width) {
+  const {page:p,close} = await open(browser,width,844);
+  const add = p.locator('.card [data-photo-lot][title^="Add one bundle"]').first();
+  const footprint = scope => p.locator(scope+' .cb-floor-model [data-shape]').evaluateAll(nodes =>
+    nodes.map(node => {
+      const frame = node.querySelector('rect');
+      return [node.dataset.cargo, ...['x','y','width','height'].map(key=>frame.getAttribute(key))];
+    }));
+  await add.click();
+  await p.locator('.flight-open').waitFor();
+  assert.equal(await p.locator('dialog[open]').count(),0);
+  const preview = await footprint('.flight-model');
+  assert.equal(preview.length,1);
+  assert.equal(preview[0][3],'1080');
+  await p.click('.flight-undo');
+  assert.equal(await p.locator('.lucra-flight:visible').count(),0);
+  await add.click();
+  await p.click('.flight-open');
+  assert.deepEqual(await footprint('#cbSummary'),preview);
+  await checkSize(p,engine+'-'+width+'-container-summary');
+  await p.click('#cbSummary .pack');
+  await p.locator('#cbPlan .cb-diagram').waitFor();
+  assert.deepEqual(await footprint('#cbPlan'),preview);
+  await p.selectOption('#cbPlan .cb-inspect','1');
+  assert.ok((await p.locator('#cbPlan .cb-inspection').innerText()).length);
+  await p.click('#cbBack');
+  await p.locator('#cbSummary[open]').waitFor();
+  await close();
+}
+
+
 async function journey(browser,engine,width,height) {
   const {page:p,close} = await open(browser,width,height);
   const label = engine+'-'+width;
@@ -150,7 +183,7 @@ async function journey(browser,engine,width,height) {
   assert.equal(await p.evaluate(()=>galleryPreloadCache.size),0);
   await search.fill('');
   await search.blur();
-  const other = p.locator('.card:has([data-cb-quantity]):has(.card-collection-toggle[aria-pressed="false"])').first();
+  const other = p.locator('.card:has([data-photo-lot]):has(.card-collection-toggle[aria-pressed="false"])').first();
   await other.locator('.card-collection-toggle').click();
   await p.click(list);
   await p.locator('#previewListDialog[open]').waitFor();
@@ -204,7 +237,7 @@ async function statusChecks(browser,width) {
     assert.equal(await card.count(),1);
     assert.match(await card.innerText(),status==='production'?/In production/:/K5955/);
     if(status==='production') {
-      assert.equal(await card.locator('[data-cb-id]').count(),0);
+      assert.equal(await card.locator('[data-cb-id], [data-photo-lot]').count(),0);
       await p.reload();
       await card.waitFor();
       assert.match(await card.innerText(),/In production/);
@@ -222,6 +255,7 @@ async function statusChecks(browser,width) {
         console.log('Layout',width,height);
       }
       for (const width of [390,1440]) {
+        await floorJourney(browser,engine,width);
         await journey(browser,engine,width,844);
         if (inventory.products.some(product=>product.name==='Euromosa Garden Production')) await statusChecks(browser,width);
         console.log('Journeys',width);

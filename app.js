@@ -1527,13 +1527,13 @@ function catalogCardMarkup(p,index,columns,sizes){
   const blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${blockLabel}`:'';
   return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
     <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" src="${escapeHtml(cardSrc)}" ${image.thumbSrc?`srcset="${escapeHtml(image.thumbSrc)} 700w, ${escapeHtml(image.src)} 1400w" sizes="${index<columns?'':'auto, '}${sizes}"`:''} alt="${escapeHtml(p.name)} slab ${escapeHtml(image.label||catalogIndex+1)}" loading="${index<columns?'eager':'lazy'}" fetchpriority="${index<columns?'high':'low'}" decoding="async" onload="this.classList.add('loaded');const container=this.closest('.card-image');container.classList.remove('is-loading');const ratio=this.naturalWidth/this.naturalHeight;container.classList.toggle('image-contained',ratio<1.38||ratio>1.78)" onerror="this.classList.add('image-failed');const container=this.closest('.card-image');container.classList.remove('is-loading');container.classList.add('image-error')"><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousSlab')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(image,catalogIndex,slabImages.length))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextSlab')} · ${p.name}`)}">›</button>`:''}
-      <span class="status-badge ${lotStatus(p)}">${escapeHtml(statusLabel(p))}</span>${freshnessBadgeMarkup(p)}${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${selected?'✓':'+'}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
+      ${window.LucraContainerCart?.photo(productKey(p)) || ''}<span class="status-badge ${lotStatus(p)}">${escapeHtml(statusLabel(p))}</span>${freshnessBadgeMarkup(p)}${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${selected?'✓':'+'}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
     <div class="card-info">
       <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}</a></h3><span class="card-code"${blockLabel?'':' hidden'}>${escapeHtml(blockLabel)}</span></div>
       <p class="card-meta">${escapeHtml(p.inProduction ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
       ${specifications?`<p class="card-specs">${escapeHtml(specifications)}</p>`:''}
       <p class="card-media-meta">${escapeHtml(p.media||t('mediaNotListed'))}</p>
-      <div class="card-actions">${p.inProduction?`<button type="button" class="secondary production-enquiry">${escapeHtml(t('requestQuote'))}</button>`:p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:window.LucraContainerCart?.markup(productKey(p),{detail:true,compact:true})||''}</div>
+      <div class="card-actions">${p.inProduction?`<button type="button" class="secondary production-enquiry">${escapeHtml(t('requestQuote'))}</button>`:p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:''}</div>
     </div>
   </article>`;
 }
@@ -1846,7 +1846,11 @@ function openProduct(id){
   const blockNumber=document.querySelector('#dialogBlockNumber');
   blockNumber.hidden=!productBlockLabel(currentProduct);
   const galleryContainer = document.querySelector('#addContainerLot');
-  if (galleryContainer) galleryContainer.innerHTML = window.LucraContainerCart?.markup(productKey(currentProduct), { detail: true }) || '';
+  if (galleryContainer) {
+    const key = productKey(currentProduct);
+    galleryContainer.innerHTML = currentProduct.reserved ? window.LucraContainerCart?.markup(key, { detail: true }) || '' : '';
+    document.getElementById('photoPicker').innerHTML = window.LucraContainerCart?.photo(key) || '';
+  }
   document.querySelector('#dialogCode').textContent=currentProduct.code;
   document.querySelector('#dialogName').textContent=currentProduct.name;
   const product=currentProduct;

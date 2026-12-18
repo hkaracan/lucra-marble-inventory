@@ -159,62 +159,102 @@
     });
   }
 
-  function floorDiagram(spec, layout, products, entering = [], suffix = 'main', leaving = []) {
+  // One drawing for the cart, summary, layout inspector and list/quote journeys.
+  // Work in millimetres. The frame occupies only the middle of the slab. Thin
+  // white insets separate adjacent ends without moving either load footprint.
+  let floorSequence = 0;
+  function floorModel(spec, layout, products, { entering = [], leaving = [], delay = 0, compact = false, label = 'Estimated container floor plan' } = {}) {
+    const { frameLengthMm } = window.LucraContainerCore.packing;
+    const { length: L, width: W } = spec;
+    const uid = 'floor' + (++floorSequence);
+    const paint = name => 'url(#' + uid + name + ')';
+    const rect = (x, y, w, h, fill, radius = 0, attrs = '') =>
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radius}" fill="${fill}" ${attrs}/>`;
+    const repeat = (n, draw) => Array.from({length:n}, (_, i) => draw(i)).join('');
+    const gradient = (name, a, b, c, horizontal = false) =>
+      `<linearGradient id="${uid + name}" x2="${+horizontal}" y2="${+!horizontal}"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+    const defs = [
+      gradient('steel','#48617c','#2b425c','#182f46'),
+      gradient('deck','#c2d1d4','#f4f7f5','#e0eae9'),
+      gradient('wood','#ffe1ac','#e5b270','#bb8245',true),
+      gradient('stone','#92a5b3','#ede6dc','#9caaaf')
+    ];
+    const deck = rect(-110, -110, L + 220, W + 220, paint('steel'), 85)
+      + rect(0, 0, L, W, paint('deck'), 24)
+      + repeat(Math.floor(L / 230), i => rect(i * 230, 0, 12, W, '#173c510d'))
+      + repeat(2, n => repeat(Math.floor(L / 220), i =>
+        rect(60 + i * 220, n ? W + 33 : -77, 112, 44, '#93adbd', 12)))
+      + rect(L, 30, 118, W - 60, '#e6edee')
+      + `<path d="M${L} 0v${W}" stroke="#6c929b" stroke-width="22" stroke-dasharray="68 65"/>
+        <path d="M${L} -56l398 337M${L} ${W+56}l398 -337" fill="none" stroke="#213d54" stroke-width="98"/>
+        <path d="M${L} -56l398 337M${L} ${W+56}l398 -337" fill="none" stroke="#a8c1ce" stroke-width="32"/>`;
     let sequence = 0;
-    const { zipper } = layout;
-    const heading = zipper?.mixedDimensions ? 'Estimated mixed zipper layout' : zipper ? 'Estimated zipper layout' : layout.placed.length ? 'Straight rows' : 'Top view';
-    const placed = `${layout.placed.length} ${layout.placed.length === 1 ? 'bundle' : 'bundles'} placed`;
-    const inspectable = layout.placed.length && (suffix === 'main' || suffix === 'Cart');
-    const options = [];
-    const bundleShapes = layout.placed.map((unit, index) => {
-      const lot = products.get(unit.lotId);
-      const label = lot.example ? 'Test' : lot.code && lot.code !== '—' ? lot.code : lot.name;
-      const color = lot.example ? colors[(unit.number - 1) % colors.length] : lotColor(unit.lotId);
-      const key = unit.lotId + ':' + unit.number;
-      const direction = leaving.includes(key) ? 'out' :
-        entering.includes(unit.lotId) || entering.includes(key) ? 'in' : '';
-      const animation = direction ? `class="cb-bundle-${direction}" style="--entry-x:${spec.length - unit.x + 35}px;--entry-delay:${Math.min(sequence++ * 55, 220)}ms"` : '';
-      const middle = unit.x + unit.length / 2;
-      const bodyY = unit.y + (unit.width - unit.slabDepth) / 2;
-      const frameSpan = unit.frameSpan ?? zipper?.frameSpan ?? unit.length;
-      const frameX = middle - frameSpan / 2;
-      const name = escape(`${lotLabel(lot)} · Bundle ${unit.number}`);
-      const detail = `${bundleEstimate(unit)} · ${unit.length / 10} × ${unit.width / 10} cm${zipper ? ` · ${frameSpan / 10} cm frame zone` : ''}`;
-      if (inspectable) {
-        const ref = lot.code && lot.code !== '—' ? escape(lot.code) + ' · ' : '';
-        const material = escape(lot.name);
-        options.push(`<option value="${index + 1}" data-detail="${material} · ${detail}">${ref}Bundle ${unit.number} · ${material}</option>`);
+    const guides = [], loads = [], moving = [];
+    layout.placed.forEach((unit, index) => {
+      const { x, y, length, width, lotId, number, slabDepth } = unit;
+      const lot = products.get(lotId) || {};
+      const code = lot.code && lot.code !== '—' ? lot.code : '#' + number;
+      const key = lotId + ':' + number;
+      const arriving = entering.includes(key) || entering.includes(lotId);
+      const exiting = leaving.includes(key);
+      const span = unit.frameSpan ?? layout.zipper?.frameSpan ?? Math.min(length, frameLengthMm);
+      const mid = x + length / 2, center = y + width / 2;
+      const left = mid - span / 2;
+      const top = center - slabDepth / 2;
+      const pad = Math.min(slabDepth * .13, compact ? 21 : 13);
+      const line = compact ? 24 : 14;
+      const lag = delay + Math.min(220, (arriving || exiting) ? sequence++ * 90 : 0);
+      const css = `--entry-x:${L + 470 - x}px;--entry-delay:${lag}ms`;
+      const tone = arriving ? '#00796f' : '#263f59';
+      const photo = lot.images?.find(im => im.fileId === lot.thumbnailFileId) || lot.images?.[0];
+      const src = photo?.thumbSrc || photo?.src;
+      if (arriving) {
+        guides.push(`<g class="cb-arrival-guide" style="${css}">${rect(x,top,length,slabDepth,'#07a39421',26,'stroke="#008b80" stroke-width="20" stroke-dasharray="60 40"')}${rect(left,y,span,width,'#0d93882b',24)}</g>`);
       }
-      return `<g data-bundle-lot="${escape(unit.lotId)}" data-shape="${index + 1}" ${animation}><title>${name} · ${detail}</title>
-        <rect x="${unit.x + 8}" y="${bodyY + 8}" width="${Math.max(1, unit.length - 16)}" height="${unit.slabDepth - 16}" fill="${color}" rx="24"/>
-        <rect x="${frameX}" y="${unit.y + 10}" width="${frameSpan}" height="${unit.width - 20}" fill="${color}" fill-opacity=".31" stroke="${color}" stroke-width="18" stroke-dasharray="58 40" rx="30"/>
-        <text x="${middle}" y="${unit.y + unit.width / 2 + 12}" fill="#152b2b" text-anchor="middle" dominant-baseline="middle" font-size="${Math.min(180, unit.slabDepth * .87, (unit.length - 100) / ((label.length + 5) * .61))}" font-weight="700">${escape(label)} · ${unit.number}</text></g>`;
-    }).join('');
+      const title = `${lotLabel(lot)} · Bundle ${number} · ${bundleEstimate(unit)} · ${length/10} × ${width/10} cm`;
+      // Keep both exposed ends narrow, and isolate the full-depth timber saddle.
+      const content = rect(left, y + 10, span, width - 20, arriving ? '#8cd9cb' : '#b7c6ce', 28, 'stroke="#fff" stroke-width="15"')
+        + rect(x, top + pad, length, slabDepth - pad * 2, tone, 24, `stroke="white" stroke-width="${line}" paint-order="stroke"`)
+        + rect(x + 18, top + pad + 14, length - 36, Math.max(2, slabDepth - 2 * pad - 28), paint('stone'), 9)
+        + (src ? `<image x="${x+22}" y="${top + pad + 14}" width="${length-44}" height="${Math.max(2,slabDepth-2*pad-28)}" preserveAspectRatio="xMidYMid slice" referrerpolicy="no-referrer" href="${escape(src)}"/>` : '')
+        + repeat(2, i => rect(x + (i ? length - 53 : 4), top + pad, 49, slabDepth - 2 * pad, tone, 14))
+        + repeat(2, i => {
+          const a = left + (i ? span - 95 : 0);
+          return rect(a,y+8,95,width-16,paint('wood'),12) + rect(a+37,y+8,22,width-16,'#584738');
+        })
+        + rect(mid-397,center-147,794,294,tone,55,'class="cb-floor-badge"')
+        + (compact ? '' : `<text x="${mid}" y="${center+4}" fill="#fff" font-family="Arial,sans-serif" font-weight="700" dominant-baseline="central" text-anchor="middle" font-size="${Math.min(202, 1110 / code.length)}">${escape(code)}</text>`);
+      const direction = exiting ? 'cb-bundle-out' : arriving ? 'cb-bundle-in' : '';
+      (arriving || exiting ? moving : loads).push(`<g data-shape="${index+1}" data-cargo="${escape(key)}" data-bundle-lot="${escape(lotId)}" class="${direction}" style="${css}"><title>${escape(title)}</title>${content}</g>`);
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="cb-floor-model" viewBox="-275 -350 ${L + 780} ${W + 700}" role="img" aria-label="${escape(label)}" focusable="false">
+      <defs>${defs.join('')}</defs><g class="cb-floor-deck">${deck}</g>${guides.join('')}${loads.join('')}${moving.join('')}</svg>`;
+  }
+
+  function floorDiagram(spec, layout, products, entering = [], suffix = 'main', leaving = []) {
+    const { zipper } = layout;
+    const heading = zipper ? 'Estimated zipper layout' : layout.placed.length ? 'Straight rows' : 'Top view';
+    const placed = plural(layout.placed.length, 'bundle') + ' placed';
+    const inspectable = layout.placed.length > 0 && (suffix === 'main' || suffix === 'Cart');
+    const { clearanceMm, frameLengthMm } = window.LucraContainerCore.packing;
+    const options = inspectable ? layout.placed.map((unit, index) => {
+      const lot = products.get(unit.lotId);
+      const ref = lot.code && lot.code !== '—' ? escape(lot.code) + ' · ' : '';
+      const detail = `${bundleEstimate(unit)} · ${unit.length / 10} × ${unit.width / 10} cm`;
+      return `<option value="${index + 1}" data-detail="${escape(lot.name)} · ${detail}">${ref}Bundle ${unit.number} · ${escape(lot.name)}</option>`;
+    }).join('') : '';
+    const model = floorModel(spec, layout, products, { entering, leaving, compact: suffix === 'Notice', label: heading + ' with ' + placed + '. Door on the right.' });
     return `<div class="cb-diagram">
-      <p class="cb-diagram-title">${heading}${layout.placed.length ? `<span>${window.LucraContainerCore.packing.clearanceMm / 10} cm min. clearance</span>` : ''}</p>
+      <p class="cb-diagram-title">${heading}${layout.placed.length ? `<span>${clearanceMm / 10} cm min. clearance</span>` : ''}</p>
       <div class="cb-diagram-ends"><span>Closed end</span><span>Door end →</span></div>
-      <div class="cb-floor-viewport"><svg viewBox="-35 -35 ${spec.length + 230} ${spec.width + 70}" role="img" aria-label="${zipper ? heading : 'Scaled container floor'} with ${placed}">
-        <defs>
-          <pattern id="cbFloorGrid${suffix}" width="250" height="250" patternUnits="userSpaceOnUse">
-            <path d="M250 0H0V250" fill="none" stroke="#6a8b8a" stroke-opacity=".35" stroke-width="12"/>
-          </pattern>
-          <clipPath id="cbFloorClip${suffix}"><rect width="${spec.length}" height="${spec.width}" rx="36"/></clipPath>
-        </defs>
-        <rect width="${spec.length}" height="${spec.width}" rx="36" fill="#223f40"/>
-        <rect width="${spec.length}" height="${spec.width}" rx="36" fill="url(#cbFloorGrid${suffix})"/>
-        <g clip-path="url(#cbFloorClip${suffix})">${bundleShapes}</g>
-        <path d="M${spec.length} 0H0V${spec.width}H${spec.length}" fill="none" stroke="#94b3b1" stroke-width="25" stroke-linejoin="round"/>
-        <path d="M${spec.length} 0l150 150m-150 ${spec.width - 150}l150 -150" fill="none" stroke="#b7d5d1" stroke-width="32" stroke-linecap="round"/>
-        <path d="M${spec.length} 70V${spec.width - 70}" stroke="#95b9b3" stroke-width="20" stroke-dasharray="96 75"/>
-      </svg></div>
-      <div class="cb-diagram-legend" aria-label="Diagram legend"><span><i></i> Slab body</span><span><i></i> ${zipper ? 'Frame allowance' : 'Reserved footprint'}</span></div>
-      <p class="cb-diagram-caption">${spec.length / 1000} × ${spec.width / 1000} m interior${zipper?.mixedDimensions ?
-        ' · Frame allowance shown for each bundle' : zipper ? ` · ${zipper.frameSpan / 10} cm centered frame allowance` : ''}</p>
+      <div class="cb-floor-viewport">${model}</div>
+      <div class="cb-diagram-legend" aria-label="Diagram legend"><span><i></i> Slab bundle</span><span><i></i> ${frameLengthMm / 10} cm centered frame</span></div>
+      <p class="cb-diagram-caption">${spec.length / 1000} × ${spec.width / 1000} m interior${zipper && layout.placed.some(u => u.x > clearanceMm) ? ' · Staggered ends' : ''}</p>
       ${inspectable ? `<select class="cb-inspect" aria-label="Inspect a bundle">
-        <option value="">Inspect a bundle…</option>${options.join('')}</select>
+        <option value="">Inspect a bundle…</option>${options}</select>
         <p class="cb-inspection" role="status"></p>` : ''}
     </div>`;
   }
 
-  window.LucraContainerDisplay = { bindDiagram, assignLotColors, escape, icon, capacityIcon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitReason, fitDecision, longSlabNote, lotColor, lotLabel, plural, quantityMarkup, floorDiagram };
+  window.LucraContainerDisplay = { floorModel, bindDiagram, assignLotColors, escape, icon, capacityIcon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitReason, fitDecision, longSlabNote, lotColor, lotLabel, plural, quantityMarkup, floorDiagram };
 })();

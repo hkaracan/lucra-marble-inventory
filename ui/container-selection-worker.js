@@ -1,4 +1,4 @@
-importScripts('container-core.js?v=inventory-planner-2','container-selection.js?v=1');
+importScripts('container-core.js?v=floor-16','container-selection.js?v=1');
 
 self.onmessage = ({ data }) => {
   const { base, lots, amounts } = data;

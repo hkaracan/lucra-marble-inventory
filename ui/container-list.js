@@ -121,7 +121,7 @@
     $('cbListConfirm').disabled = true;
     if (typeof Worker === 'function' && location.protocol !== 'file:') {
       try {
-        const calculation = new Worker('ui/container-selection-worker.js?v=2');
+        const calculation = new Worker('ui/container-selection-worker.js?v=floor-16');
         worker = calculation;
         calculation.addEventListener('message',event => {
           if (worker !== calculation) return;

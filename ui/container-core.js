@@ -1,6 +1,6 @@
 (function (root) {
   const packing = {
-    kgPerSqm: 56, frameKg: 80, slabThicknessMm: 20, addedDepthMm: 220, maxBundleKg: 3800,
+    kgPerSqm: 56, frameKg: 80, slabThicknessMm: 20, addedDepthMm: 220, frameLengthMm: 1080, maxBundleKg: 3800,
     minBundleSlabs: 3, maxBundleSlabs: 12,
     clearanceMm: 50, zipperMaxLengthMm: 3500, zipperReferenceLanes: 8,
   };
@@ -21,7 +21,8 @@
     const count = Number(lot.pcs);
     if (!Number.isInteger(count) || count < 1 || count > 10000) return [];
     const rows = lot.lines || [];
-    const length = packedLengthMm(lot);
+    const measured = packedLengthMm(lot);
+    const length = measured ? Math.max(measured, packing.frameLengthMm) : 0;
     const known = rows.length && rows.every(row => Number.isInteger(row.pcs) && row.pcs > 0 &&
       Number.isFinite(row.sqm) && row.sqm > 0) && rows.reduce((sum, row) => sum + row.pcs, 0) === count;
     const prefix = [0];
@@ -148,7 +149,9 @@
   function zipperGeometry(length, container) {
     const gap = packing.clearanceMm;
     const overlap = Math.max(0, 2 * length - (container.length - 2 * gap));
-    return { overlap, frameSpan: length - 2 * (overlap + gap) };
+    // The timber adds depth only over the measured central span. Never
+    // shrink that span to manufacture extra clearance at the bare ends.
+    return { overlap, frameSpan: packing.frameLengthMm };
   }
 
   function zipperResult(placed, container, zipper) {
@@ -171,7 +174,9 @@
     const pitch = Math.max((widest + gap) / 2, thickest + gap);
     const lanes = Math.min(Math.max(packing.zipperReferenceLanes, units.length),
       1 + Math.floor((container.width - 2 * gap - widest) / pitch));
-    if (frameSpan <= 0) return null;
+    // The uniform pitch only checks bare ends against other bare ends.
+    // If a frame reaches the opposite slab, use the full profile search.
+    if ((length - frameSpan) / 2 < geometry.overlap + gap) return null;
     const across = widest + pitch * (lanes - 1);
     const bankStart = (container.width - across + widest) / 2;
     const rear = Math.ceil(Math.max(lanes, units.length) / 2);
@@ -352,7 +357,7 @@
     if (!container.zipper || !units.length || units.length > packing.zipperReferenceLanes ||
         units.some(unit => !(unit.length > 0 && unit.length <= packing.zipperMaxLengthMm) ||
           !(unit.slabDepth > 0 && unit.slabDepth < unit.width) || unit.width > container.doorWidth ||
-          zipperGeometry(unit.length, container).frameSpan <= 0)) return null;
+          unit.length < packing.frameLengthMm)) return null;
     if (lanesOnly) return arrangeStaggeredZipper(units, container, true);
     const { length } = units[0];
     if (2 * length > container.length - 2 * packing.clearanceMm && units.every(unit => unit.length === length)) {
