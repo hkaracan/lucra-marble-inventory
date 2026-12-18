@@ -351,19 +351,22 @@ function filteredProducts(query=search.value){
   const addedTimestamp=product=>{const timestamp=Date.parse(product?.addedAt||'');return Number.isFinite(timestamp)?timestamp:0};
   const byNewest=(a,b)=>addedTimestamp(b)-addedTimestamp(a)||byName(a,b);
   const byStock=(a,b,field)=>(Number(b[field])||0)-(Number(a[field])||0)||byName(a,b);
+  // A saved sort also applies on the next visit. Keep production after stock
+  // for every catalogue sort, then use the chosen order within each group.
+  const sorted=compare=>visible.sort((a,b)=>
+    Number(Boolean(a.inProduction))-Number(Boolean(b.inProduction))||compare(a,b));
   const order=sortSelect.value;
   if(order==='recommended'){
-    // A new listing can still be in production. Only ready stock gets a freshness boost.
     const now=Date.now();
-    const rank=product=>product.inProduction?3:product.reserved?2:bundleFreshness(product,now)?0:1;
+    const rank=product=>product.reserved||product.inProduction?2:bundleFreshness(product,now)?0:1;
     const ranks=new Map(visible.map(product=>[product,rank(product)]));
-    return visible.sort((a,b)=>ranks.get(a)-ranks.get(b)||(ranks.get(a)===0?byNewest(a,b):byName(a,b)));
+    return sorted((a,b)=>ranks.get(a)-ranks.get(b)||(ranks.get(a)===0?byNewest(a,b):byName(a,b)));
   }
-  if(order==='newest')return visible.sort(byNewest);
-  if(order==='oldest')return visible.sort((a,b)=>addedTimestamp(a)-addedTimestamp(b)||byName(a,b));
-  if(order==='slabs')return visible.sort((a,b)=>byStock(a,b,'pcs'));
-  if(order==='area')return visible.sort((a,b)=>byStock(a,b,'sqm'));
-  return visible.sort(byName);
+  if(order==='newest')return sorted(byNewest);
+  if(order==='oldest')return sorted((a,b)=>addedTimestamp(a)-addedTimestamp(b)||byName(a,b));
+  if(order==='slabs')return sorted((a,b)=>byStock(a,b,'pcs'));
+  if(order==='area')return sorted((a,b)=>byStock(a,b,'sqm'));
+  return sorted(byName);
 }
 
 function packingListSummary(product){
