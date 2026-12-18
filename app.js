@@ -132,6 +132,24 @@ Object.assign(translations.en,{availableOnly:'Available only',matchingMaterialGr
 Object.assign(translations.tr,{availableOnly:'Yalnızca mevcut',matchingMaterialGroup:'Eşleşen malzeme grubu',bookmatchFilter:'Kitap eşleme',allBookmatching:'Tüm lotlar',bookmatchedOnly:'Kitap eşlemeli',thicknessFilter:'Kalınlık',allThicknesses:'Tüm kalınlıklar',colourFilter:'Renk',allColours:'Tüm renkler',noExactMatches:'“{query}” için tam eşleşme yok',matchingLotsFiltered:'Eşleşen lotlar mevcut filtrelerin dışında.',ambiguousBlock:'Bu rakamlar birden fazla lotta kullanılıyor. Harf önekiyle birlikte tam blok numarasını girin.',relatedMaterials:'Bu malzemelerden birini mi arıyordunuz?',searchHelp:'Bu malzemeyi bulmak için yardım isteyin',noSearchMatchHint:'Yazımı kontrol edin veya malzeme adını ya da tam blok numarasını girin.'});
 Object.assign(translations.en,{galleryStockSlabs:'Slabs in stock',gallerySurfaceFinish:'Surface finish',gallerySlab:'Slab {number}',averageSize:'Average dimensions',sizeSample:'Measured on {count} slabs',galleryPhotosAvailable:'{count} slab photographs available',galleryOnePhotoAvailable:'1 slab photograph available',gallerySlabs:'Slab photos',galleryExtra:'Extra views',galleryVideos:'Videos',galleryJumpView:'Jump to view',galleryJumpPhoto:'Jump to photo',galleryVideoInDrive:'Watch in Google Drive',galleryMoreActions:'More actions',galleryWeightBasis:'How weight is estimated',saveToMyList:'Save to My List',savedToMyList:'Saved to My List'});
 Object.assign(translations.tr,{galleryStockSlabs:'Stoktaki plaka',gallerySurfaceFinish:'Yüzey işlemi',gallerySlab:'Plaka {number}',averageSize:'Ortalama ölçüler',sizeSample:'{count} plakada ölçüldü',galleryPhotosAvailable:'{count} plaka fotoğrafı var',galleryOnePhotoAvailable:'1 plaka fotoğrafı var',gallerySlabs:'Plaka fotoğrafları',galleryExtra:'Ek görünümler',galleryVideos:'Videolar',galleryJumpView:'Görünüme git',galleryJumpPhoto:'Fotoğrafa git',galleryVideoInDrive:'Google Drive’da izle',galleryMoreActions:'Diğer işlemler',galleryWeightBasis:'Ağırlık nasıl hesaplanır',saveToMyList:'Listeme kaydet',savedToMyList:'Listeme kaydedildi'});
+Object.assign(translations.en,{
+  production:'In production',plannedSlabs:'Planned slabs',patternFilter:'Pattern',allPatterns:'All patterns',intensityFilter:'Visual intensity',allIntensities:'All intensities',
+  productionTiming:'Ask about quantities and timing',productionNote:'In production. Contact Lucra to confirm quantities and timing.',
+});
+Object.assign(translations.tr,{
+  production:'Üretimde',plannedSlabs:'Planlanan plaka',patternFilter:'Desen',allPatterns:'Tüm desenler',intensityFilter:'Görsel yoğunluk',allIntensities:'Tüm yoğunluklar',
+  productionTiming:'Adet ve teslim süresini sorun',productionNote:'Üretimde. Adet ve teslim süresini Lucra ile teyit edin.',
+});
+const lotStatus=window.LucraLotMetadata.status;
+const availableLot=lot=>lotStatus(lot)==='available';
+const statusLabel=lot=>t(lotStatus(lot));
+const statusEnglish=lot=>translations.en[lotStatus(lot)];
+const visualTagTranslations={
+  White:'Beyaz',Black:'Siyah',Grey:'Gri',Beige:'Bej',Brown:'Kahverengi',Green:'Yeşil',Red:'Kırmızı',Blue:'Mavi',Yellow:'Sarı',Multicolour:'Çok renkli',
+  'Fine veins':'İnce damarlı','Bold veins':'Kalın damarlı',Brecciated:'Breşik',Cloudy:'Bulutlu',Linear:'Çizgisel',Uniform:'Homojen',
+  Subtle:'Hafif',Moderate:'Orta',Dramatic:'Çarpıcı',
+};
+function visualTagLabel(value){return language==='tr' ? visualTagTranslations[value] || value : value}
 function countLabel(count,singularKey,pluralKey=singularKey){const value=Number(count)||0;return `${value} ${value===1?t(singularKey):t(pluralKey)}`}
 function setMetaContent(selector,content){const element=document.querySelector(selector);if(element)element.setAttribute('content',content)}
 function thumbnailNameStem(value){return String(value||'').replace(/\.[^.]+$/,'').trim().replace(/[\s_-]+/g,'').toLowerCase()}
@@ -149,7 +167,7 @@ function updateShareMetadata(product=null){
   const inventoryTitle=language==='tr'?'Stoktaki Mermer ve Doğal Taş Plakalar | Lucra Marble':'Marble & Natural Stone Slabs in Stock | Lucra Marble';
   const productTitle=product?`${product.name} ${language==='tr'?'Plakalar':'Slabs'}${product.code&&product.code!=='—'?` – ${product.code}`:''} | Lucra Marble`:'';
   const title=productTitle||(sharedCollectionActive?`${sharedCollectionTitle||t('sharedListMetaTitle')} | Lucra Marble`:inventoryTitle);
-  const description=product?`${product.name} · ${product.reserved?t('reserved'):t('available')} · Denizli, Türkiye`:sharedCollectionActive?t('sharedListMetaDescription'):'Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse slab lots, view dimensions and photos, and request a quote.';
+  const description=product?`${product.name} · ${statusLabel(product)} · Denizli, Türkiye`:sharedCollectionActive?t('sharedListMetaDescription'):'Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse slab lots, view dimensions and photos, and request a quote.';
   const url=product?publicCustomerProductUrl(product):sharedCollectionActive?publicSharedCollectionUrl():publicSiteBase;
   const image=productThumbnailImage(product)?.src||`${publicSiteBase}public/lucra-logo.png`;
   document.title=title;setMetaContent('meta[name="description"]',description);setMetaContent('meta[property="og:title"]',title);setMetaContent('meta[property="og:description"]',description);setMetaContent('meta[property="og:url"]',url);setMetaContent('meta[property="og:image"]',image);setMetaContent('meta[name="twitter:title"]',title);setMetaContent('meta[name="twitter:description"]',description);setMetaContent('meta[name="twitter:image"]',image);
@@ -202,7 +220,7 @@ function bundleFreshness(product,referenceTime=Date.now()){
 }
 function freshnessBadgeMarkup(product,compact=false){
   const freshness=bundleFreshness(product);
-  if(!freshness)return '';
+  if(!freshness||product.inProduction)return '';
   return `<span class="${compact?'sales-':''}freshness-badge ${freshness.className}">${escapeHtml(freshness.label)}</span>`;
 }
 let hasLoadedInventory=false, inventoryLoadState='loading';
@@ -221,7 +239,10 @@ const minArea=document.querySelector('#minArea'), maxArea=document.querySelector
 const bookmatchFilter=document.querySelector('#bookmatchFilter');
 const thicknessFilter=document.querySelector('#thicknessFilter');
 const colourFilter=document.querySelector('#colourFilter');
-const catalogueFacetFields={surfaceFilter,bookmatchFilter,thicknessFilter,colourFilter};
+const patternFilter=document.querySelector('#patternFilter');
+const intensityFilter=document.querySelector('#intensityFilter');
+const catalogueFacetFields={surfaceFilter,bookmatchFilter,thicknessFilter,colourFilter,patternFilter,intensityFilter};
+const productionFilter=document.querySelector('.filter[data-filter="production"]');
 const advancedFiltersToggle=document.querySelector('#advancedFiltersToggle');
 const showMissingPacking=document.querySelector('#showMissingPacking');
 const shortlistCount=document.querySelector('#shortlistCount'), compareSelectedButton=document.querySelector('#compareSelected'), copyShortlistButton=document.querySelector('#copyShortlist'), shareCollectionButton=document.querySelector('#shareCollection'), exportVisibleButton=document.querySelector('#exportVisible'), clearShortlistButton=document.querySelector('#clearShortlist');
@@ -311,7 +332,7 @@ function filteredProducts(query=search.value){
   const minSlabsValue=numberFilterValue(minSlabs),maxSlabsValue=numberFilterValue(maxSlabs);
   const visible=products.filter(product=>{
     if(!matches.has(product)||sharedCollectionActive&&!sharedCollectionKeys.has(productKey(product)))return false;
-    if(currentFilter==='available'&&product.reserved||currentFilter==='reserved'&&!product.reserved)return false;
+    if(currentFilter!=='all'&&currentFilter!=='recent'&&currentFilter!==lotStatus(product))return false;
     if(currentFilter==='recent'&&!bundleFreshness(product))return false;
 
     const area=product.sqm==null||product.sqm===''?null:Number(product.sqm);
@@ -584,7 +605,7 @@ function salesSortProducts(records){
     if(salesSort==='slabs')return (Number(b.pcs)||0)-(Number(a.pcs)||0)||a.name.localeCompare(b.name);
     if(salesSort==='area')return (Number(b.sqm)||0)-(Number(a.sqm)||0)||a.name.localeCompare(b.name);
     if(salesSort==='packing')return Number(Boolean(a.packingList))-Number(Boolean(b.packingList))||a.name.localeCompare(b.name);
-    if(salesSort==='status')return Number(Boolean(a.reserved))-Number(Boolean(b.reserved))||a.name.localeCompare(b.name);
+    if(salesSort==='status')return lotStatus(a).localeCompare(lotStatus(b))||a.name.localeCompare(b.name);
     return a.name.localeCompare(b.name)||String(a.code||'').localeCompare(String(b.code||''));
   });
 }
@@ -619,8 +640,9 @@ function renderSalesDashboard(visible){
   exportVisibleButton.disabled=dashboardVisible.length===0;
   salesKpis.innerHTML=[
     [t('shownBundles'),dashboardVisible.length],
-    [t('available'),dashboardVisible.filter(product=>!product.reserved).length],
+    [t('available'),dashboardVisible.filter(availableLot).length],
     [t('reserved'),dashboardVisible.filter(product=>product.reserved).length],
+    ...(!productionFilter.hidden ? [[t('production'),dashboardVisible.filter(product=>product.inProduction).length]] : []),
     [t(dashboardVisible.some(p=>p.pcs==null)?'knownSlabs':'slabs'),totalSlabs||'—'],
     [t('knownArea'),knownArea.length?`${totalArea.toFixed(2)} m²`:'—'],
     [t('packingData'),`${connected}/${dashboardVisible.length}`],
@@ -639,7 +661,7 @@ function renderSalesDashboard(visible){
     const blockLabel=productBlockLabel(product);
     return `<div class="sales-row " role="row" tabindex="0" aria-label="${escapeHtml(`${t('openGallery')}: ${product.name}${blockLabel?` · ${blockLabel}`:''}`)}" aria-keyshortcuts="Enter Space" data-product-id="${escapeHtml(productKey(product))}">
       <span class="sales-product" data-label="${escapeHtml(t('productSelect'))}" role="cell"><span class="sales-product-line"><input class="shortlist-toggle" type="checkbox" ${shortlist.has(productKey(product))?'checked':''} aria-label="Add ${escapeHtml(product.name)} ${escapeHtml(product.code)} to shortlist"><strong>${escapeHtml(product.name)}</strong>${freshnessBadgeMarkup(product,true)}</span><small>${escapeHtml(product.code)}</small></span>
-      <span data-label="${escapeHtml(t('status'))}" role="cell"><b class="sales-status ${product.reserved?'reserved':''}">${escapeHtml(product.reserved?t('reserved'):t('available'))}</b></span>
+      <span data-label="${escapeHtml(t('status'))}" role="cell"><b class="sales-status ${lotStatus(product)}">${escapeHtml(statusLabel(product))}</b></span>
       <span data-label="${escapeHtml(t('stock'))}" role="cell">${escapeHtml(productStock(product))}</span>
       <span class="sales-dimensions" data-label="${escapeHtml(t('sizes'))}" role="cell">${escapeHtml(productDimensions(product))}</span>
       <span class="sales-packing ${packing.className}" data-label="${escapeHtml(t('packingList'))}" role="cell"><b>${escapeHtml(packing.label)}</b><small>${escapeHtml(packing.detail)}</small><small class="sales-surface">${escapeHtml(t('surfaceType'))}: ${escapeHtml(surface)}</small></span>
@@ -708,7 +730,7 @@ function renderPresentationCollection(){
   presentationCollectionName.value=customerCollectionTitle;
   presentationCollectionTitle.textContent=customerCollectionTitle||`${selected.length} ${t('selectedBundles')}`;
   presentationCollectionSummary.textContent=[collectionStats(selected),collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
-  presentationCollectionItems.innerHTML=selected.map(product=>`<span><span class="collection-review-copy"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code&&product.code!=='—'?product.code:t('bundle'))} · ${escapeHtml(product.reserved?t('reserved'):t('available'))}</small></span><button class="collection-review-remove" type="button" data-product-id="${escapeHtml(productKey(product))}" aria-label="${escapeHtml(t('removeFromCollection'))} ${escapeHtml(product.name)}" title="${escapeHtml(t('removeFromCollection'))}">×</button></span>`).join('');
+  presentationCollectionItems.innerHTML=selected.map(product=>`<span><span class="collection-review-copy"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code&&product.code!=='—'?product.code:t('bundle'))} · ${escapeHtml(statusLabel(product))}</small></span><button class="collection-review-remove" type="button" data-product-id="${escapeHtml(productKey(product))}" aria-label="${escapeHtml(t('removeFromCollection'))} ${escapeHtml(product.name)}" title="${escapeHtml(t('removeFromCollection'))}">×</button></span>`).join('');
   presentationCollectionItems.querySelectorAll('.collection-review-remove').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();togglePresentationSelection(button.dataset.productId,false)}));
   sharePresentationCollectionButton.disabled=selected.length===0;
   openPresentationCollectionButton.disabled=selected.length===0;
@@ -881,6 +903,8 @@ function catalogueFacets(product){
     bookmatchFilter:values.includes('Bookmatched')?['bookmatched']:[],
     thicknessFilter:thickness!==null?[String(thickness)]:[],
     colourFilter:colours,
+    patternFilter:product.patternTags||[],
+    intensityFilter:product.visualIntensity?[product.visualIntensity]:[],
   };
 }
 function matchesCatalogueFacets(product){
@@ -893,14 +917,19 @@ let facetInventory;
 function populateSurfaceFilter(){
   if(facetInventory===products)return;
   facetInventory=products;
+  productionFilter.hidden=!products.some(product=>product.inProduction);
+  if(productionFilter.hidden&&currentFilter==='production')setCatalogStatusFilter('all');
   const records=products.map(catalogueFacets);
   for(const [id,field] of Object.entries(catalogueFacetFields)){
     const selected=field.value;
     const values=[...new Set(records.flatMap(record=>record[id]))];
     if(id!=='bookmatchFilter'){
-      values.sort(id==='thicknessFilter'?(a,b)=>Number(a)-Number(b):(a,b)=>a.localeCompare(b));
+      if(id==='intensityFilter'){
+        const order=window.LucraLotMetadata.intensities;
+        values.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+      }else values.sort(id==='thicknessFilter'?(a,b)=>Number(a)-Number(b):(a,b)=>a.localeCompare(b));
       for(const option of [...field.options].slice(1))option.remove();
-      for(const value of values)field.add(new Option(id==='thicknessFilter'?`${value} mm`:value,value));
+      for(const value of values)field.add(new Option(id==='thicknessFilter'?`${value} mm`:visualTagLabel(value),value));
     }
     field.value=values.includes(selected)?selected:'all';
     if(id!=='surfaceFilter')field.closest('label').hidden=values.length===0;
@@ -917,7 +946,7 @@ function productSurfaceLabel(product){
 }
 function productSummary(product){
   const packing=packingListSummary(product),media=productMediaSummary(product);
-  return `${product.name} ${product.code} — ${product.reserved?'Reserved':'Available'}\nStock: ${productStock(product)}\nApprox. weight: ${productWeightLabel(product)}\nWeight basis: ${productWeightAssumption(product)}\nSurface: ${productSurfaceLabel(product)}\nSizes: ${productDimensions(product)}\nPacking list: ${packing.label} (${packing.detail})\nMedia: ${media.label} (${media.detail})\nDrive: ${productDriveUrl(product)}`;
+  return `${product.name} ${product.code} — ${statusEnglish(product)}\nStock: ${productStock(product)}\nApprox. weight: ${productWeightLabel(product)}\nWeight basis: ${productWeightAssumption(product)}\nSurface: ${productSurfaceLabel(product)}\nSizes: ${productDimensions(product)}\nPacking list: ${packing.label} (${packing.detail})\nMedia: ${media.label} (${media.detail})\nDrive: ${productDriveUrl(product)}`;
 }
 function shortlistSummary(title='Lucra Marble shortlist'){
   return [title,...selectedProducts().map((product,index)=>`${index+1}. ${productSummary(product)}`)].join('\n\n');
@@ -929,7 +958,7 @@ function customerProductSummary(product,usePublicLink=false,includeDrive=false){
   const dimensions=`Sizes: ${productDimensions(product)}`;
   return [
     `Lucra Marble · ${product.name}${code}`,
-    product.reserved?'Currently reserved':'Available',
+    product.reserved?'Currently reserved':statusEnglish(product),
     `Stock: ${stock}${area}`,
     `Approx. weight: ${productWeightLabel(product)}`,
     `Weight basis: ${productWeightAssumption(product)}`,
@@ -984,7 +1013,7 @@ function renderShortlistQuoteItems() {
     const modes = { entire:'quoteEntire', slabs:'quoteSlabs', ...(bundles ? { bundles:'quoteBundles' } : {}), undecided:'quoteUndecided' };
     const planItem = planItems?.get(productKey(product));
     return `<div class="quote-item"><div><strong>${name}</strong>
-      <small>${escapeHtml(t('quoteListed'))} · ${escapeHtml(productStock(product))}</small>
+      <small>${escapeHtml(product.inProduction?t('productionNote'):`${t('quoteListed')} · ${productStock(product)}`)}</small>
       ${product.reserved ? `<small class="quote-reserved">${escapeHtml(t('quoteReserved'))}</small>` : ''}</div>
       ${planItem ? `<p class="quote-plan-quantity">${escapeHtml(planItem)}</p>` : `<div class="quote-item-controls">
         <label><span>${escapeHtml(t('quoteMode'))}</span><select required data-quote-mode="${id}" aria-label="${escapeHtml(t('quoteMode'))} · ${name}">
@@ -1027,7 +1056,7 @@ function updateQuoteStockWarnings(){
     input.required=hasAmount;
     input.closest('[data-quote-amount]').hidden=!hasAmount;
     const note=row.querySelector('.quote-stock-warning');
-    const copy=mode==='slabs'?quoteStockWarning(quantity,product.pcs):
+    const copy=mode==='slabs'?quoteStockWarning(quantity,product.inProduction?null:product.pcs):
       mode==='bundles'?`${t('quoteEstimatedStock')} · ${bundles}`:'';
     if(note.textContent!==copy)note.textContent=copy;
     note.hidden=!copy;
@@ -1123,7 +1152,7 @@ function shortlistQuoteRequestMessage(request){
     ...request.items.map((item,index)=>[
       `${index+1}. ${item.product.name}${productBlockLabel(item.product)?` · ${productBlockLabel(item.product)}`:''}`,
       `   Requested: ${item.label||quoteQuantityLabel(item)}`,
-      `   Stock reference: ${productStock(item.product)}${item.product.reserved?' · reserved, availability to be confirmed':''}`,
+      item.product.inProduction ? '   In production. Please confirm quantity and expected availability.' : `   Stock reference: ${productStock(item.product)}${item.product.reserved?' · reserved, availability to be confirmed':''}`,
       `   Product page: ${publicCustomerProductUrl(item.product)}`,
     ].join('\n')),
     `Name: ${request.contactName}`,
@@ -1165,14 +1194,14 @@ function renderCompare(){
   const selected=selectedProducts();
   compareContent.innerHTML=`<div class="compare-table-wrap"><table class="compare-table"><thead><tr><th>${escapeHtml(t('bundle'))}</th><th>${escapeHtml(t('status'))}</th><th>${escapeHtml(t('stock'))}</th><th>${escapeHtml(t('sizes'))}</th><th>${escapeHtml(t('surfaceType'))}</th><th>${escapeHtml(t('packingList'))}</th><th>${escapeHtml(t('media'))}</th></tr></thead><tbody>${selected.map(product=>{
     const packing=packingListSummary(product),media=productMediaSummary(product);
-    return `<tr><th><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code)}</small></th><td><b class="sales-status ${product.reserved?'reserved':''}">${escapeHtml(product.reserved?t('reserved'):t('available'))}</b></td><td>${escapeHtml(productStock(product))}</td><td>${escapeHtml(productDimensions(product))}</td><td>${escapeHtml(productSurfaceLabel(product))}</td><td><b class="compare-status ${packing.className}">${escapeHtml(packing.label)}</b><small>${escapeHtml(packing.detail)}</small></td><td><b class="compare-status ${media.className}">${escapeHtml(media.label)}</b><small>${escapeHtml(media.detail)}</small></td></tr>`;
+    return `<tr><th><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code)}</small></th><td><b class="sales-status ${lotStatus(product)}">${escapeHtml(statusLabel(product))}</b></td><td>${escapeHtml(productStock(product))}</td><td>${escapeHtml(productDimensions(product))}</td><td>${escapeHtml(productSurfaceLabel(product))}</td><td><b class="compare-status ${packing.className}">${escapeHtml(packing.label)}</b><small>${escapeHtml(packing.detail)}</small></td><td><b class="compare-status ${media.className}">${escapeHtml(media.label)}</b><small>${escapeHtml(media.detail)}</small></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 function csvCell(value){return `"${String(value??'').replace(/"/g,'""')}"`}
 function downloadProducts(records,filePrefix){
   const rows=[['Product','Code','Status','Stock','Approx. weight','Surface','Dimensions','Packing list','Packing detail','Media','Media detail','Drive URL'],...records.map(product=>{
     const packing=packingListSummary(product),media=productMediaSummary(product);
-    return [product.name,product.code,product.reserved?'Reserved':'Available',productStock(product),productWeightLabel(product),productSurfaceLabel(product),productDimensions(product),packing.label,packing.detail,media.label,media.detail,productDriveUrl(product)];
+    return [product.name,product.code,statusEnglish(product),productStock(product),productWeightLabel(product),productSurfaceLabel(product),productDimensions(product),packing.label,packing.detail,media.label,media.detail,productDriveUrl(product)];
   })];
   const csv=`\ufeff${rows.map(row=>row.map(csvCell).join(',')).join('\n')}`;
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
@@ -1215,7 +1244,7 @@ function printSheetMarkup(product){
   const thumbnail=productThumbnailImage(product),images=(product.images||[]).slice(0,6),onlineUrl=publicCustomerProductUrl(product),driveUrl=productDriveUrl(product);
   const imageGrid=images.length?`<section class="print-sheet-views"><h2>${escapeHtml(t('selectedViews'))}</h2><div class="print-sheet-image-grid">${images.map((image,index)=>`<figure><img src="${escapeHtml(image.src)}" alt="${escapeHtml(product.name)} ${escapeHtml(image.type==='slab'?`slab ${image.label}`:image.label)}"><figcaption>${escapeHtml(image.type==='slab'?`Slab ${image.label}`:image.label||`${t('selectedViews')} ${index+1}`)}</figcaption></figure>`).join('')}</div>${product.images.length>images.length?`<p class="print-sheet-muted">${escapeHtml(`${product.images.length-images.length} ${t('views')} · `)}<a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('fullGallery'))}</a></p>`:''}</section>`:'<p class="print-sheet-muted">No images found</p>';
   const dimensions=product.dimensions?.length?productDimensions(product):t('sizeDetailsNotListed');
-  return `<div class="print-sheet-page"><header class="print-sheet-header"><div><div class="print-sheet-brand">LUCRA MARBLE · DENİZLİ, TÜRKİYE</div><h1>${escapeHtml(product.name)}</h1><p>${escapeHtml(product.code)} · <span class="print-sheet-status ${product.reserved?'reserved':''}">${escapeHtml(product.reserved?t('reserved'):t('available'))}</span></p></div><div class="print-sheet-header-side"><div class="print-sheet-label">${escapeHtml(t('bundleSheet'))}</div>${qrCodeMarkup(onlineUrl)}</div></header>${thumbnail?.src?`<img class="print-sheet-hero" src="${escapeHtml(thumbnail.src)}" alt="${escapeHtml(product.name)}">`:''}<dl class="print-sheet-specs"><div><dt>${escapeHtml(t('totalSlabs'))}</dt><dd>${escapeHtml(product.pcs!=null?String(product.pcs):t('countUnavailable'))}</dd></div><div><dt>${escapeHtml(t('totalArea'))}</dt><dd>${escapeHtml(product.sqm!=null?`${Number(product.sqm).toFixed(2)} m²`:'—')}</dd></div><div><dt>${escapeHtml(t('approxWeight'))}</dt><dd>${escapeHtml(productWeightLabel(product))}</dd></div><div><dt>${escapeHtml(t('dimensions'))}</dt><dd>${escapeHtml(dimensions)}</dd></div><div><dt>${escapeHtml(t('surfaceType'))}</dt><dd>${escapeHtml(productSurfaceLabel(product))}</dd></div><div><dt>${escapeHtml(t('location'))}</dt><dd>Denizli, Türkiye</dd></div></dl>${imageGrid}<div class="print-sheet-links"><a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('fullGallery'))} ↗</a><a href="${escapeHtml(driveUrl)}">${escapeHtml(t('openDrive'))} ↗</a></div><p class="print-sheet-footer">${escapeHtml(t('contactForPricing'))}</p></div>`;
+  return `<div class="print-sheet-page"><header class="print-sheet-header"><div><div class="print-sheet-brand">LUCRA MARBLE · DENİZLİ, TÜRKİYE</div><h1>${escapeHtml(product.name)}</h1><p>${escapeHtml(product.code)} · <span class="print-sheet-status ${lotStatus(product)}">${escapeHtml(statusLabel(product))}</span></p></div><div class="print-sheet-header-side"><div class="print-sheet-label">${escapeHtml(t('bundleSheet'))}</div>${qrCodeMarkup(onlineUrl)}</div></header>${thumbnail?.src?`<img class="print-sheet-hero" src="${escapeHtml(thumbnail.src)}" alt="${escapeHtml(product.name)}">`:''}<dl class="print-sheet-specs"><div><dt>${escapeHtml(t('totalSlabs'))}</dt><dd>${escapeHtml(product.pcs!=null?String(product.pcs):t('countUnavailable'))}</dd></div><div><dt>${escapeHtml(t('totalArea'))}</dt><dd>${escapeHtml(product.sqm!=null?`${Number(product.sqm).toFixed(2)} m²`:'—')}</dd></div><div><dt>${escapeHtml(t('approxWeight'))}</dt><dd>${escapeHtml(productWeightLabel(product))}</dd></div><div><dt>${escapeHtml(t('dimensions'))}</dt><dd>${escapeHtml(dimensions)}</dd></div><div><dt>${escapeHtml(t('surfaceType'))}</dt><dd>${escapeHtml(productSurfaceLabel(product))}</dd></div><div><dt>${escapeHtml(t('location'))}</dt><dd>Denizli, Türkiye</dd></div></dl>${imageGrid}<div class="print-sheet-links"><a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('fullGallery'))} ↗</a><a href="${escapeHtml(driveUrl)}">${escapeHtml(t('openDrive'))} ↗</a></div><p class="print-sheet-footer">${escapeHtml(t('contactForPricing'))}</p></div>`;
 }
 
 function printProductSheet(){
@@ -1239,7 +1268,7 @@ function printCollectionMarkup(records){
     const weight=productApproxWeight(product)!=null?` · ${t('approxWeight')}: ${Math.round(productApproxWeight(product))} kg`:'';
     const dimensions=product.dimensions?.length?productDimensions(product):t('sizeDetailsNotListed');
     const onlineUrl=publicCustomerProductUrl(product),driveUrl=productDriveUrl(product);
-    return `<article class="print-collection-card"><div class="print-collection-card-head"><div><h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(code.replace(/^ · /,''))}</p></div><span class="print-sheet-status ${product.reserved?'reserved':''}">${escapeHtml(product.reserved?t('reserved'):t('available'))}</span></div>${image?.src?`<img class="print-collection-image" src="${escapeHtml(image.src)}" alt="${escapeHtml(product.name)}">`:'<div class="print-collection-image print-collection-no-image">No image</div>'}<dl class="print-collection-specs"><div><dt>${escapeHtml(t('stock'))}</dt><dd>${escapeHtml(`${stock}${area}${weight}`)}</dd></div><div><dt>${escapeHtml(t('dimensions'))}</dt><dd>${escapeHtml(dimensions)}</dd></div><div><dt>${escapeHtml(t('surfaceType'))}</dt><dd>${escapeHtml(productSurfaceLabel(product))}</dd></div><div><dt>${escapeHtml(t('location'))}</dt><dd>Denizli, Türkiye</dd></div></dl><div class="print-collection-links"><a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('onlineGallery'))} ↗</a><a href="${escapeHtml(driveUrl)}">${escapeHtml(t('openDrive'))} ↗</a></div>${qrCodeMarkup(onlineUrl,t('scanToView'),'print-collection-qr')}</article>`;
+    return `<article class="print-collection-card"><div class="print-collection-card-head"><div><h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(code.replace(/^ · /,''))}</p></div><span class="print-sheet-status ${lotStatus(product)}">${escapeHtml(statusLabel(product))}</span></div>${image?.src?`<img class="print-collection-image" src="${escapeHtml(image.src)}" alt="${escapeHtml(product.name)}">`:'<div class="print-collection-image print-collection-no-image">No image</div>'}<dl class="print-collection-specs"><div><dt>${escapeHtml(t('stock'))}</dt><dd>${escapeHtml(`${stock}${area}${weight}`)}</dd></div><div><dt>${escapeHtml(t('dimensions'))}</dt><dd>${escapeHtml(dimensions)}</dd></div><div><dt>${escapeHtml(t('surfaceType'))}</dt><dd>${escapeHtml(productSurfaceLabel(product))}</dd></div><div><dt>${escapeHtml(t('location'))}</dt><dd>Denizli, Türkiye</dd></div></dl><div class="print-collection-links"><a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('onlineGallery'))} ↗</a><a href="${escapeHtml(driveUrl)}">${escapeHtml(t('openDrive'))} ↗</a></div>${qrCodeMarkup(onlineUrl,t('scanToView'),'print-collection-qr')}</article>`;
   }).join('');
   return `<div class="print-collection-page"><header class="print-collection-header"><div><div class="print-sheet-brand">LUCRA MARBLE · DENİZLİ, TÜRKİYE</div><h1>${escapeHtml(customerCollectionTitle||t('collectionSheet'))}</h1><p>${escapeHtml(t('collectionIntro'))}</p></div><div class="print-collection-header-side"><div class="print-sheet-label">${escapeHtml(`${records.length} ${t('selectedBundles')}`)}</div>${qrCodeMarkup(collectionUrl)}</div></header><section class="print-collection-grid">${cards}</section><p class="print-collection-footer">${escapeHtml(`${t('availabilityNote')} ${t('contactForPricing')}`)}</p></div>`;
 }
@@ -1302,6 +1331,7 @@ function updateCatalogCardImage(card,product,direction){
 }
 
 function setCatalogStatusFilter(value){
+  if(!['all','available','reserved','production','recent'].includes(value) || (value==='production'&&productionFilter.hidden))value='all';
   currentFilter=value;
   document.querySelectorAll('.filter').forEach(filter=>{
     const active=filter.dataset.filter===value;
@@ -1435,7 +1465,13 @@ function render(){
   const lotCount=countLabel(visible.length,'bundleSingular','bundles');
   const isFiltered=sharedCollectionActive||activeFilterEntries().some(entry=>entry.key!=='sort');
   const resultLabel=catalogueSearch().match(search.value).groupOnly?'matchingMaterialGroup':'filteredResults';
-  count.textContent=isFiltered?`${t(resultLabel)} · ${lotCount} · ${visible.filter(product=>!product.reserved).length} ${t('available').toLocaleLowerCase()}`:lotCount;
+  const availableCount=visible.filter(availableLot).length;
+  const producing=visible.filter(lot=>lot.inProduction).length;
+  const statusCounts=[
+    availableCount || !producing ? `${availableCount} ${t('available').toLocaleLowerCase(language)}` : '',
+    producing ? `${producing} ${t('production').toLocaleLowerCase(language)}` : '',
+  ].filter(Boolean);
+  count.textContent=isFiltered?[t(resultLabel),lotCount,...statusCounts].join(' · '):lotCount;
   count.dataset.lotCount=lotCount;
   count.classList.toggle('is-filtered',isFiltered);
   renderEmptySearch(visible);
@@ -1443,13 +1479,13 @@ function render(){
   renderActiveFilterChips();
   grid.innerHTML=visible.map((p,index)=>{const selected=presentationSelection.has(productKey(p)),slabImages=catalogSlabImages(p),catalogIndex=catalogImageIndex(p,slabImages),preferredImage=productThumbnailImage(p),image=catalogImageIndexes.has(productKey(p))?(slabImages[catalogIndex]||preferredImage||p.images[0]):(preferredImage||slabImages[catalogIndex]||p.images[0]),cardSrc=image?.thumbSrc||image?.src,hasCatalogNav=slabImages.length>1,specifications=cardSpecifications(p),blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${blockLabel}`:'';return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
     <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" src="${escapeHtml(cardSrc)}" ${image.thumbSrc?`srcset="${escapeHtml(image.thumbSrc)} 700w, ${escapeHtml(image.src)} 1400w" sizes="${index<2?'':'auto, '}(max-width:720px) calc(100vw - 40px), (max-width:1024px) calc(50vw - 32px), calc(45vw - 32px)"`:''} alt="${escapeHtml(p.name)} slab ${escapeHtml(image.label||catalogIndex+1)}" loading="${index<2?'eager':'lazy'}" fetchpriority="${index<2?'high':'low'}" decoding="async" onload="this.classList.add('loaded');const container=this.closest('.card-image');container.classList.remove('is-loading');const ratio=this.naturalWidth/this.naturalHeight;container.classList.toggle('image-contained',ratio<1.38||ratio>1.78)" onerror="this.classList.add('image-failed');const container=this.closest('.card-image');container.classList.remove('is-loading');container.classList.add('image-error')"><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousSlab')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(image,catalogIndex,slabImages.length))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextSlab')} · ${p.name}`)}">›</button>`:''}
-      <span class="status-badge ${p.reserved?'reserved':''}">${escapeHtml(p.reserved?t('reserved'):t('available'))}</span>${freshnessBadgeMarkup(p)}${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${selected?'✓':'+'}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
+      <span class="status-badge ${lotStatus(p)}">${escapeHtml(statusLabel(p))}</span>${freshnessBadgeMarkup(p)}${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${selected?'✓':'+'}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
     <div class="card-info">
       <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}</a></h3><span class="card-code"${blockLabel?'':' hidden'}>${escapeHtml(blockLabel)}</span></div>
-      <p class="card-meta">${escapeHtml(p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
+      <p class="card-meta">${escapeHtml(p.inProduction ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
       ${specifications?`<p class="card-specs">${escapeHtml(specifications)}</p>`:''}
       <p class="card-media-meta">${escapeHtml(p.media||t('mediaNotListed'))}</p>
-      <div class="card-actions">${p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:window.LucraContainerCart?.markup(productKey(p),{detail:true,compact:true})||''}</div>
+      <div class="card-actions">${p.inProduction?`<button type="button" class="secondary production-enquiry">${escapeHtml(t('requestQuote'))}</button>`:p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:window.LucraContainerCart?.markup(productKey(p),{detail:true,compact:true})||''}</div>
     </div>
   </article>`}).join('');
   grid.querySelectorAll('img[data-photo-file-id]').forEach(image=>{
@@ -1459,6 +1495,10 @@ function render(){
   });
   grid.querySelectorAll('.catalog-image-nav').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const card=button.closest('.card'),product=products.find(item=>productKey(item)===card?.dataset.productId);if(product)updateCatalogCardImage(card,product,Number(button.dataset.catalogDirection))}));
   grid.querySelectorAll('.card').forEach(card=>{
+    card.querySelector('.production-enquiry')?.addEventListener('click',()=>{
+      const product=products.find(item=>productKey(item)===card.dataset.productId);
+      if(product)openShortlistQuoteDialog([product]);
+    });
     card.querySelector('.similar-stock')?.addEventListener('click',()=>{
       const product=products.find(item=>productKey(item)===card.dataset.productId);
       if(product)openWhatsApp(language==='tr'
@@ -1709,6 +1749,11 @@ function openProduct(id){
   document.querySelector('#dialogCode').textContent=currentProduct.code;
   document.querySelector('#dialogName').textContent=currentProduct.name;
   const product=currentProduct;
+  document.querySelector('#productionDetails').hidden=!product.inProduction;
+  const stockCaption=document.querySelector('[data-i18n="galleryStockSlabs"]');
+  stockCaption.textContent=t(product.inProduction?'plannedSlabs':'galleryStockSlabs');
+  stockCaption.closest('.specs').hidden=product.inProduction && product.pcs==null && product.sqm==null &&
+    !product.dimensions?.length && !productSurfaceTypes(product).length && verifiedThicknessMm(product)===null;
   document.querySelector('#dialogPcs').textContent=product.pcs!=null?String(product.pcs):t('countUnavailable');
   const stockNumber=new Intl.NumberFormat(language==='tr'?'tr-TR':'en-GB');
   const areaField=document.querySelector('#dialogSqm');
@@ -1733,6 +1778,15 @@ function openProduct(id){
   document.querySelector('#dialogThicknessRow').hidden=thickness===null;
   document.querySelector('#dialogThickness').textContent=thickness===null?'':`${thickness} mm`;
   document.querySelector('#dialogSurface').textContent=productSurfaceLabel(product);
+  const tags=document.querySelector('#dialogVisualTags');
+  const facets=catalogueFacets(product);
+  const labels=[...facets.colourFilter,...facets.patternFilter,...facets.intensityFilter];
+  tags.hidden=labels.length===0;
+  tags.replaceChildren(...labels.map(value=>{
+    const tag=document.createElement('li');
+    tag.textContent=visualTagLabel(value);
+    return tag;
+  }));
   const weight=productApproxWeight(product);
   document.querySelector('#dialogWeight').textContent=weight==null?t('weightNotAvailable'):`${stockNumber.format(Math.round(weight))} kg`;
   document.querySelector('#galleryWeightBasis').hidden=weight==null;
@@ -1742,8 +1796,8 @@ function openProduct(id){
   coverage.hidden=photoCount===0;
   coverage.textContent=message(photoCount===1?'galleryOnePhotoAvailable':'galleryPhotosAvailable',{count:photoCount});
   const status=document.querySelector('#dialogStatus');
-  status.className=`status-badge ${product.reserved?'reserved':''}`;
-  status.textContent=product.reserved?t('reserved'):t('available');
+  status.className=`status-badge ${lotStatus(product)}`;
+  status.textContent=statusLabel(product);
   const packingSummary=packingListSummary(currentProduct);
   document.querySelector('#bundleLines').innerHTML=currentProduct.lines.length?currentProduct.lines.map(x=>typeof x==='string'?`<p><span>${escapeHtml(x.split(' · ')[0])}</span><span>${escapeHtml(x.split(' · ')[1])}</span><span>${escapeHtml(x.split(' · ')[2])}</span></p>`:`<p><span>${escapeHtml(x.block||'Additional size')}</span><span>${escapeHtml(`${x.pcs} pcs · ${x.widthCm??'—'} × ${x.heightCm??'—'} cm`)}</span><span>${escapeHtml(x.sqm!=null?`${Number(x.sqm).toFixed(2)} m²`:'—')}</span></p>`).join(''):`<p><span>Packing list</span><span>${escapeHtml(packingSummary.detail)}</span><span>${escapeHtml(packingSummary.label)}</span></p>`;
   if(currentProduct.packingList)document.querySelector('#bundleLines').insertAdjacentHTML('beforeend',`<div class="sales-note sales-only">Source: ${escapeHtml(currentProduct.packingList)}${syncedAt?` · Synced ${escapeHtml(new Date(syncedAt).toLocaleString())}`:''}</div>`);
@@ -2022,12 +2076,13 @@ function fetchPublishedScriptSnapshot(){
         syncHistory=Array.isArray(historyRuns)?historyRuns:[];
         syncState=statusData||data.syncStatus||null;
         brokenPhotoIdsByProduct.clear();verifiedPhotoIdsByProduct.clear();catalogImageIndexes.clear();photoVerification.checked=0;photoVerification.failed=0;photoVerification.lastCheckedAt=null;
-        products=assignBundleKeys(data.products.map(normalizeLiveProduct));
+        const records=window.LucraLotMetadata.apply(data.products,window.LucraLotTags||[]);
+        products=assignBundleKeys(records.map(normalizeLiveProduct));
         if(sharedCollectionActive)sharedCollectionKeys=canonicalCollectionKeys(sharedCollectionKeys,products);
         hasLoadedInventory=true;inventoryLoadState='ready';pruneShortlist();prunePresentationSelection();const reportedInventory=data.report&&Object.keys(data.report).length?data.report:deriveInventoryReport(products),sourceIssues=products.filter(product=>sourceMismatchInfo(product).hasIssue),photoIssues=products.filter(product=>photoCheck(product).hasIssue),photoCoverageNotes=products.filter(product=>imageAudit(product).mismatch);inventoryReport={...reportedInventory,photoCheckIssues:photoIssues.length,photoCoverageNotes:photoCoverageNotes.length,sourceMismatches:sourceIssues.length,sourceMismatchFolders:sourceIssues.map(product=>product.folderName)};syncedAt=data.syncedAt;
         syncStatus.innerHTML=`<i></i> ${products.length} lots · ${new Date(syncedAt).toLocaleDateString()}`;
         setSyncFeedback({...data,count:products.length,report:inventoryReport},location.protocol==='file:'?inventorySource:isGithubPages?'Last published sync':'Last sync');
-        window.LucraInventoryStatistics?.(data.products);
+        window.LucraInventoryStatistics?.(records);
       }catch(error){inventoryLoadState=hasLoadedInventory?'ready':'error';syncStatus.innerHTML='<i></i> Inventory unavailable';syncStatus.title='';syncFeedback.textContent='';syncHistory=[];syncState=null;}
       render();
     }

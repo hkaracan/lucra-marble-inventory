@@ -78,7 +78,8 @@ function previewSavedChanges(records, inventory) {
     }
     desktopAlerts.hidden = listAlerts.hidden = changes.length === 0;
     const updated = syncedAt && !Number.isNaN(Date.parse(syncedAt)) ? ` Last updated ${syncDateLabel(syncedAt)}.` : ' Update time not available.';
-    setText(noticeText, 'Available means listed in the catalogue; confirm current availability and pricing with Lucra.' + updated);
+    setText(noticeText, 'Confirm availability and pricing with Lucra. Reserved lots are on hold. Lots in production are not ready for shipment.' + updated);
+    detailNotice.hidden=Boolean(currentProduct?.inProduction);
     setText(detailNotice, (currentProduct?.reserved ? 'This lot is reserved. Ask Lucra about availability.' : 'Listed as available. Please confirm current availability with Lucra.') + updated);
     shareList.disabled = selectedPresentationProducts().length === 0;
   }

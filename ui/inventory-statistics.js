@@ -2,6 +2,8 @@
   const commonJs = typeof module !== 'undefined' && module.exports;
   const { totals } = commonJs ? require('./sizing.js') : window.LucraSizing;
 
+  const { status } = commonJs ? require('./lot-metadata.js') : window.LucraLotMetadata;
+
   function inventoryStatistics(products) {
     const { bundles, area, missingArea } = totals(products);
     const photos = new Set();
@@ -11,7 +13,7 @@
         if (typeof fileId === 'string' && fileId.trim()) photos.add(fileId.trim());
       }
     }
-    const available = products.filter(product => !product.reserved).length;
+    const available = products.filter(product => status(product) === 'available').length;
     return { bundles, available, photos: photos.size, area: missingArea > 0 && missingArea === bundles ? null : area, missingArea };
   }
 

@@ -121,7 +121,7 @@
     $('cbListConfirm').disabled = true;
     if (typeof Worker === 'function' && location.protocol !== 'file:') {
       try {
-        const calculation = new Worker('ui/container-selection-worker.js?v=1');
+        const calculation = new Worker('ui/container-selection-worker.js?v=2');
         worker = calculation;
         calculation.addEventListener('message',event => {
           if (worker !== calculation) return;
@@ -134,7 +134,7 @@
           stopCalculation();
           fallbackTimer = setTimeout(runLocally,0);
         });
-        const lots = new Map([...products].map(([id,{ units,reserved,example }]) => [id,{ units,reserved,example }]));
+        const lots = new Map([...products].map(([id,{ units,reserved,inProduction,example }]) => [id,{ units,reserved,inProduction,example }]));
         calculation.postMessage({ base:state,lots,amounts });
         return;
       } catch { stopCalculation(); }
@@ -172,7 +172,8 @@
       const name = escape(lotLabel(record));
       const max = available(id);
       const inPlan = target === 'existing' && lot ? core.quantity(saved,id,lot) : 0;
-      const reason = record?.reserved ? 'Reserved · review availability in Container Builder'
+      const reason = record?.inProduction ? 'In production · ask Lucra about timing'
+        : record?.reserved ? 'Reserved · review availability in Container Builder'
         : !lot?.units.length ? 'Bundle estimate unavailable'
         : `${plural(max,'estimated bundle')} available to add${inPlan ? ` · ${plural(inPlan,'bundle')} already selected` : ''}`;
       const value = preset === 'one' ? Math.min(1,max) : preset === 'all' ? max : Math.min(amounts.get(id) || 0,max);

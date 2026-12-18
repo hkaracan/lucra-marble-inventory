@@ -171,7 +171,9 @@
     const records = visibleLots();
     const format = new Intl.NumberFormat(language === 'tr' ? 'tr-TR' : 'en-GB');
     const rows = [
-      ['Status', product => t(product.reserved ? 'reserved' : 'available')],
+      ['Status', statusLabel],
+      ...['colourFilter','patternFilter','intensityFilter'].map(id =>
+        [t(id), product => catalogueFacets(product)[id].map(visualTagLabel).join(' · ') || null, true]),
       ['Slabs', product => listedNumber(product.pcs) ? format.format(product.pcs) : null],
       ['Area', product => listedNumber(product.sqm) ? `${Number(product.sqm).toFixed(2)} m²` : null],
       ['Dimensions', sizeLabel],
@@ -186,7 +188,7 @@
       const cells = values.map((text,index) => {
         const status = label === 'Status';
         const contents = escapeHtml(text ?? t('notProvided'));
-        return status ? `<td><span class="comparison-status${records[index].reserved?' reserved':''}">${contents}</span></td>` : `<td>${contents}</td>`;
+        return status ? `<td><span class="comparison-status ${lotStatus(records[index])}">${contents}</span></td>` : `<td>${contents}</td>`;
       }).join('');
       return [`<tr><th scope="row">${escapeHtml(label)}</th>${cells}</tr>`];
     });

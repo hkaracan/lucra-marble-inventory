@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work through 18 December 2026. Phases 1–11 are complete locally.
+Local beta work through 18 December 2026. Phases 1–12 are implemented locally. Visual assignments are deferred for staff review.
 
 ## Baseline
 
@@ -39,6 +39,13 @@ Local beta work through 18 December 2026. Phases 1–11 are complete locally.
 - An offline replay against the 18 December 2026 snapshot contained 66 lots, including ten under Other. It recovered 11 videos and 588.85 m² from two existing packing lists. Three lots still had no packing figures and remained open for enquiries. Recheck the current snapshot before release.
 - The importer can be reviewed separately. Main supplies the validated inventory for both published sites. The beta UI alone cannot publish new quantities or media. No generated inventory or release workflow was changed.
 
+## Phase 12
+
+- [Lot status and visual tags](LOT_TAGS.md) describes the verified assignment file, template and read-only validation. The stable identity is independent of the generated snapshot. Unconfirmed visual fields are blank. No visual tags were assigned to real lots.
+- The owner confirmed only Euromosa Garden Production as In production. K5955 stays Available. The 66-lot snapshot yields 55 available, 10 reserved and one in production. Customers can enquire about timing and quantities. The production lot stays outside container estimates and can be saved and shared.
+- The catalogue and Classic share the availability and visual filters. The customer gallery and comparison show visual attributes only when present. The header and search layout are retained.
+- Local Chrome checks covered phone and desktop status filters, a two-lot shared link, quote text, staff view switching with a simulated session, and Classic. Temporary test assignments exercised combined colour, pattern, intensity, category, availability, search and reset behaviour. Browser tests and examples are separate from catalogue assignments.
+
 ## Verification
 
 - Passed 67 Node tests, 46 Python tests and the material taxonomy check. Chrome covered ten viewports from 320 × 568 to 2560 × 1440, including landscape, with a separate 320 px two-column check. At 1366 × 768 the first photo started at 343 px, down from 710 px on the same checkout. Across tested desktop sizes it started at 341–346 px.
@@ -62,7 +69,6 @@ Local beta work through 18 December 2026. Phases 1–11 are complete locally.
 
 ## Next phases
 
-12. Verified visual material tags
 13. Performance and accessibility audit
 14. Full browser and customer-journey validation
 15. Beta deployment and report

@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="ui/container-builder.css?v=ux-8">
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
   <link rel="stylesheet" href="ui/product-gallery.css?v=ux-8">
+  <link rel="stylesheet" href="ui/lot-tags.css?v=1">
 </head>
 <body data-layout="classic">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -87,6 +88,7 @@
           <button class="filter active" data-filter="all" data-i18n="allBundles" type="button" aria-pressed="true">All lots</button>
           <button class="filter" data-filter="available" data-i18n="available" type="button" aria-pressed="false">Available</button>
           <button class="filter" data-filter="reserved" data-i18n="reserved" type="button" aria-pressed="false">Reserved</button>
+          <button class="filter" data-filter="production" data-i18n="production" type="button" aria-pressed="false" hidden>In production</button>
           <button class="filter" data-filter="recent" data-i18n="recentlyAdded" type="button" aria-pressed="false">Recently added</button>
         </div>
       </div>
@@ -109,6 +111,8 @@
         <label hidden><span data-i18n="bookmatchFilter">Bookmatching</span> <select id="bookmatchFilter"><option value="all" data-i18n="allBookmatching">All lots</option><option value="bookmatched" data-i18n="bookmatchedOnly">Bookmatched</option></select></label>
         <label hidden><span data-i18n="thicknessFilter">Thickness</span> <select id="thicknessFilter"><option value="all" data-i18n="allThicknesses">All thicknesses</option></select></label>
         <label hidden><span data-i18n="colourFilter">Colour</span> <select id="colourFilter"><option value="all" data-i18n="allColours">All colours</option></select></label>
+        <label hidden><span data-i18n="patternFilter">Pattern</span> <select id="patternFilter"><option value="all" data-i18n="allPatterns">All patterns</option></select></label>
+        <label hidden><span data-i18n="intensityFilter">Visual intensity</span> <select id="intensityFilter"><option value="all" data-i18n="allIntensities">All intensities</option></select></label>
         <label><span data-i18n="packing">Packing</span> <select id="packingFilter"><option value="all" data-i18n="allData">All data</option><option value="connected" data-i18n="connected">Connected</option><option value="partial" data-i18n="fileFound">File found</option><option value="missing" data-i18n="missing">Missing</option></select></label>
         <label><span data-i18n="photos">Photos</span> <select id="mediaFilter"><option value="all" data-i18n="allPhotos">All photos</option><option value="with-images" data-i18n="withImages">With images</option><option value="missing" data-i18n="missingImages">Missing images</option></select></label>
         <button id="clearFilters" class="quiet-button" type="button" data-i18n="resetAll">Reset all</button>
@@ -293,6 +297,7 @@
           <div><h2 id="dialogName"></h2><p id="dialogBlockNumber" hidden><span data-i18n="blockNumber">Block number</span> <span id="dialogCode"></span></p></div>
           <span id="dialogStatus"></span>
         </div>
+        <p class="production-details" id="productionDetails" data-i18n="productionNote" hidden></p>
         <dl class="specs">
           <div><dt data-i18n="galleryStockSlabs">Slabs in stock</dt><dd id="dialogPcs"></dd></div>
           <div><dt data-i18n="totalArea">Total area</dt><dd id="dialogSqm"></dd></div>
@@ -301,6 +306,7 @@
           <div id="dialogThicknessRow" hidden><dt data-i18n="thicknessFilter">Thickness</dt><dd id="dialogThickness"></dd></div>
           <div><dt data-i18n="approxWeight">Est. weight</dt><dd id="dialogWeight"></dd></div>
         </dl>
+        <ul id="dialogVisualTags" class="visual-tags" aria-label="Visual characteristics" hidden></ul>
         <p id="galleryPhotoCoverage" class="gallery-photo-coverage" hidden></p>
         <div class="dialog-actions enquiry-actions">
           <button id="requestQuote" class="primary" type="button" data-i18n="requestQuote">Request a quote</button>
@@ -410,15 +416,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js?v=20260930-01"></script>
   <script src="ui/sizing.js?v=6f49d8278ac1"></script>
-  <script src="ui/inventory-statistics.js?v=ux-2"></script>
-  <script src="ui/container-core.js?v=inventory-planner-1"></script>
+  <script src="ui/lot-metadata.js?v=1"></script>
+  <script src="ui/lot-tags.js?v=efc406bb7db1"></script>
+  <script src="ui/inventory-statistics.js?v=ux-3"></script>
+  <script src="ui/container-core.js?v=inventory-planner-2"></script>
   <script src="ui/container-display.js?v=ux-8"></script>
-  <script src="ui/container-cart.js?v=ux-9"></script>
+  <script src="ui/container-cart.js?v=ux-10"></script>
   <script src="ui/material-search-aliases.js?v=1"></script>
   <script src="ui/inventory-search.js?v=2"></script>
-  <script src="app.js?v=ux-10"></script>
+  <script src="app.js?v=ux-11"></script>
   <script src="ui/container-selection.js?v=1"></script>
   <script src="ui/container-builder.js?v=ux-9"></script>
-  <script src="ui/container-list.js?v=1"></script>
+  <script src="ui/container-list.js?v=2"></script>
 </body>
 </html>

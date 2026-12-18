@@ -17,6 +17,7 @@
   }
 
   function bundlePlan(lot) {
+    if (lot.inProduction) return [];
     const count = Number(lot.pcs);
     if (!Number.isInteger(count) || count < 1 || count > 10000) return [];
     const rows = lot.lines || [];
@@ -583,7 +584,7 @@
     for (const item of state.lots) {
       const lot = products.get(item.id);
       if (!lot || (lot.reserved && !item.includeReserved) || !lot.units.length) {
-        const reason = !lot ? 'Lot unavailable' : lot.reserved && !item.includeReserved ? 'Reserved lot needs confirmation' : 'Bundle split needs review';
+        const reason = !lot ? 'Lot unavailable' : lot.inProduction ? 'In production' : lot.reserved && !item.includeReserved ? 'Reserved lot needs confirmation' : 'Bundle split needs review';
         unplaced.push({ lotId: item.id, count: item.qty, reason });
         continue;
       }

@@ -68,7 +68,7 @@
 
   function markup(id, { detail = false, compact = false } = {}) {
     const lot = products.get(id);
-    if (!lot) return '';
+    if (!lot || lot.inProduction) return '';
     return `<div class="cb-card-control" data-cb-id="${escape(id)}"${detail ? ' data-cb-detail' : ''}${compact ? ' data-cb-compact' : ''}>${controlMarkup(id, lot, detail, compact)}</div>`;
   }
 
@@ -77,7 +77,7 @@
       const id = control.dataset.cbId;
       if (changedId && id !== changedId) continue;
       const lot = products.get(id);
-      control.innerHTML = lot ? controlMarkup(id, lot, control.hasAttribute('data-cb-detail'), control.hasAttribute('data-cb-compact')) : '';
+      control.innerHTML = lot && !lot.inProduction ? controlMarkup(id, lot, control.hasAttribute('data-cb-detail'), control.hasAttribute('data-cb-compact')) : '';
     }
   }
 

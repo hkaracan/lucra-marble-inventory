@@ -180,7 +180,7 @@
         if (typeof value !== 'string') return;
         if (field.tagName !== 'SELECT' || !field.closest('label')?.hidden && [...field.options].some(option => option.value === value)) field.value = value;
       });
-      if (!sharedCollectionActive && ['all', 'available', 'reserved', 'recent'].includes(saved.status)) setCatalogStatusFilter(saved.status);
+      if (!sharedCollectionActive && saved.status) setCatalogStatusFilter(saved.status);
       (saved.photos || []).forEach(entry => {
         const product = products.find(item => productKey(item) === entry.key);
         if (!product) return;

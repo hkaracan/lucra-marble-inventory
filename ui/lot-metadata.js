@@ -1,0 +1,59 @@
+/* Lot-level curation. No network, storage, or changes to the source snapshot. */
+(function(root) {
+  const colours = ['White','Black','Grey','Beige','Brown','Green','Red','Blue','Yellow','Multicolour'];
+  const patterns = ['Fine veins','Bold veins','Brecciated','Cloudy','Linear','Uniform'];
+  const intensities = ['Subtle','Moderate','Dramatic'];
+  const allowed = new Set(['id','verified','inProduction','colours','patterns','intensity']);
+  const identity = lot => lot.stableFolderId || lot.folderId;
+  const status = lot => lot.reserved ? 'reserved' : lot.inProduction ? 'production' : 'available';
+
+  function validate(entries) {
+    if (!Array.isArray(entries)) throw Error('Expected a list of lot assignments.');
+    const ids = new Set();
+    for (const entry of entries) {
+      const id = entry?.id;
+      if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(id) || id.startsWith('drive-') || ids.has(id)) {
+        throw Error('Invalid or duplicate stable folder ID: ' + id);
+      }
+      ids.add(id);
+      for (const key of Object.keys(entry)) if (!allowed.has(key)) throw Error(id + ': unknown field ' + key);
+      if (entry.verified !== true) throw Error(id + ': verify the assignment before adding it.');
+      if ('inProduction' in entry && entry.inProduction !== true) throw Error(id + ': remove inProduction when released.');
+      for (const [key, choices] of [['colours',colours],['patterns',patterns]]) {
+        if (!(key in entry)) continue;
+        const values = entry[key];
+        if (!Array.isArray(values) || !values.length || values.some(v => !choices.includes(v)) || new Set(values).size !== values.length)
+          throw Error(id + ': invalid or duplicate ' + key);
+      }
+      if ('intensity' in entry && !intensities.includes(entry.intensity)) throw Error(id + ': invalid intensity');
+      if (!(entry.inProduction || entry.colours || entry.patterns || entry.intensity)) throw Error(id + ': empty assignment');
+    }
+  }
+
+  function apply(records, entries) {
+    validate(entries);
+    const byId = new Map(entries.map(entry => [entry.id,entry]));
+    const matches = new Map();
+    for (const lot of records) {
+      const id = identity(lot);
+      if (id) matches.set(id, (matches.get(id) || 0) + 1);
+    }
+    return records.map(lot => {
+      const id = identity(lot);
+      // A current folder ID cannot override a migrated stable ID. Never
+      // resolve a duplicate by list order, material name, or block code.
+      const entry = matches.get(id) === 1 ? byId.get(id) : null;
+      const existing = Array.isArray(lot.colourTags) ? lot.colourTags.map(v => typeof v === 'string' ? v.trim() : '') : [];
+      return {
+        ...lot,
+        inProduction: !lot.reserved && entry?.inProduction === true,
+        colourTags: colours.filter(v => (entry?.colours || existing).includes(v)),
+        patternTags: patterns.filter(v => entry?.patterns?.includes(v)),
+        visualIntensity: entry?.intensity || null,
+      };
+    });
+  }
+  const api = { colours, patterns, intensities, identity, status, validate, apply };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.LucraLotMetadata = api;
+})(typeof window !== 'undefined' ? window : this);
