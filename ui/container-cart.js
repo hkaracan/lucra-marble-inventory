@@ -90,7 +90,7 @@
     }
   }
 
-  function refreshPlan(changedId, nextShipment = core.planSavedShipment(state, products), repaint = true) {
+  function refreshPlan(changedId, nextShipment = core.planSavedShipment(state, products)) {
     shipment = nextShipment;
     window.LucraContainerDisplay.assignLotColors(shipment);
     suggestedMove = core.findBundleMove(shipment.plans);
@@ -101,7 +101,6 @@
     const selectedBundles = state.lots.reduce((total, item) => total + qty(item.id), 0);
     renderNavigation({fill, bundleSpaces, needsReview, count, hasSelection, selectedBundles, canMove: Boolean(suggestedMove)});
     syncControls(changedId);
-    if (repaint) summary.refresh();
   }
 
   function renderNavigation({fill=0, bundleSpaces=0, needsReview=false, count=0, hasSelection=false, selectedBundles=0, canMove=false}={}) {
@@ -127,7 +126,6 @@
     ].filter(Boolean).join(' · ');
     chip.setAttribute('aria-label', hasSelection ? `Container Builder ${summary}` : 'Container Builder');
     chip.title = hasSelection ? summary : 'Open Container Builder';
-    chip.setAttribute('aria-controls', hasSelection || count > 1 ? 'cbSummary' : 'cbWorkspace');
     chip.disabled = !records;
   }
   renderNavigation();
@@ -234,7 +232,7 @@
         removing && containersAdded === 0 ? [bundleKey] : []) : ''}`;
     revealNotice(control, explanation ? 6500 : 4200);
   }
-  function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments, fromPlan = false } = {}) {
+  function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments } = {}) {
     // Merge with the latest draft when another tab has been used since this page last rendered.
     state = load(state);
     const lot = products.get(id);
@@ -245,7 +243,7 @@
     const previous = core.planSavedShipment(state, products);
     core.rememberPlacements(state, previous.plans);
     const previousSelection = { ...state.lots.find(item => item.id === id) };
-    const previousDraft = control || fromPlan ? JSON.stringify(state) : '';
+    const previousDraft = control ? JSON.stringify(state) : '';
     if (!core.setQuantity(state, id, lot, next, includeReserved)) return;
     if (restoredAdjustments?.length) {
       const item = state.lots.find(lot => lot.id === id);
@@ -254,8 +252,8 @@
     const after = qty(id);
     const entering = Array.from({ length: Math.max(0, after - before) }, (_, i) => id + ':' + (before + i + 1));
     const nextShipment = core.planAfterBundleChange(state, products, { entering, removing: after < before });
-    refreshPlan(id, persist(nextShipment), !fromPlan);
-    if (fromPlan || control?.matches('[data-photo-lot]')) {
+    refreshPlan(id, persist(nextShipment));
+    if (control?.matches('[data-photo-lot]')) {
       const applied = JSON.stringify(core.restoreDraft(JSON.stringify(state)));
       const restore = () => {
         if (JSON.stringify(load(state)) !== applied) return false;
@@ -267,7 +265,7 @@
         if (control) summary.issue(control, 'All bundles selected');
         return;
       }
-      summary.changed({id, before, after, previous, restore, control, fromPlan});
+      summary.changed({id, before, after, previous, restore, control});
       return;
     }
     if (control) {
@@ -354,8 +352,7 @@
   }
 
   chip.addEventListener('click', () => {
-    if (!state.lots.length && state.containers.length === 1) openBuilder();
-    else summary.open();
+    summary.open();
   });
   window.addEventListener('hashchange', openLinkedPlan);
   document.addEventListener('DOMContentLoaded', openLinkedPlan);
@@ -381,9 +378,5 @@
 
   window.LucraContainerCart = { setInventory, markup, photo, openBuilder, openListSelection, reload,
     snapshot: () => ({ products, state, shipment }),
-    step(id, delta) {
-      const lot = products.get(id);
-      if (lot && !lot.inProduction && !lot.reserved) change(id, null, { delta, fromPlan: true });
-    }
   };
 })();

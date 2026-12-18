@@ -1,147 +1,99 @@
 (() => {
   const core = window.LucraContainerCore;
-  const { escape, icon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitDecision, longSlabNote, lotColor, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
+  const { escape, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, bundleEstimates, fitDecision, longSlabNote, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
   const $ = id => document.getElementById(id);
-  const format = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+  const format = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
   const roundKg = kg => format.format(Math.round(kg)) + ' kg';
+  const symbol = path => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const back = symbol('M14.5 5 7.5 12l7 7');
+  const next = symbol('M9 5l7 7-7 7');
+  const plus = symbol('M5 12h14M12 5v14');
+  const cross = symbol('M6 6l12 12M6 18 18 6');
+  const chat = symbol('M21 12a8 8 0 0 1-8 8H4l1.8-4.3A8.3 8.3 0 1 1 21 12ZM8.5 11.5h7M8.5 14.5H13');
   const workspace = document.createElement('dialog');
   workspace.id = 'cbWorkspace';
   workspace.className = 'container-builder';
   workspace.setAttribute('aria-labelledby', 'cbWorkspaceTitle');
   workspace.innerHTML = `
-    <div class="cb-workspace-navigation">
-      <header class="cb-workspace-bar">
-        <button type="button" id="cbBack" autofocus>← Back to inventory</button>
-        <button type="button" id="cbJumpQuote">Request a quote</button>
-      </header>
-      <div id="cbMobileNavigation" hidden>
-        <div class="cb-panel-switcher" role="group" aria-label="Container Builder views">
-          <button type="button" data-cb-panel="plan" aria-pressed="true" aria-controls="cbPlanPanel">Plan</button>
-          <button type="button" data-cb-panel="materials" aria-pressed="false" aria-controls="cbMaterialsPanel">Materials</button>
-          <button type="button" data-cb-panel="quote" aria-pressed="false" aria-controls="cbQuote">Quote</button>
-        </div>
-        <p id="cbMobileSummary" role="status" aria-atomic="true"></p>
-      </div>
-    </div>
-  <div class="cb-main">
-    <header class="cb-intro">
-      <h1 id="cbWorkspaceTitle">Container Builder</h1>
-      <div class="cb-share-actions"><button type="button" id="cbShare" class="cb-secondary" disabled>Copy plan link</button>
-        <span id="cbShareFeedback" role="status"></span></div>
-    </header>
-    <p class="cb-message" id="cbStatus" role="status"></p>
-    <p class="cb-sr-only" id="cbLive" role="status"></p>
-    <section class="cb-panel cb-start" id="cbStart" aria-labelledby="cbStartTitle" hidden>
-      <div class="cb-start-icon">${icon}</div>
-      <h2 id="cbStartTitle">Plan your shipment</h2>
-      <p>Combine marble bundles, estimate shipment weight, and see what fits in the remaining space.</p>
-      <div class="cb-start-actions">
-        <button type="button" id="cbSelectInventory" class="cb-primary">Select an inventory lot</button>
-        <button type="button" id="cbAddSaved" class="cb-secondary">Add from My List</button>
-        <button type="button" id="cbBrowseInventory" class="cb-secondary">Browse inventory</button>
-      </div>
-      <p class="cb-start-feedback" id="cbStartFeedback" role="status"></p>
-    </section>
-    <div class="cb-grid" id="cbBuilder" hidden>
-      <section class="cb-panel cb-plan" id="cbPlanPanel" aria-labelledby="cbPlanTitle">
-        <div class="cb-panel-head">
-          <h2 id="cbPlanTitle">Container 1</h2>
-          <div class="cb-plan-actions">
-            <button type="button" id="cbOptimize" class="cb-secondary" hidden>Optimize load</button>
-            <button type="button" id="cbAddContainer" class="cb-secondary">+ Container</button>
-          </div>
-        </div>
-        <div class="cb-tabs" id="cbTabs" role="group" aria-label="Choose a container"></div>
-        <p id="cbApprovalNote" class="cb-approval-note">Estimated shipment plan. Route limits are unverified. Final logistics approval is required.</p>
-        <div id="cbPlacement" tabindex="-1"></div>
-        <div id="cbPlan"></div>
-        <section id="cbSuggestions" aria-labelledby="cbSuggestionsTitle"></section>
-        <div class="cb-options">
-          <details class="cb-equipment" id="cbEquipment">
-            <summary>Equipment and payload settings <span id="cbCurrentType"></span></summary>
-            <div id="cbSettings"></div>
-          </details>
-          <details class="cb-equipment" id="cbPacking">
-            <summary>Packing assumptions and weight calculation</summary>
-            <div id="cbPackingDetails"></div>
-          </details>
-        </div>
-      </section>
-      <div class="cb-sidebar" id="cbMaterialsPanel">
-        <section class="cb-panel cb-picker" aria-labelledby="cbPickerTitle">
-          <div class="cb-panel-head">
-            <h2 id="cbPickerTitle">Add inventory bundles</h2>
-            <button type="button" id="cbShowAllLots" class="cb-secondary" hidden>Show all inventory lots</button>
-          </div>
-          <label class="cb-lot-search">Search materials or block numbers<input id="cbLotSearch" type="search" autocomplete="off"></label>
-          <p class="cb-message" id="cbPickerFeedback" role="status" hidden></p>
-          <form id="cbAddLot" class="cb-add">
-            <label>Inventory lot<select id="cbInventory" required><option value="">Choose a lot</option></select></label>
-            <label>Bundles<select id="cbAddCount" required disabled><option value="1">1</option></select></label>
-            <button type="submit" id="cbAddButton" class="cb-primary" disabled>Add</button>
-          </form>
+    <header class="cb-bar"><div>
+      <button id="cbBack" autofocus>${back} Inventory</button>
+      <button id="cbShare">${symbol('M9 5l3-3 3 3M12 2v13M6 9H4v12h16V9h-2')}<span>Copy plan link</span></button>
+    </div></header>
+    <main class="cb-main">
+      <span id="cbShareFeedback" role="status"></span>
+      <div class="cb-titlerow"><h1 id="cbWorkspaceTitle">Container plan</h1>
+        <button class="cb-action" id="cbAddContainer">${plus} Add container</button></div>
+      <p class="cb-message" id="cbStatus" role="status" hidden></p>
+      <p class="cb-sr-only" id="cbLive" role="status"></p>
+      <div id="cbTabs" role="group" aria-label="Choose a container"></div>
+      <div id="cbPlacement" tabindex="-1"></div>
+      <div id="cbBuilder">
+        <section id="cbPlanPanel" aria-label="Container layout">
+          <div id="cbPlan" tabindex="-1"></div>
         </section>
-        <section class="cb-panel cb-selection" aria-labelledby="cbLotsTitle">
-          <h2 id="cbLotsTitle">Selected lots <span id="cbLotCount" class="cb-count"></span></h2>
+        <section class="cb-selection" aria-labelledby="cbLotsTitle">
+          <div class="cb-row"><h2 id="cbLotsTitle">Selected lots</h2><button id="cbBrowseInventory" class="cb-link">${plus} Add lots</button></div>
           <div id="cbLots"></div>
+          <div class="cb-row cb-optimization"><button id="cbOptimize" class="cb-link" hidden>Optimize load</button><div id="cbMove"></div></div>
+        </section>
+        <section class="cb-options" aria-labelledby="cbSettingsTitle">
+          <h2 id="cbSettingsTitle">Equipment &amp; payload</h2>
+          <div id="cbSettings"></div>
         </section>
       </div>
-    </div>
-    <section class="cb-quote" id="cbQuote" hidden>
-      <label>Delivery destination <input id="cbDestination" autocomplete="off" maxlength="100" placeholder="City or port, country"></label>
-      <div class="cb-quote-actions">
-        <button type="button" class="cb-primary" id="cbReviewQuote" disabled>Review quote request</button>
-      </div>
-    </section>
-    <p class="cb-foot" id="cbStartApproval">Estimated shipment plan · subject to logistics approval</p>
-  </div>`;
+      <section id="cbSuggestions" aria-labelledby="cbSuggestionsTitle">
+        <div class="cb-row">
+          <h2 id="cbSuggestionsTitle" tabindex="-1">Complete your container</h2>
+          <div class="cb-arrows"><button data-scroll="-1" aria-label="Previous materials">${back}</button><button data-scroll="1" aria-label="Next materials">${next}</button></div>
+        </div>
+        <div class="cb-tools">
+          <p id="cbFitCaption" role="status"></p>
+          <div class="cb-filter">
+            <label>${symbol('M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0ZM16 16l5 5')}
+              <input id="cbLotSearch" type="search" placeholder="Material or block" aria-label="Search material or block"></label>
+            <button id="cbSaved" aria-pressed="false">${symbol('M12 21L3.7 12.6C-1.4 6.5 6 0 12 6.2 18 0 25.4 6.5 20.3 12.6Z')} My List</button>
+          </div>
+        </div>
+        <div id="cbRail" role="list" aria-label="Inventory bundles" tabindex="0"></div>
+      </section>
+      <footer class="cb-bottom">
+        <p id="cbPackingDetails"></p>
+        <div class="cb-request">
+          <div id="cbShipmentTotal"></div>
+          <button class="cb-action cb-dark" id="cbReviewQuote">${chat} Request quote</button>
+        </div>
+      </footer>
+    </main>`;
   document.body.append(workspace);
   window.LucraContainerDisplay.bindDiagram($('cbPlan'));
+  const detail = document.createElement('dialog');
+  detail.id = 'cbPhoto';
+  detail.className = 'container-builder';
+  detail.setAttribute('aria-label', 'Material photos');
+  document.body.append(detail);
   let products = new Map();
-  let pickerSearchIndex;
-  let state;
-  let active = 0;
-  let highlighted = null;
-  let shipment;
-  let saveToLocalDraft = true;
-  let pickerScope = 'inventory';
-  let showingPlan = false;
-  let browseOnClose = false;
-  const compactLayout = matchMedia('(max-width:1024px)');
+  let pickerSearchIndex, state, shipment;
+  let active = 0, highlighted = null;
+  let saveToLocalDraft = true, savedOnly = false;
   const quantity = id => core.quantity(state, id, products.get(id));
+  const sum = (units, key) => units.reduce((n, unit) => n + (unit[key] || 0), 0);
 
-  function open(records, requested = [], { hash = '', quote = false, prepared, fromSummary = false, container = 0 } = {}) {
+  function open(records, requested = [], { hash = '', quote = false, prepared, container = 0, arrival = '' } = {}) {
     if (!records) return;
     products = core.indexLots(records);
     pickerSearchIndex = window.LucraInventorySearch.createIndex([...products.values()], lucraMaterialSearchAliases);
     const sharedPlan = hash.startsWith('#plan=');
     saveToLocalDraft = !sharedPlan && !prepared?.separate;
-    if (prepared) {
-      state = prepared.state;
-    } else {
-      try {
-        const draft = sharedPlan ? decodeURIComponent(hash.slice(6)) : localStorage.getItem(core.draftKey);
-        state = core.restoreDraft(draft);
-      } catch {
-        state = core.restoreDraft();
-      }
-    }
+    if (prepared) state = prepared.state;
+    else if (sharedPlan) state = window.LucraPlanQuote.read(hash.slice(6));
+    else state = structuredClone(window.LucraContainerCart.snapshot().state);
     active = container;
-    $('cbBack').textContent = fromSummary ? '← Back to plan' : '← Back to inventory';
-    setMobilePanel('plan', false);
-    delete workspace.dataset.diagramZoom;
     highlighted = null;
-    pickerScope = 'inventory';
-    browseOnClose = false;
-    $('cbStartFeedback').textContent = '';
-    $('cbEquipment').open = false;
-    $('cbPacking').open = false;
-    $('cbDestination').value = state.destination ?? '';
-    $('cbInventory').value = '';
+    savedOnly = false;
     $('cbLotSearch').value = '';
-    const entering = [];
-    let skipped = 0;
-    let reserved = 0;
+    $('cbSaved').setAttribute('aria-pressed','false');
+    const entering = arrival ? [arrival] : [];
+    let skipped = 0, reserved = 0;
     for (const id of [...new Set(requested)].slice(0, 100)) {
       if (state.lots.some(item => item.id === id)) continue;
       const lot = products.get(id);
@@ -151,126 +103,70 @@
     }
     const saved = !prepared || !saveToLocalDraft || saveDraft();
     $('cbStatus').textContent = [
-      prepared?.separate ? 'Separate plan. Your saved plan is unchanged. Copy this plan’s link to keep it.' : '',
-      !saved ? 'This plan could not be saved on this device. Copy the plan link to keep it.' : '',
+      sharedPlan ? 'Shared plan · Changes here won’t replace your saved plan.' : '',
+      prepared?.separate ? 'Separate plan. Copy the link to keep it.' : '',
+      !saved ? 'Could not save this plan on this device. Copy the link to keep it.' : '',
       skipped ? `${plural(skipped, 'unavailable lot')} skipped.` : '',
-      reserved ? `${plural(reserved, 'reserved lot')} can be added manually after confirming availability.` : '',
+      reserved ? `${plural(reserved, 'reserved lot')} need confirmation.` : '',
     ].filter(Boolean).join(' ');
     $('cbStatus').hidden = !$('cbStatus').textContent;
-    showingPlan = sharedPlan || window.LucraContainerSelection.hasDraft(state);
     const previousCount = state.containers.length;
-    const nextShipment = prepared?.shipment ?? (entering.length ? persist(core.planAfterBundleChange(state, products, { entering })) :
-      core.planSavedShipment(state, products));
+    const nextShipment = prepared?.shipment ?? (requested.length && entering.length
+      ? persist(core.planAfterBundleChange(state, products, { entering })) : core.planSavedShipment(state, products));
+    if (!workspace.open) workspace.showModal();
     render({ enteringBundles: prepared?.entering ?? entering, nextShipment,
       automaticAdded: prepared?.automaticAdded ?? state.containers.length - previousCount });
-    if (!workspace.open) workspace.showModal();
     workspace.scrollTop = 0;
-    if (quote && !$('cbQuote').hidden) openQuote();
+    $('cbRail').scrollLeft = 0;
+    if (sharedPlan && state.lots.length && new URLSearchParams(location.search).get('view') === 'quote') {
+      window.LucraPlanQuote.open({state, shipment, products});
+    } else if (quote) openQuote();
   }
 
-  function renderAddCount() {
-    const id = $('cbInventory').value;
-    const count = $('cbAddCount');
-    const chosen = Number(count.value) || 1;
-    const available = id ? products.get(id).units.length - quantity(id) : 0;
-    count.innerHTML = available ? Array.from({ length: available }, (_, index) => {
-      const number = index + 1;
-      return `<option value="${number}">${number === available && available > 1 ? `All ${number}` : number}</option>`;
-    }).join('') : '<option value="1">1</option>';
-    count.value = String(Math.min(chosen, available || 1));
-    count.disabled = $('cbAddButton').disabled = !available;
-  }
-
-  function pickerLots(scope) {
-    const choices = scope === 'saved'
-      ? selectedPresentationProducts().map(product => {
-        const id = productKey(product);
-        return [id, products.get(id)];
-      })
-      : [...products];
-    return choices.filter(([id, lot]) => lot && lot.units.length > quantity(id));
-  }
-
-  let pickerOptions;
-  function renderPicker() {
-    const selected = $('cbInventory').value;
-    const choices = pickerLots(pickerScope);
-    const query = $('cbLotSearch').value.trim();
-    const result = query ? pickerSearchIndex.match(query) : null;
-    const matched = result ? new Set(result.products) : null;
-    const visible = matched ? choices.filter(([,lot]) => matched.has(lot)) : choices;
-    $('cbPickerTitle').textContent = pickerScope === 'saved' ? 'Add from My List' : 'Add inventory bundles';
-    $('cbShowAllLots').hidden = pickerScope !== 'saved';
-    const feedback = $('cbPickerFeedback');
-    feedback.hidden = visible.length > 0;
-    feedback.textContent = !choices.length ? (pickerScope === 'saved'
-      ? 'No more bundles can be added from My List. Browse all inventory lots to keep building.'
-      : 'No inventory lots currently have bundles available to add.')
-      : visible.length ? '' : result?.ambiguousCode ? 'More than one block has that number. Include its letter prefix.'
-      : 'No lots match this search.';
-    const options = '<option value="">Choose a lot</option>' +
-      visible.map(([id, lot]) => `<option value="${escape(id)}">${escape(lotLabel(lot))}${lot.reserved ? ' · Reserved' : ''}</option>`).join('');
-    if (options !== pickerOptions) {
-      pickerOptions = options;
-      $('cbInventory').innerHTML = options;
-      $('cbInventory').value = selected;
-    }
-    if ($('cbInventory').selectedIndex < 0) $('cbInventory').selectedIndex = 0;
-    renderAddCount();
-  }
-
-  function lotThumbnail(lot) {
-    const photo = productThumbnailImage(lot);
+  function lotThumbnail(lot, lazy = false) {
+    const photo = lot && productThumbnailImage(lot);
     const src = photo?.thumbSrc || photo?.src;
     return `<span class="cb-lot-photo" aria-hidden="true"><span class="cb-photo-placeholder">No photo</span>
-      ${src ? `<img src="${escape(src)}" alt="" loading="lazy">` : ''}</span>`;
+      ${src ? `<img src="${escape(src)}" alt="" loading="${lazy ? 'lazy' : 'eager'}" referrerpolicy="no-referrer">` : ''}</span>`;
   }
-
-  function lotMeasurement(units, key, formatValue) {
-    const known = units.filter(unit => Number.isFinite(unit[key]));
-    if (!known.length) return 'Unavailable';
-    const value = formatValue(known.reduce((sum, unit) => sum + unit[key], 0));
-    return value + (known.length < units.length ? ' (known only)' : '');
-  }
-
   function renderLots() {
-    $('cbLotCount').textContent = state.lots.length;
-    $('cbLots').innerHTML = state.lots.map(item => {
+    const multi = shipment.plans.length > 1;
+    const loaded = shipment.plans[active].units;
+    const relevant = state.lots.filter(item => loaded.some(u => u.lotId === item.id) || placementIssues.has(item.id));
+    $('cbLots').innerHTML = relevant.map(item => {
       const lot = products.get(item.id);
       const qty = lot ? quantity(item.id) : 0;
-      const confirmReserved = core.needsReservedConfirmation(state, item.id, lot);
-      const units = shipment.selected.get(item.id) ?? [];
-      const slabs = units.reduce((sum, unit) => sum + unit.slabs, 0);
-      const positions = shipment.plans.flatMap((plan, i) => {
-        const count = plan.units.filter(unit => unit.lotId === item.id).length;
-        return count ? [`${plural(count, 'bundle')} in Container ${i + 1}`] : [];
-      });
+      const units = loaded.filter(u => u.lotId === item.id);
       const issues = placementIssues.get(item.id);
       const name = escape(lotLabel(lot));
-      const lotName = `<span class="cb-lot-color" style="background:${lotColor(item.id)}"></span>${escape(lot?.name ?? 'Unavailable lot')}`;
+      const code = lot?.code && lot.code !== '—' ? escape(lot.code) : '';
+      const confirm = core.needsReservedConfirmation(state, item.id, lot);
+      const shared = multi && qty !== units.length;
+      const measure = units.length ? `${plural(sum(units,'slabs'),'slab')} · ${format.format(sum(units,'sqm'))} m² · ${roundKg(sum(units,'kg'))}` : 'Needs review';
+      const controls = !lot?.units.length ? '' : confirm
+        ? '<button class="cb-link" data-review-reserved>Review reserved lot</button>'
+        : quantityMarkup(qty, lot.units.length, lotLabel(lot), lot.reserved, !lot.units[0].length);
       return `<article class="cb-lot" data-id="${escape(item.id)}">
-        <div class="cb-lot-head">${lotThumbnail(lot)}<div class="cb-lot-identity"><h3>${positions.length ?
-          `<button type="button" class="cb-lot-focus" data-highlight aria-pressed="${highlighted === item.id}" aria-label="Highlight ${name} in the diagram">${lotName}</button>` : lotName}</h3>
-        ${lot?.code && lot.code !== '—' ? `<p class="cb-detail">Block ${escape(lot.code)}</p>` : ''}</div>
-        <button type="button" class="cb-secondary cb-remove" data-remove aria-label="Remove all bundles of ${name}">Remove</button></div>
-        ${lot?.reserved ? reservedLabel : ''}
-        ${units.length ? `<dl class="cb-lot-metrics">
-          <div><dt>Selected bundles</dt><dd>${units.length}</dd></div>
-          <div><dt>Selected slabs</dt><dd>${slabs}</dd></div>
-          <div><dt>Selected area</dt><dd>${lotMeasurement(units, 'sqm', area => format.format(area) + ' m²')}</dd></div>
-          <div><dt>Est. weight</dt><dd>${lotMeasurement(units, 'kg', roundKg)}</dd></div>
-        </dl>` : '<p class="cb-detail">Selection needs review</p>'}
-        ${positions.length ? `<ul class="cb-lot-positions"><li>${positions.join('</li><li>')}</li></ul>` : ''}
-        ${issues ? `<p class="cb-lot-issue">${issues.count ? `${plural(issues.count, 'bundle')} need${issues.count === 1 ? 's' : ''} review · ` : ''}${escape([...issues.reasons].join(' · '))}</p>` : ''}
-        ${units.filter(unit => unit.slabs < unit.originalSlabs).map(unit =>
-          `<p class="cb-lot-adjusted">${plural(unit.originalSlabs - unit.slabs, 'slab')} left out of this load
-          <button type="button" class="cb-secondary" data-restore-size="${unit.number}">Restore bundle ${unit.number} to ${unit.originalSlabs} slabs</button></p>`).join('')}
-        ${lot?.units.length ? confirmReserved ?
-          '<button type="button" class="cb-secondary cb-review-reserved" data-review-reserved>Review reserved lot</button>' :
-          quantityMarkup(qty, lot.units.length, lotLabel(lot), lot.reserved, !lot.units[0].length) : ''}
-        ${units.length ? `<details class="cb-bundle-details"><summary>Weight by bundle</summary>${bundleEstimates(units)}</details>` : ''}
-        </article>`;
-    }).join('') || '<p class="cb-message">Add bundles from inventory to start a plan.</p>';
+        <div class="cb-lot-row">
+          <button class="cb-visual" data-photo="${escape(item.id)}" aria-label="View ${name}" ${lot?.images?.length ? '' : 'disabled'}>${lotThumbnail(lot)}</button>
+          <div class="cb-lot-identity">
+            <h3><button data-highlight aria-pressed="${highlighted===item.id}" ${units.length?'':'disabled'} aria-label="Highlight ${name}">${escape(lot?.name || 'Unavailable lot')}</button></h3>
+            <p>${code}${lot?.reserved ? ' · Reserved' : ''}${multi ? ' · '+plural(units.length,'bundle')+' here' : ''}</p>
+          </div>
+          ${shared ? `<button class="cb-link" data-manage>${plural(qty,'bundle')} total</button>` : !confirm ? controls : ''}
+          <p class="cb-lot-measure">${measure}</p>
+        </div>
+        ${issues ? `<p class="cb-lot-issue">${escape([...issues.reasons].join(' · '))}</p>` : ''}
+        ${confirm ? controls : ''}
+        <details class="cb-bundle-details"><summary>Bundle details</summary>
+          ${shared && !confirm ? `<p>Quantity across all containers</p>${controls}` : ''}
+          ${bundleEstimates(units)}
+          ${units.filter(u => u.slabs < u.originalSlabs).map(u =>
+            `<button class="cb-link" data-restore-size="${u.number}">Restore bundle ${u.number} to ${u.originalSlabs} slabs</button>`).join('')}
+          <button class="cb-link cb-remove" data-remove aria-label="Remove all bundles of ${name}">Remove lot from plan</button>
+        </details>
+      </article>`;
+    }).join('') || '<p class="cb-empty">Choose a photo below to see the stone and add your first bundle.</p>';
   }
 
   let placementIssues = new Map();
@@ -287,119 +183,199 @@
         issue.reason === 'Bundle weight unavailable' && lot?.sqm == null ? 'Missing slab area' : issue.reason;
       item.reasons.add(reason);
     }
-    const placed = shipment.plans.reduce((sum, plan) => sum + plan.units.length, 0);
     const pending = [...placementIssues.values()].reduce((sum, issue) => sum + issue.count, 0);
     const unknown = [...placementIssues.values()].some(issue => issue.unknown);
-    const total = placed + pending;
-    const heading = (shipment.plans.length > 1 ? 'Shipment · ' : '') + (unknown ? `${plural(placed, 'bundle')} placed` : `${placed} of ${total} ${total === 1 ? 'bundle' : 'bundles'} placed`);
-    $('cbPlacement').innerHTML = state.lots.length || feedback ? `<div class="cb-placement ${placementIssues.size ? 'cb-placement-review' : ''}" role="status">
-      ${state.lots.length ? `<div><strong>${heading}</strong>${placementIssues.size ? `<span>${unknown ? `${plural(placementIssues.size, 'lot')} need${placementIssues.size === 1 ? 's' : ''} review` :
-        `${pending} need${pending === 1 ? 's' : ''} ${[...placementIssues.values()].every(issue => [...issue.reasons].every(reason => reason.startsWith('Missing') || reason === 'Bundle weight unavailable')) ? 'packing data' : 'review'}`}</span>` : ''}</div>
-        ` : ''}
-      ${automaticAdded ? `<p class="cb-auto-container-note">${automaticContainerTitle(shipment.plans.length - automaticAdded + 1, automaticAdded)}. The existing load reached a packing limit.</p>` : ''}
-      ${feedback ? `<p class="cb-auto-container-note">${escape(feedback)}</p>` : ''}
-      </div>` : '';
+    $('cbPlacement').innerHTML = [
+      automaticAdded ? automaticContainerTitle(shipment.plans.length - automaticAdded + 1, automaticAdded) + '.' : '',
+      feedback, placementIssues.size ? `${unknown ? plural(placementIssues.size,'lot') : plural(pending,'bundle')} pending review.` : ''
+    ].filter(Boolean).map(msg => `<p>${escape(msg)}</p>`).join('');
   }
 
-  function renderSuggestions(plan) {
-    const canSuggest = core.suggestionCheck(plan);
-    const suggestions = plan.units.length && !shipment.waiting.length ? [...products]
-      .filter(([, lot]) => !lot.reserved)
-      .map(([id, lot]) => ({ id, lot, unit: (shipment.available.get(id) ?? lot.units).find(canSuggest) }))
-      .filter(({ unit }) => unit)
-      .sort((a, b) => b.unit.kg - a.unit.kg).slice(0, 3) : [];
-    const description = suggestions.length ? `These bundles fit the current plan for Container ${active + 1}.`
-      : !plan.units.length ? 'Add a bundle to see what else fits.'
-      : shipment.waiting.length ? 'Review bundles waiting for space to see additional options.'
-      : 'No additional available bundles fit this container’s current weight and space limits.';
-    $('cbSuggestions').innerHTML = `<h3 id="cbSuggestionsTitle" tabindex="-1">Complete your container</h3>
-      <p>${description}</p>${suggestions.length ? `<ul class="cb-suggestion-list">${suggestions.map(({ id, lot, unit }) => `
-        <li>${lotThumbnail(lot)}<div class="cb-suggestion-info">
-          <strong>${escape(lot.name)}</strong>
-          <p>${lot.code && lot.code !== '—' ? `Block ${escape(lot.code)} · ` : ''}1 bundle</p>
-          <p>+${roundKg(unit.kg)} · +${format.format(unit.sqm)} m²</p>
-        </div>
-        <button type="button" class="cb-secondary" data-suggest="${escape(id)}" aria-label="Add one bundle of ${escape(lotLabel(lot))} to Container ${active + 1}">+ Add</button></li>`).join('')}</ul>` : ''}`;
-    return suggestions.length > 0;
+  // Ask the same placement engine that commits the next bundle. The first
+  // eligible source in the pool is the one planShipment will actually use.
+  const candidates = new Map();
+  function buildCandidates() {
+    candidates.clear();
+    const checks = shipment.plans.map(plan => core.suggestionCheck(plan));
+    const empty = core.planShipment({containers:[core.nextContainerConfig(state)], lots:[]},products).plans[0];
+    const fitsNew = core.suggestionCheck(empty);
+    for (const [id, lot] of products) {
+      if (lot.inProduction || !lot.units.length || quantity(id) >= lot.units.length) continue;
+      const pool = shipment.available.get(id) ?? lot.units.slice(quantity(id));
+      if (!pool.length) continue;
+      let target = active;
+      let unit = pool.find(checks[active]);
+      if (!unit) {
+        target = checks.findIndex(check => (unit = pool.find(check)));
+        if (target < 0 && shipment.plans.length < 100) unit = pool.find(fitsNew);
+      }
+      const reserved = core.needsReservedConfirmation(state,id,lot);
+      const fits = target === active && !lot.reserved;
+      const label = lot.reserved ? 'Reserved' : fits ? 'Fits here' : !unit ? 'Needs review'
+        : target < 0 ? 'New container' : 'Fits Container ' + (target+1);
+      const action = !unit ? 'Review details' : reserved ? 'Check availability' : target < 0 ? 'Add to new container'
+        : target !== active ? 'Add to Container '+(target+1) : 'Add bundle';
+      candidates.set(id, {id,lot,target,unit,fits,reserved,label,action});
+    }
   }
+
+  function renderRail(reset = false) {
+    const rail = $('cbRail');
+    const scroll = rail.scrollLeft;
+    const query = $('cbLotSearch').value.trim();
+    const matches = query ? new Set(pickerSearchIndex.match(query).products) : null;
+    const saved = savedOnly ? new Set(selectedPresentationProducts().map(productKey)) : null;
+    const items = [...candidates.values()].filter(row => (!saved || saved.has(row.id)) && (!matches || matches.has(row.lot)));
+    items.sort((a,b) => Number(b.fits)-Number(a.fits) || Number(a.lot.reserved)-Number(b.lot.reserved)
+      || Number(!a.unit)-Number(!b.unit) || Number(a.target<0)-Number(b.target<0));
+    const count = items.filter(row=>row.fits).length;
+    $('cbFitCaption').textContent = !items.length ? savedOnly ? 'No matching bundles in My List.' : 'No matching bundles.'
+      : count ? `${plural(count,'lot')} ${count===1?'fits':'fit'} Container ${active+1}${count<items.length?' · Other materials follow':''}`
+      : `No matching bundles fit Container ${active+1}. See other options below.`;
+    rail.innerHTML = items.map(({id,lot,unit,label,fits,action}) => `
+      <article class="cb-material" role="listitem">
+        <button type="button" data-photo="${escape(id)}" aria-label="View photos of ${escape(lotLabel(lot))}">
+          ${lotThumbnail(lot,true)}
+          <span class="cb-fit-label ${fits?'is-fit':''}">${escape(label)}</span>
+        </button>
+        <h3>${escape(lot.name)}</h3>
+        <p>${escape(lot.code || '—')}${unit ? ' · ' + plural(unit.slabs,'slab') : ''}</p>
+        <p>${unit ? format.format(unit.sqm)+' m² · '+roundKg(unit.kg) : 'Packing details needed'}</p>
+        <button class="cb-material-add" ${unit?'data-suggest':'data-photo'}="${escape(id)}" aria-label="${escape(action+' · '+lotLabel(lot))}">${unit?plus:''}${escape(action)}</button>
+      </article>`).join('');
+    rail.scrollLeft = reset ? 0 : scroll;
+    updateArrows();
+  }
+  function updateArrows() {
+    const rail = $('cbRail');
+    $('cbSuggestions').querySelector('[data-scroll="-1"]').disabled = rail.scrollLeft <= 2;
+    $('cbSuggestions').querySelector('[data-scroll="1"]').disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth-2;
+  }
+  $('cbRail').addEventListener('scroll',updateArrows,{passive:true});
+  new ResizeObserver(updateArrows).observe($('cbRail'));
+  $('cbLotSearch').addEventListener('input',()=>renderRail(true));
+  $('cbSaved').addEventListener('click', () => {
+    savedOnly = !savedOnly;
+    $('cbSaved').setAttribute('aria-pressed',String(savedOnly));
+    renderRail(true);
+  });
+  $('cbSuggestions').addEventListener('click',event=>{
+    const arrow = event.target.closest('[data-scroll]');
+    const card = $('cbRail').firstElementChild;
+    if (!arrow || !card) return;
+    const width = card.getBoundingClientRect().width + 16;
+    const visible = Math.max(1, Math.floor(($('cbRail').clientWidth+16)/width));
+    $('cbRail').scrollBy({left:Number(arrow.dataset.scroll)*width*visible,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+  });
+
+  function showPhotos(id) {
+    const lot = products.get(id);
+    if (!lot) return;
+    const row = candidates.get(id);
+    const images = lot.images || [];
+    let at = Math.max(0, images.indexOf(productThumbnailImage(lot)));
+    detail.innerHTML = `<div class="cb-row"><h2>${escape(lot.name)}</h2><button aria-label="Close photos" data-done>${cross}</button></div>
+      <div class="cb-hero-photo">
+        <img alt="" referrerpolicy="no-referrer"><span role="status"></span>
+        ${images.length>1 ? `<button data-skip="-1" aria-label="Previous photo">${back}</button><button data-skip="1" aria-label="Next photo">${next}</button>` : ''}
+      </div>
+      <p>${escape(lot.code)} · ${escape([lot.finish,lot.reserved?'Reserved':''].filter(Boolean).join(' · ')||'Slab photos')}</p>
+      ${row?.unit?`<div class="cb-row"><p>${plural(row.unit.slabs,'slab')} · ${format.format(row.unit.sqm)} m² · ${roundKg(row.unit.kg)}</p>
+        <button class="cb-action cb-dark" data-suggest="${escape(id)}">${escape(row.action)}</button></div>`
+        : row ? '<p>Check measurements and payload before adding this bundle.</p>' : ''}`;
+    const image=detail.querySelector('img');
+    const caption=detail.querySelector('[role=status]');
+    function load() {
+      const photo = images[at];
+      image.hidden = !photo;
+      caption.textContent = photo ? (at+1)+' / '+images.length : 'No photo available';
+      if (photo) {
+        image.alt=lot.name+' · '+(at+1);
+        image.onerror=()=>{image.hidden=true;caption.textContent='Photo unavailable'};
+        image.src = photo.src || photo.thumbSrc;
+      }
+    }
+    detail.onclick = event => {
+      const step=event.target.closest('[data-skip]');
+      if (step) { at=(at+Number(step.dataset.skip)+images.length)%images.length; load(); }
+      if (event.target.closest('[data-done]')) detail.close();
+      if (event.target.closest('[data-suggest]')) { detail.close(); suggest(id); }
+    };
+    load();
+    detail.showModal();
+  }
+  async function suggest(id) {
+    const row = candidates.get(id);
+    if (!row?.unit || !settingsValid()) return;
+    if (row.reserved && !await confirmReservedLot(row.lot)) return;
+    if (row.target < 0) {
+      if (state.containers.length>=100) return;
+      state.containers.push(core.nextContainerConfig(state));
+    }
+    const target = row.target < 0 ? state.containers.length-1 : row.target;
+    const accepted = setBundleCount(id, quantity(id)+1, row.reserved, target);
+    if (!accepted && row.target < 0) state.containers.pop();
+    if (accepted) {
+      $('cbPlan').focus({preventScroll:true});
+      $('cbPlanPanel').scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }
+  workspace.addEventListener('click',event=>{
+    const button=event.target.closest('[data-photo],[data-suggest]');
+    if (!button) return;
+    if (button.dataset.photo) showPhotos(button.dataset.photo);
+    else suggest(button.dataset.suggest);
+  });
+  workspace.addEventListener('error',event=>{
+    if (event.target.matches?.('.cb-lot-photo img')) event.target.hidden=true;
+  },true);
 
   function renderPlan(updateControls, enteringBundles = [], exiting = null) {
     const plan = shipment.plans[active];
-    const { config, spec, limit, units, kg, area, layout } = plan;
-    const { fill, bundleSpaces } = core.spaceUsage([plan]);
-    const payload = kg / limit * 100;
-    const floor = fill * 100;
-    const slabs = units.reduce((sum, unit) => sum + unit.slabs, 0);
-    const summary = `Container ${active + 1} · ${roundKg(kg).replace(' kg', '')} / ${roundKg(limit)} · ${plural(slabs, 'slab')} · ${format.format(area)} m²`;
-    if ($('cbMobileSummary').textContent !== summary) $('cbMobileSummary').textContent = summary;
+    const {config, spec, units, kg, limit, area, layout} = plan;
+    const percent = Math.round(kg / limit * 100);
     const tabs = $('cbTabs');
-    tabs.hidden = shipment.plans.length === 1;
-    $('cbPlanTitle').textContent = `Container ${active + 1} · ${config.type} ft Standard`;
-    tabs.innerHTML = shipment.plans.map((plan, i) => {
-      const matching = highlighted ? plan.units.filter(unit => unit.lotId === highlighted).length : 0;
-      return `<button type="button" data-select="${i}" aria-pressed="${active === i}">
-        <strong>Container ${i + 1}</strong>
-        <small>${plan.config.type} ft · ${plan.units.length ? plural(plan.units.length, 'bundle') : 'Empty'}${matching ?
-          ` <span class="cb-tab-match" aria-label="${plural(matching, 'highlighted bundle')}">${matching}</span>` : ''}</small></button>`;
-    }).join('');
-    const currentTab = tabs.querySelector('[aria-pressed="true"]');
-    if (!tabs.hidden && currentTab) {
-      const tabBounds = currentTab.getBoundingClientRect();
-      const bounds = tabs.getBoundingClientRect();
-      if (tabBounds.right > bounds.right - 4) tabs.scrollLeft += tabBounds.right - bounds.right + 4;
-      else if (tabBounds.left < bounds.left + 4) tabs.scrollLeft -= bounds.left - tabBounds.left + 4;
+    const multi = shipment.plans.length > 1;
+    $('cbWorkspaceTitle').textContent = multi ? 'Container plan' : 'Container 1';
+    $('cbAddContainer').title = 'Add a ' + config.type + ' ft container';
+    tabs.hidden = !multi;
+    tabs.innerHTML = multi ? shipment.plans.map((p,i) =>
+      `<button data-select="${i}" aria-pressed="${i===active}"><strong>Container ${i+1}</strong>
+       <small>${p.config.type} ft · ${p.units.length?plural(p.units.length,'bundle'):'Empty'}</small></button>`).join('') : '';
+    const tab = tabs.querySelector('[aria-pressed=true]');
+    if (tab) {
+      const t = tab.getBoundingClientRect(), r = tabs.getBoundingClientRect();
+      if (t.right > r.right) tabs.scrollLeft += t.right-r.right+3;
+      else if (t.left < r.left) tabs.scrollLeft -= r.left-t.left+3;
     }
     const warnings = [];
-    if (config.limit > spec.payload) warnings.push('Planning limit capped at equipment payload.');
-    const lengthNote = longSlabNote(plan);
-    if (lengthNote) warnings.push(lengthNote);
-    $('cbAddContainer').title = `Add a ${config.type} ft container with the current settings`;
-    $('cbCurrentType').textContent = `${config.type} ft standard`;
-    if (updateControls) $('cbSettings').innerHTML = `<div class="cb-settings">
-      <label>Equipment<select id="cbType"><option value="20" ${config.type === '20' ? 'selected' : ''}>20 ft standard</option><option value="40" ${config.type === '40' ? 'selected' : ''}>40 ft standard</option></select></label>
-      <label>Planning payload (kg)<input id="cbLimit" type="number" inputmode="numeric" min="1" max="100000" step="any" placeholder="${spec.payload}" value="${config.limit ?? ''}"></label>
-      <label>Securing allowance (kg)<input id="cbSecuring" type="number" inputmode="numeric" min="0" max="10000" step="any" placeholder="Unverified" value="${config.securing ?? ''}"></label>
-      ${active < state.containers.length && state.containers.length > 1 && !units.length ? '<button type="button" id="cbRemoveContainer" class="cb-remove">Remove empty container</button>' : ''}
-      </div><p class="cb-detail"><a href="https://www.hapag-lloyd.com/en/services-information/cargo-fleet/container/${config.type}-standard.html">Equipment payload ${roundKg(spec.payload)}</a> · Interior floor ${spec.length / 1000} × ${spec.width / 1000} m.</p>
-      <p class="cb-detail">Enter a confirmed payload limit and securing allowance for the route when available. Height is checked during logistics review.</p>`;
-    const { slabThicknessMm, addedDepthMm, frameLengthMm, clearanceMm, frameKg, kgPerSqm } = core.packing;
-    $('cbPackingDetails').innerHTML = `<p><strong>Placement</strong> ${layout.zipper ? 'Staggered zipper layout.' : 'Straight layout.'}
-      The estimate uses ${slabThicknessMm} mm slabs, ${addedDepthMm / 20} cm of packaging on each side over the central ${frameLengthMm / 10} cm and ${clearanceMm / 10} cm minimum clearance.</p>
-      <p><strong>Weight</strong> Stone area × ${kgPerSqm} kg/m², plus ${frameKg} kg of packaging per bundle and any securing allowance entered above.</p>`;
-    const remaining = limit - kg;
-    const over = remaining < -1e-8;
-    const hasSuggestions = renderSuggestions(plan);
-    $('cbPlan').innerHTML = `<div class="cb-capacities">
-      <div class="cb-capacity ${over ? 'cb-payload-over' : ''}">
-        <h3>Weight capacity</h3>
-        <strong>${Math.round(payload)}% used</strong>
-        <progress id="cbPayloadBar" aria-label="Weight capacity used" max="100" value="${Math.min(100, payload)}"></progress>
-        <p>${roundKg(kg)} planned · ${over ? `${roundKg(Math.ceil(-remaining - 1e-8))} over limit` :
-          `${format.format(Math.floor(remaining + 1e-8))} kg remaining`}</p>
-        <p>${config.securing == null ? 'Securing allowance unverified' : 'Securing allowance included'}</p>
-      </div>
-      <div class="cb-capacity cb-physical">
-        <h3>${bundleSpaces ? 'Bundle capacity' : 'Physical capacity'}</h3>
-        <strong>${bundleSpaces ? `${units.length} of ${bundleSpaces} spaces used` : `${format.format(floor)}% of floor used`}</strong>
-        ${bundleSpaces ? `<div class="cb-space-meter" aria-hidden="true">${Array.from({ length: bundleSpaces }, (_, i) =>
-          `<i ${i < units.length ? 'class="cb-space-filled"' : ''}></i>`).join('')}</div>` :
-          `<progress aria-label="Estimated floor area used" max="100" value="${Math.min(100, floor)}"></progress>`}
-        <p>Estimated placement</p>
-      </div>
-      </div>
-      <div class="cb-container-totals">
-        <p>${plural(slabs, 'slab')} · ${format.format(area)} m²</p>
-        <div class="cb-diagram-actions">
-          <button type="button" data-cb-zoom aria-pressed="${workspace.dataset.diagramZoom === 'true'}">Zoom diagram</button>
-          ${hasSuggestions ? '<button type="button" data-cb-find-fit>Find bundles that fit ↓</button>' : ''}
-        </div>
-      </div>
-      <p class="cb-diagram-scroll-hint">Swipe sideways to view the full diagram.</p>
-      ${warnings.length ? `<ul class="cb-warning">${warnings.map(warning => `<li>${escape(warning)}</li>`).join('')}</ul>` : ''}
-      ${exiting ? floorDiagram(exiting.plan.spec, exiting.plan.layout, products, [], 'MainExit', exiting.keys) :
-      floorDiagram(spec, layout, products, enteringBundles)}
-      ${bundleSpaces && units.length === bundleSpaces ? '<p class="cb-overflow-note">All bundle spaces are full in this container.</p>' : ''}
-      ${bundleMoveDecision(core.findBundleMove(shipment.plans))}${fitDecision(shipment, products)}`;
+    if (config.limit > spec.payload) warnings.push('The planning limit is capped at '+roundKg(spec.payload)+' for this equipment.');
+    if (kg > limit) warnings.push('The securing allowance exceeds the payload limit.');
+    if (longSlabNote(plan)) warnings.push(longSlabNote(plan));
+    const diagram = exiting ? floorDiagram(exiting.plan.spec, exiting.plan.layout, products, [], 'MainExit', exiting.keys)
+      : floorDiagram(spec, layout, products, enteringBundles);
+    const capacity = spec.bundleSpaces ? `${units.length} of ${spec.bundleSpaces} spaces` : Math.round(layout.fill*100)+'% of floor';
+    $('cbPlan').innerHTML = `${diagram}
+      <div class="cb-row cb-mass"><strong>${roundKg(kg)}<span> / ${roundKg(limit)}</span></strong><b>${percent}%</b></div>
+      <progress id="cbPayloadBar" aria-label="Weight capacity used" max="100" value="${Math.min(100,kg/limit*100)}"></progress>
+      <div class="cb-row cb-remaining"><span>${roundKg(Math.floor(Math.max(0,limit-kg)))} remaining</span><span>${capacity}</span></div>
+      <p class="cb-totals">${plural(units.length,'bundle')} <i>·</i> ${plural(sum(units,'slabs'),'slab')} <i>·</i> ${format.format(area)} m²</p>
+      ${warnings.map(w=>`<p class="cb-warning">${escape(w)}</p>`).join('')}
+      ${fitDecision(shipment,products)}`;
+    $('cbMove').innerHTML = bundleMoveDecision(core.findBundleMove(shipment.plans));
+    if (updateControls) $('cbSettings').innerHTML = `
+      <label>Container size<select id="cbType">
+        ${['20','40'].map(type=>`<option value="${type}" ${config.type===type?'selected':''}>${type} ft standard</option>`).join('')}
+      </select></label>
+      <label>Payload limit<span class="cb-number"><input id="cbLimit" type="number" inputmode="decimal" min="1" max="100000" step="any" placeholder="${spec.payload}" value="${config.limit ?? ''}" aria-label="Payload limit in kilograms"><span>kg</span></span></label>
+      <label>Securing weight<span class="cb-number"><input id="cbSecuring" type="number" inputmode="decimal" min="0" max="10000" step="any" placeholder="Optional" value="${config.securing ?? ''}" aria-label="Securing weight in kilograms"><span>kg</span></span></label>
+      <p class="cb-field-error" id="cbFieldError" role="status" hidden></p>
+      <p>${spec.length/1000} × ${spec.width/1000} m interior · Max payload ${roundKg(spec.payload)}</p>
+      ${multi && !units.length ? '<button class="cb-link cb-remove" id="cbRemoveContainer">Remove empty container</button>' : ''}`;
+    const {slabThicknessMm, addedDepthMm, frameLengthMm, clearanceMm, frameKg, kgPerSqm} = core.packing;
+    $('cbPackingDetails').textContent = `Estimates use ${slabThicknessMm} mm slabs at ${kgPerSqm} kg/m², ${frameKg} kg per frame and any securing weight entered. The ${frameLengthMm/10} cm centered frame adds ${addedDepthMm/20} cm on each side. Minimum clearance is ${clearanceMm/10} cm. Final packing and route limits need confirmation.`;
+    const loaded = shipment.used;
+    $('cbShipmentTotal').innerHTML = loaded.length ? `<b>${plural(loaded.length,'container')} · ${plural(loaded.reduce((n,p)=>n+p.units.length,0),'bundle')}</b><span>${format.format(sum(loaded,'area'))} m² · ${roundKg(sum(loaded,'kg'))} est.</span>` : '<b>No bundles loaded</b>';
     highlightBundles();
   }
 
@@ -409,14 +385,10 @@
     return nextShipment;
   }
 
-  function draftWithDestination() {
-    return { ...state, destination: $('cbDestination').value.trim() };
-  }
-
   function saveDraft() {
     if (!saveToLocalDraft) return false;
     try {
-      localStorage.setItem(core.draftKey, JSON.stringify(draftWithDestination()));
+      localStorage.setItem(core.draftKey, JSON.stringify(state));
       return true;
     } catch { return false; }
   }
@@ -429,53 +401,9 @@
     }
   }
 
-  function updateStartView() {
-    $('cbStart').hidden = $('cbStartApproval').hidden = showingPlan;
-    $('cbBuilder').hidden = $('cbShare').hidden = $('cbJumpQuote').hidden = $('cbQuote').hidden = !showingPlan;
-    $('cbMobileNavigation').hidden = !showingPlan;
-  }
-
-  function setMobilePanel(panel, scroll = true) {
-    workspace.dataset.panel = panel;
-    for (const button of workspace.querySelectorAll('[data-cb-panel]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.cbPanel === panel));
-    }
-    if (scroll) workspace.scrollTop = 0;
-  }
-
-  $('cbMobileNavigation').addEventListener('click', event => {
-    const button = event.target.closest('[data-cb-panel]');
-    if (button) setMobilePanel(button.dataset.cbPanel);
-  });
-
-  function revealPicker(scope) {
-    pickerScope = scope;
-    showingPlan = true;
-    $('cbInventory').value = '';
-    $('cbLotSearch').value = '';
-    renderPicker();
-    updateStartView();
-    if (compactLayout.matches) setMobilePanel('materials');
-    $('cbInventory').focus();
-  }
-
-  $('cbSelectInventory').addEventListener('click', () => revealPicker('inventory'));
-  $('cbAddSaved').addEventListener('click', () => {
-    if (!selectedPresentationProducts().length) {
-      $('cbStartFeedback').textContent = 'My List is empty. Use the heart on a lot to save it, then return here.';
-      return;
-    }
-    if (!pickerLots('saved').length) {
-      $('cbStartFeedback').textContent = 'The saved lots have no estimated bundles available to add. Select another inventory lot.';
-      return;
-    }
-    revealPicker('saved');
-  });
-  $('cbShowAllLots').addEventListener('click', () => revealPicker('inventory'));
   $('cbBrowseInventory').addEventListener('click', () => {
-    browseOnClose = true;
-    for (const dialog of document.querySelectorAll('#productDialog[open], #previewListDialog[open], #previewFilters[open], .preview-comparison[open]')) dialog.close();
-    workspace.close();
+    $('cbSuggestionsTitle').focus({preventScroll:true});
+    $('cbSuggestions').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
   });
 
   let exitTimer;
@@ -495,7 +423,8 @@
     if (!state.lots.some(item => item.id === highlighted)) highlighted = null;
     $('cbShareFeedback').replaceChildren();
     renderPlacement(automaticAdded, feedback);
-    renderPicker();
+    buildCandidates();
+    renderRail();
     renderLots();
     renderPlan(updateControls, enteringBundles, exiting);
     if (exiting) {
@@ -509,11 +438,10 @@
       }, 560 + Math.min((exiting.keys.length - 1) * 90, 220));
     }
     $('cbAddContainer').disabled = shipment.plans.length >= 100;
-    $('cbOptimize').hidden = shipment.plans.length < 2;
+    $('cbOptimize').hidden = shipment.plans.length < 2 || !state.lots.length;
     $('cbShare').disabled = !state.lots.length;
-    updateStartView();
     const canQuote = state.lots.some(item => products.has(item.id) && !core.needsReservedConfirmation(state, item.id, products.get(item.id)));
-    $('cbReviewQuote').disabled = $('cbJumpQuote').disabled = !canQuote;
+    $('cbReviewQuote').disabled = !canQuote;
   }
 
   function setBundleCount(id, requested, includeReserved = false, target = active) {
@@ -540,39 +468,15 @@
   }
   const changeQuantity = (id, delta) => setBundleCount(id, quantity(id) + delta);
 
-  $('cbLotSearch').addEventListener('input', renderPicker);
-  $('cbLotSearch').addEventListener('keydown', event => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    const picker = $('cbInventory');
-    if (picker.options.length === 2) {
-      picker.selectedIndex = 1;
-      $('cbAddCount').selectedIndex = 0;
-      renderAddCount();
-    }
-    picker.focus();
-  });
-  workspace.addEventListener('error', event => {
-    if (event.target.matches?.('.cb-lot-photo img')) event.target.hidden = true;
-  }, true);
-  $('cbInventory').addEventListener('change', () => {
-    $('cbAddCount').selectedIndex = 0;
-    renderAddCount();
-  });
-  $('cbAddLot').addEventListener('submit', async event => {
-    event.preventDefault();
-    const id = $('cbInventory').value;
-    if (!id) return;
-    const addCount = Number($('cbAddCount').value);
-    const lot = products.get(id);
-    const includeReserved = core.needsReservedConfirmation(state, id, lot);
-    if (includeReserved && !(await confirmReservedLot(lot))) return;
-    if (setBundleCount(id, quantity(id) + addCount, includeReserved) && $('cbAddButton').disabled) $('cbInventory').focus();
-  });
   $('cbLots').addEventListener('click', async event => {
     const delta = event.target.closest('[data-cb-quantity]');
     const remove = event.target.closest('[data-remove]');
     const id = event.target.closest('[data-id]')?.dataset.id;
+    if (id && event.target.closest('[data-manage]')) {
+      const details = event.target.closest('[data-id]').querySelector('details');
+      details.open = !details.open;
+      return;
+    }
     if (id && event.target.closest('[data-review-reserved]')) {
       if (await confirmReservedLot(products.get(id))) {
         setBundleCount(id, quantity(id), true);
@@ -610,15 +514,15 @@
     } else if (!changeQuantity(id, Number(delta.dataset.cbQuantity))) return;
     const row = [...$('cbLots').children].find(item => item.dataset.id === id);
     (row?.querySelector(`[data-cb-quantity="${delta?.dataset.cbQuantity}"]`) ??
-      $('cbInventory')).focus({ preventScroll: true });
+      $('cbBrowseInventory')).focus({ preventScroll: true });
   });
   $('cbTabs').addEventListener('click', event => {
     const tab = event.target.closest('[data-select]');
     if (!tab) return;
     active = Number(tab.dataset.select);
-    $('cbShareFeedback').replaceChildren();
-    renderPlacement(0, '');
-    renderPlan(true);
+    highlighted = null;
+    render({nextShipment:shipment});
+    $('cbRail').scrollLeft = 0;
     $('cbTabs').querySelector('[aria-pressed="true"]').focus();
   });
   function addContainer(template = active) {
@@ -638,20 +542,7 @@
     render({ nextShipment: result.changed ? persist(result.shipment) : shipment, feedback });
     if ($('cbOptimize').hidden) $('cbPlacement').focus({ preventScroll: true });
   });
-  $('cbPlan').addEventListener('click', event => {
-    const zoom = event.target.closest('[data-cb-zoom]');
-    if (zoom) {
-      const enlarged = workspace.dataset.diagramZoom !== 'true';
-      workspace.dataset.diagramZoom = String(enlarged);
-      zoom.setAttribute('aria-pressed', String(enlarged));
-      return;
-    }
-    if (event.target.closest('[data-cb-find-fit]')) {
-      const heading = $('cbSuggestionsTitle');
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ block: 'start' });
-      return;
-    }
+  $('cbBuilder').addEventListener('click', event => {
     const action = event.target.closest('[data-cb-fit]')?.dataset.cbFit;
     if (action === 'move') {
       const move = core.findBundleMove(shipment.plans);
@@ -682,7 +573,13 @@
   }
   $('cbSettings').addEventListener('input', event => {
     const control = event.target;
-    if (!control.checkValidity() || control.tagName !== 'INPUT') return;
+    if (control.tagName !== 'INPUT') return;
+    const invalid = $('cbSettings').querySelector('input:invalid');
+    $('cbFieldError').hidden = !invalid;
+    $('cbFieldError').textContent = !invalid ? '' : invalid.id === 'cbLimit'
+      ? 'Enter a payload from 1 to 100,000 kg or clear the field to use the default.'
+      : 'Enter a securing weight from 0 to 10,000 kg or clear the field.';
+    if (!control.validity.valid) return;
     if (control.id === 'cbLimit') editConfig('limit', core.positive(control.value, 100000), false);
     if (control.id === 'cbSecuring') editConfig('securing', core.securingKg(control.value), false);
   });
@@ -690,15 +587,6 @@
     if (event.target.id !== 'cbType') return;
     editConfig('type', event.target.value, true);
     $('cbType').focus();
-  });
-  $('cbSuggestions').addEventListener('click', event => {
-    const id = event.target.closest('[data-suggest]')?.dataset.suggest;
-    if (!id) return;
-    const next = event.target.closest('li').nextElementSibling?.querySelector('[data-suggest]')?.dataset.suggest;
-    if (changeQuantity(id, 1)) {
-      const buttons = [...$('cbSuggestions').querySelectorAll('[data-suggest]')];
-      (buttons.find(button => button.dataset.suggest === next) ?? buttons[0] ?? $('cbInventory')).focus();
-    }
   });
   $('cbSettings').addEventListener('click', event => {
     if (event.target.id !== 'cbRemoveContainer' || shipment.plans[active].units.length) return;
@@ -711,12 +599,15 @@
     ($('cbTabs').hidden ? $('cbAddContainer') : $('cbTabs').querySelector('[aria-pressed="true"]')).focus();
   });
 
-  function shareUrl(destination = $('cbDestination').value.trim(), snapshot = state) {
-    const link = new URL(location.protocol === 'file:' ? publicBasePageUrl() : basePageUrl());
-    link.hash = 'plan=' + encodeURIComponent(JSON.stringify({ ...snapshot, destination }));
-    return link.href;
+
+  function settingsValid() {
+    const invalid = $('cbSettings').querySelector('input:invalid');
+    if (invalid) invalid.reportValidity();
+    return !invalid;
   }
+  const shareUrl = () => window.LucraPlanQuote.link(state);
   $('cbShare').addEventListener('click', async () => {
+    if (!settingsValid()) return;
     const url = shareUrl();
     const feedback = $('cbShareFeedback');
     try {
@@ -729,67 +620,20 @@
     }
   });
 
-  $('cbReviewQuote').addEventListener('click', () => {
-    const counts = new Map();
-    const loaded = shipment.plans.filter(plan => plan.units.length);
-    for (const plan of loaded) {
-      for (const unit of plan.units) counts.set(unit.lotId, (counts.get(unit.lotId) ?? 0) + 1);
-    }
-    const items = new Map();
-    const records = [];
-    for (const item of state.lots) {
-      const product = products.get(item.id);
-      if (!product || core.needsReservedConfirmation(state, item.id, product)) continue;
-      const units = shipment.selected.get(item.id) ?? [];
-      const count = item.qty ?? units.length;
-      const packed = counts.get(item.id) ?? 0;
-      records.push(product);
-      items.set(item.id, [
-        count ? plural(count, 'estimated bundle') : 'Quantity needs review',
-        units.length ? plural(units.reduce((sum, unit) => sum + unit.slabs, 0), 'slab') +
-          (units.length < count ? ' with packing data' : '') : '',
-        packed ? `${packed} placed` : '',
-        count > packed ? `${count - packed} pending fit or review` : '',
-      ].filter(Boolean).join(' · '));
-    }
-    const placed = loaded.reduce((sum, plan) => sum + plan.units.length, 0);
-    const pending = shipment.unplaced.reduce((sum, issue) => sum + (issue.count ?? 0), 0);
-    const summary = [
-      placed ? `${plural(loaded.length, 'loaded container')} · ${plural(placed, 'placed bundle')} · ${format.format(loaded.reduce((sum, plan) => sum + plan.area, 0))} m² · est. ${roundKg(loaded.reduce((sum, plan) => sum + plan.kg, 0))}` : 'No bundles placed yet',
-      pending ? `${plural(pending, 'bundle')} pending fit or review` : '',
-      shipment.unplaced.some(issue => !items.has(issue.lotId)) ? 'See the plan for lots that need stock or availability review' : '',
-    ].filter(Boolean).join(' · ');
-    const snapshot = structuredClone(state);
-    openShortlistQuoteDialog(records, {plan:{items, summary, destination:$('cbDestination').value.trim(),
-      link:destination=>shareUrl(destination,snapshot)}});
-  });
+
   function openQuote() {
-    if (compactLayout.matches) setMobilePanel('quote');
-    $('cbDestination').focus();
+    if (!$('cbReviewQuote').disabled && settingsValid()) window.LucraPlanQuote.open({state, shipment, products});
   }
-  $('cbJumpQuote').addEventListener('click', openQuote);
-  $('cbDestination').addEventListener('change', () => {
-    $('cbShareFeedback').replaceChildren();
-    saveDraft();
-  });
+  $('cbReviewQuote').addEventListener('click', openQuote);
   $('cbBack').addEventListener('click', () => workspace.close());
   workspace.addEventListener('close', () => {
     if (/^#(?:plan=|container(?:-quote)?$)/.test(location.hash)) {
       const url = new URL(location.href);
       url.hash = '';
+      url.searchParams.delete('view');
       history.replaceState(history.state, '', url);
     }
     window.LucraContainerCart.reload();
-    if (browseOnClose) {
-      browseOnClose = false;
-      window.LucraContainerSummary.close();
-      if (sharedCollectionActive) clearSharedCollection();
-      requestAnimationFrame(() => {
-        const catalog = $('catalog');
-        catalog.focus({ preventScroll: true });
-        catalog.scrollIntoView();
-      });
-    }
   });
   window.LucraContainerBuilder = { open };
 })();
