@@ -1,13 +1,10 @@
 const rootFolder = 'https://drive.google.com/drive/folders/1eEHJTGshR3HcP8bbW21eMIVsdM1IDemp';
 const actionsWorkflowUrl = 'https://github.com/hkaracan/lucra-marble-inventory/actions/workflows/sync-inventory.yml';
 const publicSiteBase = 'https://inventory.lucramarble.com/';
-const isGithubPages = /(^|\.)github\.io$/.test(location.hostname)||location.hostname==='inventory.lucramarble.com';
+const isGithubPages = salesUnlocked||/(^|\.)github\.io$/.test(location.hostname)||location.hostname==='inventory.lucramarble.com';
 const isLocalServer = /^(localhost|127\.0\.0\.1|::1)$/.test(location.hostname);
 const lucraQuoteEmail = 'emine@lucramarble.com';
 const lucraWhatsAppUrl = 'https://wa.me/905062288586';
-const supabaseClient=window.supabase&&window.LUCRA_SUPABASE_URL&&window.LUCRA_SUPABASE_PUBLISHABLE_KEY?window.supabase.createClient(window.LUCRA_SUPABASE_URL,window.LUCRA_SUPABASE_PUBLISHABLE_KEY):null;
-const authorizedSalesEmail='hasan@lucramarble.com';
-const salesAuthRedirectUrl=`${publicSiteBase}`;
 const names = [
   'Alaskan Blue K2970','Alexander Black K4987','Arabescato Imperiale K6235','Bianco Dolomite L1011','Breccia Montagna K3332','Bruno Perla K6029','Cafe Amore K6058','Ceppo Beige K5567','Ceppo Beige K6086','Ceppo Grey K3630','Crema Luna K6131','Diamond Grey M2878','Flinders White','Golden Roots K5080','Green Olive K3618','Ice Bloom K4132','Invisible Blue K3280','Karmania Traonyx K5809','Lilac Extra K3619','Marmara Equator K3514','MoonLight Grey K5147','Naturella K5171','Nebula Wave L1009','Nimbus White Veincut K6169','Polar White K6089','Porto Rosa L006','Red Jasper L1010','Red Travertine K5094','Reserved Velluto Onyx K3947','Rosso Levanto K6222','Rosso Levanto L1013','Rosso Levanto L1014','Silver Travertine Ham (Raw) K5301','Sunset Dolomite New','Terranova Ceppo K6044','Travertine L009','Tundra Grey','Van Gogh K3229','Vanilla Ice K5372','Vanilla K6130','Velluto Onyx Cross Cut K3653','Verde Levanto K5420'
 ];
@@ -27,7 +24,7 @@ Object.assign(translations.en,{justIn:'Just in',newBundle:'New',newest:'New to o
 Object.assign(translations.tr,{justIn:'Yeni geldi',newBundle:'Yeni'});
 Object.assign(translations.en,{auditEyebrow:'SYNC AUDIT',syncAudit:'Sync audit',syncAuditHint:'Review each product’s packing list, area, dimensions, photos, and sync status.',openAudit:'Open audit',hideAudit:'Hide audit',auditFilter:'Show',auditAll:'All products',auditAttention:'Needs attention',auditNoPacking:'No packing list',auditSize:'Missing area / size',auditImages:'Missing images',auditImageCheck:'Image count mismatch',auditWarnings:'Sync warnings',exportAudit:'Export audit CSV',auditAreaSize:'Area / size',auditSync:'Sync',auditNoResults:'No products match this audit filter.',complete:'Complete',partial:'Partial',notProvided:'Not provided',clean:'Clean',ready:'Ready',imageChecks:'Image checks',imageMismatchDetail:'lots where numbered photos differ from slab count',reviewImages:'Review numbered photos',slabPhotos:'slab photos',missingNumbers:'Missing numbers',expected:'Expected',copyCustomerLink:'Copy customer link',customerLinkCopied:'Customer link copied',packingHiddenNote:'lots without packing lists hidden',sharedSelection:'SHARED SELECTION',sharedSelectionHint:'A curated selection from Lucra Marble.',showAllBundles:'Show all lots',shareSelection:'Share selection link',selectionShared:'Selection link copied',sharedCollectionEmpty:'No shared lots are available'});
 Object.assign(translations.tr,{auditEyebrow:'SENKRONİZASYON DENETİMİ',syncAudit:'Senkronizasyon denetimi',syncAuditHint:'Her ürünün paket listesini, alanını, ölçülerini, fotoğraflarını ve senkronizasyon durumunu inceleyin.',openAudit:'Denetimi aç',hideAudit:'Denetimi gizle',auditFilter:'Göster',auditAll:'Tüm ürünler',auditAttention:'İlgilenilmeli',auditNoPacking:'Paket listesi yok',auditSize:'Alan / ölçü eksik',auditImages:'Fotoğraf eksik',auditImageCheck:'Fotoğraf sayısı uyuşmuyor',auditWarnings:'Senkronizasyon uyarıları',exportAudit:'Denetimi CSV aktar',auditAreaSize:'Alan / ölçü',auditSync:'Senkronizasyon',auditNoResults:'Bu denetim filtresiyle eşleşen ürün yok.',complete:'Tamam',partial:'Kısmi',notProvided:'Belirtilmedi',clean:'Temiz',ready:'Hazır',imageChecks:'Fotoğraf kontrolleri',imageMismatchDetail:'numaralı fotoğrafı plaka adedinden farklı olan demet',reviewImages:'Numaralı fotoğrafları kontrol edin',slabPhotos:'plaka fotoğrafı',missingNumbers:'Eksik numaralar',expected:'Beklenen',copyCustomerLink:'Müşteri bağlantısını kopyala',customerLinkCopied:'Müşteri bağlantısı kopyalandı',packingHiddenNote:'paket listesi olmayan demet gizlendi',sharedSelection:'PAYLAŞILAN SEÇİM',sharedSelectionHint:'Lucra Marble’dan seçilmiş ürünler.',showAllBundles:'Tüm lotlari göster',shareSelection:'Seçim bağlantısını paylaş',selectionShared:'Seçim bağlantısı kopyalandı',sharedCollectionEmpty:'Paylaşılan lot bulunamadı'});
-Object.assign(translations.en,{salesAccessHint:'Enter your authorized Lucra email to receive a sign-in link.',salesEmail:'Email',sendSignInLink:'Send sign-in link',salesAuthNote:'A one-time sign-in link will be sent to your authorized Lucra email.',authLinkSent:'Check your email for the Lucra sign-in link.',authWrongAccount:'Use the authorized Lucra email address.',authUnavailable:'Authentication is not configured.',signOut:'Sign out'});
+Object.assign(translations.en,{signOut:'Sign out'});
 let language='en';
 Object.assign(translations.en,{printSheet:'Print lot sheet',selectedViews:'Selected views',fullGallery:'View full gallery',bundleSheet:'Lot sheet',sizeDetailsNotListed:'Size details not listed'});
 Object.assign(translations.tr,{printSheet:'Lot sayfasını yazdır',selectedViews:'Seçili görseller',fullGallery:'Tam galeriyi görüntüle',bundleSheet:'Lot sayfası',sizeDetailsNotListed:'Ölçü ayrıntıları listelenmedi'});
@@ -177,7 +174,9 @@ function applyLanguage(){
   document.querySelectorAll('[data-i18n]').forEach(element=>{element.textContent=t(element.dataset.i18n)});
   document.querySelectorAll('[data-i18n-placeholder]').forEach(element=>{element.placeholder=t(element.dataset.i18nPlaceholder)});
   const modeLabel=document.querySelector('#modeLabel');
-  if(modeLabel)modeLabel.textContent=document.body.classList.contains('sales-mode')?t('salesMode'):t('presentationMode');
+  if(modeLabel)modeLabel.textContent=salesUnlocked
+    ?(document.body.classList.contains('sales-mode')?'Back to inventory':'Sales dashboard')
+    :(language==='tr'?'Personel girişi':'Staff sign-in');
   const filterToggle=document.querySelector('#advancedFiltersToggle');
   if(filterToggle){const open=document.body.classList.contains('filters-open');const label=filterToggle.querySelector('[data-i18n]');if(label)label.textContent=t(open?'hideFilters':'moreFilters');filterToggle.lastElementChild.textContent=open?'⌃':'⌄';filterToggle.setAttribute('aria-expanded',String(open))}
   const auditToggle=document.querySelector('#toggleAudit');
@@ -252,7 +251,6 @@ const auditSection=document.querySelector('.sync-audit'), auditPanel=document.qu
 const collectionBanner=document.querySelector('#collectionBanner'), collectionTitle=document.querySelector('#collectionTitle'), collectionSummary=document.querySelector('#collectionSummary'), collectionQr=document.querySelector('#collectionQr'), collectionUpdated=document.querySelector('#collectionUpdated'), copySharedCollectionLink=document.querySelector('#copySharedCollectionLink'), clearCollectionButton=document.querySelector('#clearCollection');
 const presentationCollection=document.querySelector('#presentationCollection'), presentationCollectionName=document.querySelector('#presentationCollectionName'), presentationCollectionTitle=document.querySelector('#presentationCollectionTitle'), presentationCollectionSummary=document.querySelector('#presentationCollectionSummary'), presentationCollectionItems=document.querySelector('#presentationCollectionItems'), sharePresentationCollectionButton=document.querySelector('#sharePresentationCollection'), openPresentationCollectionButton=document.querySelector('#openPresentationCollection'), requestPresentationQuoteButton=document.querySelector('#requestPresentationQuote'), copyPresentationCollectionSummaryButton=document.querySelector('#copyPresentationCollectionSummary'), printPresentationCollectionButton=document.querySelector('#printPresentationCollection'), whatsappPresentationCollectionButton=document.querySelector('#whatsappPresentationCollection'), clearPresentationCollectionButton=document.querySelector('#clearPresentationCollection');
 const catalogueFreshness=document.querySelector('#catalogueFreshness'), publicCatalogueFreshness=document.querySelector('#publicCatalogueFreshness'), latestSyncTitle=document.querySelector('#latestSyncTitle'), latestSyncSource=document.querySelector('#latestSyncSource'), latestSyncStats=document.querySelector('#latestSyncStats'), latestSyncHistoryRows=document.querySelector('#latestSyncHistoryRows'), syncFailureNote=document.querySelector('#syncFailureNote');
-const salesGate=document.querySelector('#salesGate'), salesGateForm=document.querySelector('#salesGateForm'), salesEmailInput=document.querySelector('#salesEmailInput'), salesGateError=document.querySelector('#salesGateError'), signOutSalesButton=document.querySelector('#signOutSales');
 const compareDialog=document.querySelector('#compareDialog'), compareContent=document.querySelector('#compareContent'), copyCompareButton=document.querySelector('#copyCompare');
 const shortlistQuoteDialog=document.querySelector('#shortlistQuoteDialog'), shortlistQuoteForm=document.querySelector('#shortlistQuoteForm'), shortlistQuoteItems=document.querySelector('#shortlistQuoteItems'), shortlistQuoteError=document.querySelector('#shortlistQuoteError'), closeShortlistQuoteButton=document.querySelector('#closeShortlistQuote'), shortlistQuoteCloseButton=document.querySelector('#shortlistQuoteClose');
 const openProductLink=document.querySelector('#openProductLink');
@@ -299,7 +297,7 @@ function readSharedCollection(){
 }
 readSharedCollection();
 try{showMissingPackingValue=localStorage.getItem('lucraShowMissingPacking')!=='0'}catch(error){}
-try{
+if(salesUnlocked)try{
   const storedShortlists=JSON.parse(localStorage.getItem('lucraShortlists')||'null');
   if(storedShortlists?.lists&&typeof storedShortlists.lists==='object'){shortlistLists=storedShortlists.lists;activeShortlistName=storedShortlists.active||Object.keys(shortlistLists)[0]||activeShortlistName}
   else{shortlistLists[activeShortlistName]=JSON.parse(localStorage.getItem('lucraShortlist')||'[]')}
@@ -624,7 +622,7 @@ function salesVisibleProducts(visible){
 function renderSalesDashboard(visible){
   renderCatalogueFreshness();
   // Staff rows, counts and audit details are rebuilt on entry to Sales.
-  if(!document.body.classList.contains('sales-mode'))return;
+  if(!salesUnlocked||!document.body.classList.contains('sales-mode'))return;
   renderLatestSync();
   const hiddenPacking=visible.filter(product=>!product.packingList).length;
   const packingVisible=showMissingPackingValue?visible:visible.filter(product=>product.packingList);
@@ -689,6 +687,7 @@ function renderSalesDashboard(visible){
 }
 
 function saveShortlist(){
+  if(!salesUnlocked)return;
   shortlistLists[activeShortlistName]=[...shortlist];
   try{localStorage.setItem('lucraShortlists',JSON.stringify({active:activeShortlistName,lists:shortlistLists}));localStorage.setItem('lucraShortlist',JSON.stringify([...shortlist]))}catch(error){}
 }
@@ -793,7 +792,7 @@ function updateShortlistControls(){
 }
 function productDriveUrl(product){return product.folderId?`https://drive.google.com/drive/folders/${encodeURIComponent(product.folderId)}`:rootFolder}
 function packingListUrl(product){return product.packingListId?`https://drive.google.com/file/d/${encodeURIComponent(product.packingListId)}/view`:productDriveUrl(product)}
-function basePageUrl(){const url=new URL(location.href);url.hash='';url.searchParams.delete('collection');url.searchParams.delete('title');url.searchParams.delete('v');return url.toString()}
+function basePageUrl(){if(salesUnlocked)return publicSiteBase;const url=new URL(location.href);url.hash='';url.searchParams.delete('collection');url.searchParams.delete('title');url.searchParams.delete('v');return url.toString()}
 function customerProductUrl(product){return `${basePageUrl()}#bundle-${encodeURIComponent(productKey(product))}`}
 function setCollectionParams(url,records){url.searchParams.delete('collection');records.forEach(product=>url.searchParams.append('collection',productKey(product)));return url}
 function customerCollectionUrl(records,title=''){const url=setCollectionParams(new URL(basePageUrl()),records);if(title.trim())url.searchParams.set('title',title.trim());return url.toString()}
@@ -1644,40 +1643,7 @@ healthSummary.addEventListener('click',event=>{const card=event.target.closest('
 toggleAuditButton.addEventListener('click',()=>setAuditOpen(auditPanel.hidden));
 auditFilterSelect.addEventListener('change',event=>{auditFilter=event.currentTarget.value;renderSyncAudit()});
 exportAuditButton.addEventListener('click',downloadAudit);
-function setSalesMode(enabled){document.body.classList.toggle('sales-mode',enabled);catalogView.hidden=enabled;document.querySelector('#modeLabel').textContent=enabled?t('salesMode'):t('presentationMode');render()}
-let salesUnlocked=false;
-function isAuthorizedSalesSession(session){return Boolean(session?.user?.email&&session.user.email.toLowerCase()===authorizedSalesEmail)}
-function applySalesSession(session){
-  salesUnlocked=isAuthorizedSalesSession(session);
-  if(!salesUnlocked&&document.body.classList.contains('sales-mode'))setSalesMode(false);
-  if(salesUnlocked&&salesGate.open)salesGate.close();
-}
-if(supabaseClient){
-  supabaseClient.auth.onAuthStateChange((_event,session)=>applySalesSession(session));
-  supabaseClient.auth.getSession().then(({data})=>applySalesSession(data.session)).catch(()=>{salesUnlocked=false});
-}
-document.querySelector('#modeSwitch').addEventListener('click',()=>{
-  const entering=!document.body.classList.contains('sales-mode');
-  if(!entering){setSalesMode(false);return}
-  if(salesUnlocked){setSalesMode(true);return}
-  salesGateError.textContent='';salesEmailInput.value=authorizedSalesEmail;salesGate.showModal();setTimeout(()=>salesEmailInput.focus(),50);
-});
-salesGateForm.addEventListener('submit',async event=>{
-  event.preventDefault();
-  if(!supabaseClient){salesGateError.textContent=t('authUnavailable');return}
-  const email=salesEmailInput.value.trim().toLowerCase();
-  if(email!==authorizedSalesEmail){salesGateError.textContent=t('authWrongAccount');salesEmailInput.select();return}
-  const submitButton=salesGateForm.querySelector('button[type="submit"]');
-  submitButton.disabled=true;salesGateError.textContent='';
-  try{
-    const {error}=await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:salesAuthRedirectUrl,shouldCreateUser:false}});
-    if(error)throw error;
-    salesGateError.textContent=t('authLinkSent');
-  }catch(error){salesGateError.textContent=error?.message||t('authUnavailable')}
-  finally{submitButton.disabled=false}
-});
-document.querySelector('#cancelSalesAccess').addEventListener('click',()=>salesGate.close());
-signOutSalesButton.addEventListener('click',async()=>{if(supabaseClient)await supabaseClient.auth.signOut();salesUnlocked=false;setSalesMode(false)});
+function setSalesMode(enabled){if(enabled&&!salesUnlocked)return;document.body.classList.toggle('sales-mode',enabled);catalogView.hidden=enabled;document.querySelector('#modeLabel').textContent=enabled?t('salesMode'):t('presentationMode');render()}
 compareSelectedButton.addEventListener('click',()=>{renderCompare();compareDialog.showModal()});
 copyShortlistButton.addEventListener('click',()=>copyText(shortlistSummary(),copyShortlistButton,'Copied'));
 exportVisibleButton.addEventListener('click',downloadVisible);

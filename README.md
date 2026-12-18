@@ -42,7 +42,7 @@ Run `python3 sync_drive.py`, or switch to Sales Mode and press **Sync from Drive
 
 To refresh the live website manually, open the repository’s **Actions** tab, select **Sync inventory**, choose **Run workflow**, and confirm. The same workflow also runs automatically at minute 17 of every hour. It runs the same read-only synchronizer, publishes the latest catalogue and sync-status files, and GitHub Pages publishes the new snapshot automatically. The workflow summary reports added, updated, unchanged, missing-list, missing-image, skipped-photo-folder, and folder-error counts. The Sales Mode dashboard keeps the five most recent sync attempts visible, including the latest failure message. A failed sync does not replace the previous catalogue.
 
-Sales Mode uses Supabase Auth magic-link login for the authorized Lucra account. The public catalogue snapshot remains available to customers; the next security step is moving internal dashboard-only data into Supabase tables protected by Row Level Security.
+The **Staff sign-in** control opens a separate Cloudflare Access application. It accepts the approved Lucra email and reads the published inventory. Customer links always use the public catalogue. Sales shortlists are stored per device and website. The new dashboard cannot read lists saved on the original site.
 
 Safety controls include read-only requests, three-request concurrency, spacing between requests, bounded retries with backoff, time-limited optional nested-photo lookups, optional photo-folder isolation, a one-minute manual-sync cooldown, single-sync locking, local image caching, catalogue validation, and atomic inventory replacement. The required L1014 fallback applies only to the old root folder. A bundle discovery error fails the sync before publication, preserving the previous successful catalogue; optional photo-folder skips and packing-list warnings remain visible in the Sales Mode sync feedback.
 
@@ -76,7 +76,7 @@ Run `node tests/qr-labels.test.cjs` from the repository root to check selection,
 
 ## Sales workspace
 
-After staff sign-in, the header keeps **Sales** and **Customer view** in the same place. Switching to Customer view previews the public inventory without signing out; **Sign out** ends staff access. The chosen view and dashboard section are remembered on this device. Direct bundle and shared-list links open in customer view. Staff authentication is still required before restoring Sales.
+After staff sign-in, the header keeps **Sales** and **Customer view** in the same place. Switching to Customer view previews the public inventory without signing out; **Sign out** ends staff access. The dashboard opens in Sales and remembers the selected section on this device. Direct bundle and shared-list links open in customer view. Staff authentication is still required before restoring Sales.
 
 The dashboard has three sections: **Stock** for searching, filtering, sorting, bundle details and exporting the visible stock; **Shortlists** for the selected bundles, named lists, comparison, sharing and exports; **Data checks** for sync, history, health, audit information. Shortlists use the existing saved selections. Every row opens its existing gallery; **Bundle details** expands packing/media/source details without opening the gallery. QR label downloads, CSV Export and PDF Export remain directly visible on every dashboard tab.
 

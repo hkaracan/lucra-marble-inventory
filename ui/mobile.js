@@ -75,8 +75,6 @@
     });
     return result;
   };
-  const originalSalesSession = applySalesSession;
-  applySalesSession = function(...args) { const result = originalSalesSession(...args); updateStaffAccess(); return result; };
   updateStaffAccess();
   let headerFrame;
   function updateHeader() {

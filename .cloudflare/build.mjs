@@ -6,24 +6,17 @@ import {Script} from 'node:vm';
 
 const local = path => new URL(path, import.meta.url);
 const read = path => readFileSync(local(path), 'utf8');
-function replaceOnce(source, pattern, value) {
-  const hits = [...source.matchAll(new RegExp(pattern.source, 'gm'))];
-  if (hits.length !== 1) throw Error('Expected one matching entry in the catalogue for ' + pattern);
-  return source.replace(hits[0][0], () => value);
-}
 
-// Specialize the catalogue at build time. Changes to the authentication or
-// sharing code must pass these checks before they can be deployed.
-let html = read('../index.html');
-html = replaceOnce(html, /<dialog id="salesGate"[^>]*>[\s\S]*?<\/dialog>/, '');
-html = html.replace(/^[ \t]*<script src="[^"]*(?:supabase|ui\/analytics)[^"]*"><\/script>\s*$/gm, '');
-html = replaceOnce(html, /<title>.*<\/title>/, '<title>Sales dashboard | Lucra Marble</title>');
-let app = read('../app.js');
-app = replaceOnce(app, /^const supabaseClient=.*\nconst authorizedSalesEmail=.*\nconst salesAuthRedirectUrl=.*\n/, '');
-app = replaceOnce(app, /^const salesGate=.*signOutSalesButton=.*;$/, "const signOutSalesButton = document.querySelector('#signOutSales');");
-app = replaceOnce(app, /^let salesUnlocked=false;[\s\S]*?(?=^compareSelectedButton\.addEventListener)/, read('sales-session.js'));
-app = replaceOnce(app, /^const isGithubPages = .*;$/, 'const isGithubPages = true;');
-app = replaceOnce(app, /^function basePageUrl\(\).*$/, 'function basePageUrl(){return publicSiteBase}');
+// Use the same catalogue code on both hosts. The private build supplies its own
+// entry script, which the Worker serves only after Cloudflare authenticates staff.
+const html = read('../index.html')
+  .replace(/^[ \t]*<script src="ui\/analytics[^"]*"><\/script>\s*$/gm, '')
+  .replace(/<title>.*<\/title>/, '<title>Sales dashboard | Lucra Marble</title>');
+const app = read('../app.js');
+if (!html.includes('src="ui/sales-entry.js?') ||
+    html.indexOf('src="ui/sales-entry.js?') > html.indexOf('src="app.js?')) {
+  throw Error('Missing or misplaced sales entry point');
+}
 if (/supabase|salesGate|authorizedSalesEmail|ui\/analytics|signInWithOtp|hasan@/i.test(html + app)) {
   throw Error('Unexpected previous authentication or analytics dependency in sales build');
 }
@@ -54,7 +47,7 @@ for (const path of paths) {
     throw Error('Review asset before inclusion: ' + path);
   }
   const type = path.endsWith('.png') ? 'image/png' : path.endsWith('.css') ? 'text/css' : 'text/javascript';
-  add(path, type, readFileSync(local('../' + path)));
+  add(path, type, path === 'ui/sales-entry.js' ? read('sales-session.js') : readFileSync(local('../' + path)));
 }
 
 // Permit only the existing catalogue image handlers, no arbitrary inline JS.

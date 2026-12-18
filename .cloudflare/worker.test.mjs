@@ -12,7 +12,7 @@ test('Access must verify the approved identity before any UI, asset or stock req
   for (const ctx of [{}, identity(null), identity('another@lucramarble.com'), identity('hasan@lucramarble.com.example'), {
     access: {getIdentity: async () => {throw Error('private error')}},
   }]) {
-    for (const path of ['/', '/app.js', '/data/inventory.json', '/ui/sales-workspace.js', '/public/lucra-logo.png']) {
+    for (const path of ['/', '/app.js', '/ui/sales-entry.js', '/data/inventory.json', '/ui/sales-workspace.js', '/public/lucra-logo.png']) {
       const result = await get(path + '?email=hasan@lucramarble.com', ctx, {
         headers: {'Cf-Access-Authenticated-User-Email': 'hasan@lucramarble.com', 'Cf-Access-Jwt-Assertion': 'unverified'}
       });
@@ -31,8 +31,10 @@ test('verified staff receive a complete self-hosted application without a second
   const html = await page.text();
   const app = await (await get('/app.js')).text();
   assert.doesNotMatch(html + app, /supabase|ui\/analytics|salesGate|hasan@/i);
-  assert.match(app, /cdn-cgi\/access\/logout/);
-  assert.match(app, /function basePageUrl\(\)\{return publicSiteBase\}/);
+  const session = await (await get('/ui/sales-entry.js')).text();
+  assert.match(session, /cdn-cgi\/access\/logout/);
+  assert.doesNotMatch(session, /workers\.dev/);
+  assert.match(app, /if\(salesUnlocked\)return publicSiteBase;/);
   for (const [, path] of html.matchAll(/<script src="([^"]+)"/g)) {
     assert.doesNotMatch(path, /^https?:/);
     const result = await get('/' + path);
