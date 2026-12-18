@@ -427,9 +427,16 @@ async function photoChecks(browser,width) {
 }
 async function statusChecks(browser,width) {
   const {page:p,close} = await open(browser,width,844);
+  assert.equal(await p.locator('#sortSelect').inputValue(),'recommended');
+  const order=await p.locator('.card .status-badge').evaluateAll(nodes=>nodes.map(node=>
+    node.classList.contains('production') ? 2 : node.classList.contains('reserved') ? 1 : 0));
+  assert.equal(order[0],0);
+  assert.equal(order.at(-1),2);
+  assert.deepEqual(order,[...order].sort());
   await p.fill('#searchInput','Euromosa Garden');
   await p.locator('#searchInput').blur();
   assert.equal(await p.locator('.card').count(),2);
+  assert.match(await p.locator('.card').first().innerText(),/K5955/);
   for(const status of ['production','available']) {
     if(width<=720)await p.click('#advancedFiltersToggle');
     await p.click('[data-filter='+status+']');

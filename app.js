@@ -353,7 +353,9 @@ function filteredProducts(query=search.value){
   const byStock=(a,b,field)=>(Number(b[field])||0)-(Number(a[field])||0)||byName(a,b);
   const order=sortSelect.value;
   if(order==='recommended'){
-    const now=Date.now(), rank=product=>product.reserved?2:bundleFreshness(product,now)?0:1;
+    // A new listing can still be in production. Only ready stock gets a freshness boost.
+    const now=Date.now();
+    const rank=product=>product.inProduction?3:product.reserved?2:bundleFreshness(product,now)?0:1;
     const ranks=new Map(visible.map(product=>[product,rank(product)]));
     return visible.sort((a,b)=>ranks.get(a)-ranks.get(b)||(ranks.get(a)===0?byNewest(a,b):byName(a,b)));
   }

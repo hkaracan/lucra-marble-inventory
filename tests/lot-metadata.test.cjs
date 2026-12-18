@@ -122,3 +122,30 @@ test('the catalogue intersects all facets, includes secondary values and clears 
   }
   assert.equal(context.products.filter(context.matchesCatalogueFacets).length,2);
 });
+
+test('recommended puts fresh and other available lots ahead of reserved and production regardless of date', () => {
+  const src=fs.readFileSync(require.resolve('../app.js'),'utf8');
+  const products=[
+    {name:'A',inProduction:true,addedAt:'2026-12-18'},
+    {name:'B',reserved:true,addedAt:'2026-12-17'},
+    {name:'C'},{name:'D',addedAt:'2026-12-15'},{name:'E',addedAt:'2026-12-16'},
+  ];
+  const context=vm.createContext({
+    products,sortSelect:{value:'recommended'},currentFilter:'all',sharedCollectionActive:false,
+    search:{value:''},dimensionFilter:{value:''},minArea:{},maxArea:{},minSlabs:{},maxSlabs:{},
+    packingFilter:{value:'all'},mediaFilter:{value:'all'},normalizeDimensionText:s=>s,numberFilterValue:()=>null,
+    catalogueSearch:()=>({match:()=>({products})}),lotStatus:tags.status,matchesCatalogueFacets:()=>true,
+    Date:class extends Date { static now(){return Date.parse('2026-12-18T12:00:00Z');} },t:key=>key,
+  });
+  vm.runInContext(src.slice(src.indexOf('const JUST_IN_WINDOW_DAYS'),src.indexOf('function freshnessBadgeMarkup('))+
+    src.slice(src.indexOf('function filteredProducts('),src.indexOf('function packingListSummary(')),context);
+  const order=()=>context.filteredProducts().map(lot=>lot.name).join('');
+  assert.equal(order(),'EDCBA');
+  context.currentFilter='production';
+  assert.equal(order(),'A');
+  context.currentFilter='all';
+  context.sortSelect.value='newest';
+  assert.equal(order(),'ABEDC');
+  context.sortSelect.value='name';
+  assert.equal(order(),'ABCDE');
+});
