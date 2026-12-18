@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work through 18 December 2026. Phases 1–13 are implemented locally. Visual assignments are deferred for staff review.
+Local beta work through 18 December 2026. Phases 1–14 are complete locally. Visual assignments are deferred for staff review.
 
 ## Baseline
 
@@ -76,9 +76,26 @@ Local beta work through 18 December 2026. Phases 1–13 are implemented locally.
 - Finish abbreviations requiring Lucra confirmation include `L.F.` in Arabescato Imperiale K6235, `K.Ç` (normalized as `K.c`) in Marine Grey K6202, and `HTL` in the source finish for Nimbus White Veincut K6169. The finish filter omits those abbreviations and keeps verified finishes from the same lots.
 - Empty-state help uses the existing Lucra quote email and opens a draft.
 
-## Next phases
+## Phase 14
 
-14. Full browser and customer-journey validation
-15. Beta deployment and report
+- All 79 Node and 52 Python tests passed. The taxonomy validated 64 assignments. The local 66-lot replay still has 55 available, ten reserved and one in production. All colour, pattern and intensity fields are empty.
+- Chrome 159, Playwright WebKit 26.5 and Firefox 153 passed the responsive layout checks at 320 × 568, 390 × 844, 430 × 932, 844 × 390, 768 × 1024, 1024 × 768, 1280 × 800, 1440 × 900 and 2560 × 1440. The phone and desktop journeys at 390 and 1440 px covered search, filters, saved lots, gallery navigation, returning focus, comparison, draft validation, shared lists and reopening a multi-container link in a clean session. A shared plan left that session’s local draft untouched.
+- Additional fixture checks exercised duplicate codes, photo retry, touch swipes, list reordering, quote modes, quantity warnings, restored drafts, undo, reserved and incomplete stock, equipment, payload limits, large selections and multiple containers. The harness intercepted email, WhatsApp and clipboard actions. No sales messages were sent.
+- The older 55-lot inventory passed the Chrome regression run. Both HTML entry points opened from local files with external requests blocked. A separate local Chrome preview read public thumbnails and fonts. The first visible row loaded photos at all nine sizes.
+- Chrome accessibility scans with axe-core 4.14.1 reported no violations on 27 tested views and states using WCAG A and AA rules through 2.2. These automated checks and keyboard tests do not certify conformance. Staff view switching used a simulated local session. Physical iOS and Android devices, Safari itself, assistive technology, real staff sign-in, live video playback and physical QR scanning still need manual verification.
+
+### Repeat the core browser checks
+
+Use Node with Playwright and the selected browser binaries available. The optional script serves local files through intercepted browser requests and blocks outgoing traffic. With no environment variables it uses the tracked inventory. The fixture must include available K6235 and a second plannable lot. The Euromosa check runs when its production entry is present.
+
+```sh
+node tools/verify-journeys.cjs chrome webkit firefox
+```
+
+Set `INVENTORY` to another snapshot path, `PHOTO_CACHE` to a local cache folder or `SCREENS` to a separate screenshot directory as needed. The script exercises photo fallback for files missing from the cache. These checks require no changes to the website runtime, Drive, or publishing workflow.
+
+## Next phase
+
+**Phase 15** covers beta deployment and reporting.
 
 Beta deployment requires an explicit request, a fresh remote comparison and confirmation that the Pages run stages the latest validated inventory. Production release is a separate approval.
