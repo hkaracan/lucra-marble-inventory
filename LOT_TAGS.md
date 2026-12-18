@@ -1,0 +1,56 @@
+# Lot status and visual tags
+
+The catalogue uses [lot-tags.json](lot-tags.json) for confirmed lot details. Keep this file separate from the generated inventory and the approved [material categories](material-categories.json). The importer, folder names, sharing permissions and upload process stay the same.
+
+## Availability
+
+Every lot has one availability status. Recently added is a separate way of browsing by arrival date.
+
+- **Available** is the default when the inventory has no reservation and the owner has no production flag.
+- **Reserved** follows the existing reservation in the inventory. It takes priority over a production flag and keeps the existing reservation confirmation process.
+- **In production** is an explicit owner decision for one lot. Customers can save, compare, share and request a quote. These lots do not count as available or enter container plans. A saved plan with a production lot flags it for review and retains its reference. No delivery date is inferred.
+
+The initial production entry is **Euromosa Garden Production**. **Euromosa Garden K5955** remains available. When production finishes, remove the `inProduction` property after confirmation. Keep verified visual fields if present. If the flag was the only property besides the ID and verification, remove that entire entry. Rebuild the browser data as described below. No Drive edit is needed.
+
+## Review a lot
+
+Use the review workbook or a current inventory snapshot. The workbook links to public galleries. Availability in the sheet reflects local beta at the time of review. The public label may differ until release.
+
+1. Check the block and photos for that exact lot. Two lots of the same material can look different.
+2. Leave uncertain or deferred fields empty. A lot can have several colours and patterns and at most one intensity.
+3. Select Verified in the Review column only after checking the values. Review only the entries you want to publish. The workbook is a private checklist. Editing it cannot update the site.
+4. For each verified row, copy its stable folder ID and confirmed attributes to `lot-tags.json`. Keep notes, draft values and staff details out of that public file.
+
+| Field | Choices |
+| --- | --- |
+| Colours | White, Black, Grey, Beige, Brown, Green, Red, Blue, Yellow, Multicolour |
+| Patterns | Fine veins, Bold veins, Brecciated, Cloudy, Linear, Uniform |
+| Visual intensity | Subtle, Moderate, Dramatic |
+
+## Maintain the catalogue
+
+Copy the shape below for a confirmed row. This is an example with a fictitious ID. Remove unused fields and replace the sample values. For a production-only entry, use the existing record in `lot-tags.json` as the template.
+
+```json
+{
+  "id": "EXAMPLE_ONLY",
+  "verified": true,
+  "colours": ["White", "Grey"],
+  "patterns": ["Linear", "Fine veins"],
+  "intensity": "Moderate"
+}
+```
+
+Use the exact `stableFolderId` when present. Otherwise use `folderId`. Omit the link prefix `drive-`. The ID stays stable through a recorded folder migration. Never match by name or row number. An ambiguous ID receives no manual assignment. Validate against a current snapshot to detect collisions, stale IDs and reservation conflicts. The checked-in snapshot can be older than the site.
+
+From the repository root, replace the example inventory path with a recent local copy.
+
+```sh
+node tools/lot-tags.cjs --inventory /path/to/current/inventory.json
+node tools/lot-tags.cjs --check --inventory /path/to/current/inventory.json
+node --test tests/*.test.cjs ui/*.test.cjs
+```
+
+The first command validates the list, generates `ui/lot-tags.js` and updates the script version in both HTML entry points. The check is read-only. Without an inventory path, validation checks the vocabulary and generated files only. Review and commit these files together. There is no automatic publishing step.
+
+Colour, pattern and intensity appear in Filters, lot details and comparison only when the relevant values exist. Each selection matches any of the corresponding values for that lot. Different filters combine. Clearing them brings untagged lots back into view. Material categories, including Other, remain independent.

@@ -1,6 +1,13 @@
 (() => {
   const classic = document.body?.dataset.layout === 'classic' || location.pathname.endsWith('/classic.html');
   if (!classic) {try {if(localStorage.getItem('lucraLayout') === 'classic') location.replace('classic.html' + location.search + location.hash);} catch {}}
+  if (!classic) {
+    // Keep the loading message in place while phone controls move to their slots.
+    document.documentElement.classList.add('catalogue-starting');
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.classList.remove('catalogue-starting');
+    }, {once:true});
+  }
   document.addEventListener('click', event => {
     const link = event.target.closest('[data-layout-choice]');
     if (!link) return;

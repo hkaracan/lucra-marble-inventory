@@ -1,0 +1,151 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const tags = require('../ui/lot-metadata.js');
+const statistics = require('../ui/inventory-statistics.js');
+const core = require('../ui/container-core.js');
+const verified = (id, attributes) => ({ id, verified:true, ...attributes });
+const production = verified('factory', {inProduction:true});
+const sample = verified('stable', {colours:['Blue','White'],patterns:['Bold veins','Linear'],intensity:'Moderate'});
+
+test('approved production record only changes the designated lot, including after migration', () => {
+  const entries = [verified('production-id',{inProduction:true})];
+  const [ready,work] = tags.apply([
+    {name:'Euromosa Garden', code:'K5955', folderId:'stock-id'},
+    {name:'Renamed lot', folderId:'new', stableFolderId:'production-id'}
+  ],entries);
+  assert.equal(tags.status(ready),'available');
+  assert.equal(tags.status(work),'production');
+  assert.equal(statistics([ready,work]).available,1);
+});
+
+test('assigns all verified attributes by stable ID, independently of name, order and availability', () => {
+  const records = [{name:'Same',folderId:'new',stableFolderId:'stable',reserved:true},{name:'Same',folderId:'unrelated'}];
+  const before = JSON.stringify(records);
+  const [a,b] = tags.apply(records,[sample]);
+  assert.deepEqual(a.colourTags,['White','Blue']);
+  assert.deepEqual(a.patternTags,['Bold veins','Linear']);
+  assert.equal(a.visualIntensity,'Moderate');
+  assert.equal(tags.status(a),'reserved');
+  assert.deepEqual(b.colourTags,[]);
+  assert.equal(b.visualIntensity,null);
+  assert.equal(JSON.stringify(records),before);
+  assert.deepEqual(tags.apply(records.reverse(),[sample])[1],a);
+  assert.deepEqual(tags.apply([records[1]],[{...sample,id:'new'}])[0].patternTags,[]);
+});
+
+test('untagged, unknown and ambiguous records stay browsable and never borrow a classification', () => {
+  const items = [{folderId:'stable'},{folderId:'other',stableFolderId:'stable'},{name:'White Cloudy'},{}];
+  for (const entries of [[],[sample],[production]]) {
+    const result = tags.apply(items,entries);
+    assert.equal(result.length,4);
+    for (const lot of result) {
+      assert.deepEqual(lot.patternTags,[]);
+      assert.deepEqual(lot.colourTags,[]);
+      assert.equal(tags.status(lot),'available');
+    }
+  }
+  assert.deepEqual(tags.apply([{colourTags:[' White ','White',null]}],[])[0].colourTags,['White']);
+});
+
+test('rejects drafts, duplicate IDs, unknown choices, unsupported status changes and stray keys', () => {
+  for(const entries of [null,{},[sample,sample],[null],[{}],...[
+    {verified:false},{id:''},{id:'drive-stable'},{patterns:'Linear'},{colours:['Ivory']},
+    {patterns:['Linear','Linear']},{intensity:'High'},{inProduction:false},{reserved:false},
+    {status:'Available'},{color:['White']}
+  ].map(edit=>[{...sample,...edit}])]) assert.throws(()=>tags.validate(entries));
+  assert.throws(()=>tags.validate([verified('stable',{})]));
+  assert.doesNotThrow(()=>tags.validate([]));
+});
+
+test('a reservation takes precedence. Production can be released without changing visual tags', () => {
+  const entry={...sample,inProduction:true};
+  const record={folderId:'stable'};
+  const [reserved]=tags.apply([{...record,reserved:true}],[entry]);
+  assert.equal(tags.status(reserved),'reserved');
+  assert.equal(reserved.inProduction,false);
+  const [ready]=tags.apply([record],[sample]);
+  assert.equal(tags.status(ready),'available');
+  assert.deepEqual(ready.colourTags,reserved.colourTags);
+});
+
+test('a production lot cannot enter a shipment even with packing data or an older saved plan', () => {
+  const lot={folderId:'factory',pcs:12,sqm:60,lines:[{pcs:12,sqm:60,widthCm:250,heightCm:200}]};
+  const [record]=tags.apply([lot],[production]);
+  const id='drive-factory';
+  const state=core.restoreDraft();
+  const old=core.indexLots([lot]);
+  const current=core.indexLots([record]);
+  assert.deepEqual(core.bundlePlan(record),[]);
+  assert.equal(core.setQuantity(state,id,current.get(id),1,true),false);
+  assert.equal(core.setQuantity(state,id,old.get(id),1),true);
+  const shipment=core.planSavedShipment(state,current);
+  assert.equal(shipment.unplaced[0].reason,'In production');
+  assert.ok(shipment.plans.every(plan=>!plan.units.length));
+  assert.equal(state.lots.length,1);
+});
+
+test('the catalogue intersects all facets, includes secondary values and clears stale choices', () => {
+  const src=fs.readFileSync(require.resolve('../app.js'),'utf8');
+  function select() {
+    const label={hidden:true};
+    return {value:'all',options:[{value:'all'}],closest:()=>label,add(option){
+      this.options.push(option);
+      option.remove=()=>this.options.splice(this.options.indexOf(option),1);
+    }};
+  }
+  const fields=Object.fromEntries(['surfaceFilter','bookmatchFilter','thicknessFilter','colourFilter','patternFilter','intensityFilter'].map(id=>[id,select()]));
+  const context=vm.createContext({
+    products:tags.apply([{folderId:'stable'},{folderId:'factory'}],[sample,production]),
+    window:{LucraLotMetadata:tags},catalogueFacetFields:fields,Option:function(text,value){this.text=text;this.value=value},
+    productSurfaceTypes:()=>[],verifiedSurfaceFinishes:new Set(),visualTagLabel:v=>v,productionFilter:{},currentFilter:'production'
+  });
+  context.setCatalogStatusFilter=value=>{context.currentFilter=value};
+  vm.runInContext(src.slice(src.indexOf('function verifiedThicknessMm('),src.indexOf('function restoredCatalogFilterValue(')),context);
+  context.populateSurfaceFilter();
+  assert.equal(fields.thicknessFilter.closest().hidden,true);
+  assert.equal(context.productionFilter.hidden,false);
+  fields.colourFilter.value='Blue';
+  fields.patternFilter.value='Linear';
+  fields.intensityFilter.value='Moderate';
+  assert.deepEqual(context.products.filter(context.matchesCatalogueFacets),[context.products[0]]);
+  fields.intensityFilter.value='Dramatic';
+  assert.equal(context.products.filter(context.matchesCatalogueFacets).length,0);
+  context.products=tags.apply([{folderId:'stable'},{folderId:'factory'}],[]);
+  context.populateSurfaceFilter();
+  assert.equal(context.currentFilter,'all');
+  assert.equal(context.productionFilter.hidden,true);
+  for(const key of ['colourFilter','patternFilter','intensityFilter']){
+    assert.equal(fields[key].value,'all');
+    assert.equal(fields[key].closest().hidden,true);
+  }
+  assert.equal(context.products.filter(context.matchesCatalogueFacets).length,2);
+});
+
+test('recommended puts fresh and other available lots ahead of reserved and production regardless of date', () => {
+  const src=fs.readFileSync(require.resolve('../app.js'),'utf8');
+  const products=[
+    {name:'A',inProduction:true,addedAt:'2026-12-18'},
+    {name:'B',reserved:true,addedAt:'2026-12-17'},
+    {name:'C'},{name:'D',addedAt:'2026-12-15'},{name:'E',addedAt:'2026-12-16'},
+  ];
+  const context=vm.createContext({
+    products,sortSelect:{value:'recommended'},currentFilter:'all',sharedCollectionActive:false,
+    search:{value:''},dimensionFilter:{value:''},minArea:{},maxArea:{},minSlabs:{},maxSlabs:{},
+    packingFilter:{value:'all'},mediaFilter:{value:'all'},normalizeDimensionText:s=>s,numberFilterValue:()=>null,
+    catalogueSearch:()=>({match:()=>({products})}),lotStatus:tags.status,matchesCatalogueFacets:()=>true,
+    Date:class extends Date { static now(){return Date.parse('2026-12-18T12:00:00Z');} },t:key=>key,
+  });
+  vm.runInContext(src.slice(src.indexOf('const JUST_IN_WINDOW_DAYS'),src.indexOf('function freshnessBadgeMarkup('))+
+    src.slice(src.indexOf('function filteredProducts('),src.indexOf('function packingListSummary(')),context);
+  const order=()=>context.filteredProducts().map(lot=>lot.name).join('');
+  assert.equal(order(),'EDCBA');
+  context.currentFilter='production';
+  assert.equal(order(),'A');
+  context.currentFilter='all';
+  context.sortSelect.value='newest';
+  assert.equal(order(),'ABEDC');
+  context.sortSelect.value='name';
+  assert.equal(order(),'ABCDE');
+});

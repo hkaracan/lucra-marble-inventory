@@ -1,0 +1,166 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const core = require('../ui/container-core.js');
+
+function quote(href = 'https://example.test/beta/?add=drive-unrelated&title=other') {
+  const window = { LucraContainerCore:core };
+  const document = {
+    createElement:()=>({setAttribute(){},addEventListener(){}}),
+    body:{append(){}},
+  };
+  for (const module of ['container-display','container-links','container-quote']) {
+    vm.runInNewContext(fs.readFileSync(require.resolve('../ui/'+module+'.js'),'utf8'), {
+      window, document, URL, atob, btoa, basePageUrl:()=>href, location:new URL(href),
+    });
+  }
+  return window.LucraPlanQuote;
+}
+const products = core.indexLots(['A','B'].map(folderId=>({
+  name:'Stone '+folderId, folderId, code:'K'+folderId, pcs:20,
+  lines:[{ pcs:20, widthCm:175, heightCm:310, sqm:108.5 }],
+})));
+
+test('the visual link preserves placement and settings without unrelated requests or a destination',()=>{
+  const api = quote();
+  const state = core.restoreDraft(JSON.stringify({
+    containers:[core.standard(),{type:'40',limit:19000,securing:130}],
+    destination:'Previous location',
+    lots:[{id:'drive-A',qty:2,adjustments:[{slot:2,source:2,slabs:7}],includeReserved:true}],
+    placements:[{lotId:'drive-A',number:2,source:2,container:1}],
+  }));
+  const url = new URL(api.link(state,true));
+  assert.equal(url.search,'?view=quote');
+  assert.match(url.hash,/^#plan=b1\.[a-zA-Z0-9_-]+$/);
+  const restored = api.read(url.hash.slice(6));
+  delete state.destination;
+  assert.deepEqual(restored,state);
+  assert.deepEqual(core.planSavedShipment(restored,products).plans.map(p=>p.units.length),[1,1]);
+  assert.equal(new URL(api.link(state)).search,'');
+});
+
+test('previous plan links still open and damaged data cannot create a phantom load',()=>{
+  const api = quote();
+  const state = {containers:[core.standard()],lots:[{id:'drive-B',qty:1}]};
+  const legacy = encodeURIComponent(JSON.stringify(state));
+  assert.deepEqual(api.read(legacy),core.restoreDraft(JSON.stringify(state)));
+  for (const raw of ['b1.***','b1.e30','%00','%']) assert.deepEqual(api.read(raw),core.restoreDraft());
+});
+
+test('a pending lot stays out of the weight, slab, bundle and container totals',()=>{
+  const api = quote();
+  const state = {
+    containers:[{type:'20',limit:3400,securing:120}],
+    lots:[{id:'drive-A',qty:1},{id:'drive-B',qty:1}],
+  };
+  const shipment = core.planShipment(state,products);
+  const data = api.describe({state,shipment,products});
+  assert.equal(data.total,'1 container · 1 bundle · 10 slabs');
+  assert.equal(data.area,'54.25 m²');
+  assert.equal(data.weight,'3,238 kg');
+  assert.equal(data.review.length,1);
+  assert.match(data.message,/KA × 1/);
+  assert.match(data.message,/Pending review · KB × 1/);
+  assert.match(data.details,/Block KA.*10 slabs/);
+  assert.match(data.details,/Pending review \(excluded from load totals\)\n.*Block KB/);
+  assert.equal(data.visual,api.link(state,true,products));
+  assert.equal(quote('file:///test/plan.html').describe({state,shipment,products}).visual,'');
+});
+
+const fixture = core.indexLots(['K6163','K6235','K5955'].map((code,i)=>({
+  name:'Stone '+i, code, folderId:'a-long-folder-identity-number-'+i, pcs:20,
+  lines:[{pcs:20,widthCm:175,heightCm:310,sqm:108.5}],
+})));
+
+function loadPlan(state,products) {
+  const shipment = core.planShipment(state,products);
+  core.rememberPlacements(state,shipment.plans);
+  return {state,products,shipment};
+}
+
+function openLink(api,link,products) {
+  return api.read(new URL(link).hash.slice(6),products);
+}
+
+test('the normal six-bundle request fits in three lines with a compact visual link',()=>{
+  const api = quote('https://inventory.lucramarble.com/beta/?add=unrelated&view=quote');
+  const state = {containers:[core.standard()],lots:[...fixture.keys()].map(id=>({id,qty:2}))};
+  const input = loadPlan(state,fixture);
+  const data = api.describe(input);
+  assert.equal(data.message,[
+    'Hi Lucra, could you confirm pricing and availability?',
+    '1 container · 6 bundles · 60 slabs · 325.5 m²',
+    'K6163 × 2 · K6235 × 2 · K5955 × 2',
+  ].join('\n'));
+  assert.equal(data.body,data.message+'\n\nVisual container plan\n'+data.visual);
+  assert.ok(data.attached);
+  assert.match(data.visual,/\/beta\/#plan=q2\./);
+  assert.ok(data.visual.length<=80);
+  assert.ok(!data.visual.includes('drive-'));
+  const reordered = new Map([...fixture].reverse());
+  assert.deepEqual(openLink(api,data.visual,reordered),core.restoreDraft(JSON.stringify(state)));
+  assert.match(api.link(state,false,fixture),/\/beta\/#plan=b2\./);
+  const local = quote('file:///local/index.html').describe(input);
+  assert.equal(local.body,local.message);
+  assert.ok(!local.attached);
+});
+
+test('a split block is counted once and its original container assignments survive',()=>{
+  const api=quote();
+  const state = {containers:[core.standard(),{type:'40',limit:19000.5,securing:130}],
+    lots:[{id:'drive-A',qty:2,adjustments:[{slot:2,source:2,slabs:7}],includeReserved:true}],
+    placements:[{lotId:'drive-A',number:2,source:2,container:1}]};
+  const input = loadPlan(state,products);
+  const data = api.describe(input);
+  assert.match(data.message,/2 containers · 2 bundles · 17 slabs/);
+  assert.equal(data.message.split('\n').at(-1),'KA × 2');
+  assert.match(data.details,/Container 2 · 40 ft/);
+  assert.match(data.details,/Reduced bundle/);
+  const decoded = openLink(api,data.visual,products);
+  assert.deepEqual(decoded,core.restoreDraft(JSON.stringify(state)));
+  assert.deepEqual(core.planSavedShipment(decoded,products).plans.map(p=>p.units[0].slabs),[10,7]);
+});
+
+test('unavailable, ambiguous, or damaged compact links never silently select a different lot',()=>{
+  const api=quote();
+  const original = 'drive-abc-unique';
+  const replacement = 'drive-def-unique';
+  const source = new Map([[original,{}]]);
+  const state={containers:[core.standard()],lots:[{id:original,qty:1}],placements:[]};
+  const link=api.link(state,true,source);
+  const both=new Map([[original,{}],[replacement,{}]]);
+  for (const records of [new Map(),both,new Map([[replacement,{}]])]) {
+    assert.deepEqual(openLink(api,link,records),core.restoreDraft());
+  }
+  for (const damaged of [link.slice(0,-1),link.replace('unique2','unique4'),link.replace('q2.','b2.')]) {
+    assert.deepEqual(openLink(api,damaged,source),core.restoreDraft());
+  }
+  const fullLink=api.link(state,true,both);
+  assert.match(fullLink,/\?view=quote#plan=b1\./);
+  assert.deepEqual(openLink(api,fullLink,both),core.restoreDraft(JSON.stringify(state)));
+});
+
+test('custom order, empty containers, large source numbers and implicit quantities stay lossless',()=>{
+  const api=quote();
+  const state={containers:[core.standard(),core.standard(),core.standard()],
+    lots:[{id:'drive-A',qty:42},{id:'drive-B',qty:null,includeReserved:true}],
+    placements:[{lotId:'drive-B',number:2,source:2,container:0},{lotId:'drive-A',number:1,source:40,container:2}]};
+  const link=api.link(state,false,products);
+  assert.match(link,/#plan=b2\./);
+  assert.deepEqual(openLink(api,link,products),core.restoreDraft(JSON.stringify(state)));
+});
+
+test('very large requests switch to a complete handoff, never a truncated URL',()=>{
+  const api=quote();
+  const state={containers:[core.standard()],lots:[{id:'drive-A',qty:1}]};
+  const input=loadPlan(state,products);
+  state.containers=Array.from({length:100},()=>({type:'40',limit:19000,securing:300}));
+  const data=api.describe(input);
+  assert.ok(data.visual.length>1750);
+  assert.equal(data.attached,false);
+  assert.ok(encodeURIComponent(data.body).length<=1750);
+  assert.doesNotMatch(data.body,/https:/);
+  assert.match(data.body,/KA × 1/);
+  assert.match(data.body,/separately/);
+});

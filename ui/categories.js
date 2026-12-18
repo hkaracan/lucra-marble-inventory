@@ -4,11 +4,14 @@
   // Availability words in Drive names do not change the material category.
   const normalize = value => canonicalProductName(String(value ?? '').replace(/^\s*sold\b[\s-]+/i, '')).toLocaleLowerCase().replace(/\s+/g, ' ').trim();
   const assignments = new Map(Object.entries(taxonomy.materials).map(([name, category]) => [normalize(name), category]));
-  const labels = new Map(taxonomy.categories.map(category => [category.id, category.label]));
+  // Other is a view of the unmapped names, never an assignment in the taxonomy.
+  const other = {id:'other', label:document.documentElement?.lang === 'tr' ? 'Diğer' : 'Other'};
+  const categories = [...taxonomy.categories, other];
+  const labels = new Map(categories.map(category => [category.id, category.label]));
   const storageKey = 'lucraMaterialCategory';
   let selected = 'all';
   try { const saved = localStorage.getItem(storageKey); if (!sharedCollectionActive && labels.has(saved)) selected = saved; } catch {}
-  const categoryOf = product => assignments.get(normalize(product.name)) || null;
+  const categoryOf = product => assignments.get(normalize(product.name)) || other.id;
   window.lucraMatchesMaterialCategory = product => selected === 'all' || categoryOf(product) === selected;
   window.LucraMaterialCategory = {get:()=>selected, set:value=>{selected=value==='all'||labels.has(value)?value:'all';}};
   const remember = () => {if(document.body.classList.contains('sales-mode'))return;try {localStorage.setItem(storageKey, selected);} catch {}};
@@ -16,8 +19,9 @@
   bar.className = 'preview-material-categories';
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', 'Material categories');
-  for (const category of [{id:'all', label:'All'}, ...taxonomy.categories]) {
+  for (const category of [{id:'all', label:'All'}, ...categories]) {
     const button = document.createElement('button');
+    button.hidden = category === other;
     button.type = 'button';
     button.className = 'preview-material-category';
     button.dataset.category = category.id;
@@ -27,21 +31,17 @@
       selected = category.id;
       remember();
       render();
-      button.scrollIntoView({block:'nearest', inline:'nearest'});
     });
     bar.append(button);
   }
   const statuses = document.querySelector('#inventoryFilters');
   statuses.before(bar);
-  const availability = document.createElement('div');
-  availability.className = 'preview-desktop-availability';
-  document.querySelector('#advancedFilters').prepend(availability);
-  availability.append(statuses);
+  document.querySelector('#catalogQuickFilters').append(statuses);
   const review = document.createElement('p');
   review.className = 'sales-only preview-category-review';
   document.querySelector('#healthSummary').before(review);
   const originalFilter = filteredProducts;
-  filteredProducts = function() { return originalFilter().filter(window.lucraMatchesMaterialCategory); };
+  filteredProducts = function(...args) { return originalFilter(...args).filter(window.lucraMatchesMaterialCategory); };
   const originalEntries = activeFilterEntries;
   activeFilterEntries = function() {
     const entries = originalEntries();
@@ -54,13 +54,38 @@
     else originalClear(key);
   };
   const originalReset = resetAllFilters;
-  resetAllFilters = function() { selected = 'all'; remember(); return originalReset(); };
+  resetAllFilters = function(...args) { selected = 'all'; remember(); return originalReset(...args); };
   const originalRender = render;
+  // Reveal a saved choice or reset inside the horizontal strip only.
+  function revealSelection() {
+    if (!bar.clientWidth || bar.scrollWidth <= bar.clientWidth) return;
+    const active = bar.querySelector('[aria-pressed="true"]:not([hidden])');
+    if (!active) return;
+    const edge = bar.getBoundingClientRect();
+    const rect = active.getBoundingClientRect();
+    if (rect.left < edge.left || rect.right > edge.right) {
+      bar.scrollLeft += (rect.left + rect.right - edge.left - edge.right) / 2;
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(revealSelection).observe(bar);
+  let lastSelection;
   render = function(...args) {
-    bar.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category === selected)));
-    const unmatched = [...new Set(products.filter(product => !categoryOf(product)).map(product => product.name))];
+    const unmatched = [...new Set(products.filter(product => categoryOf(product) === other.id).map(product => product.name))];
+    if (products.length && !unmatched.length && selected === other.id) {
+      selected = 'all';
+      remember();
+    }
+    bar.querySelectorAll('button').forEach(button => {
+      if (button.dataset.category === other.id) button.hidden = !unmatched.length;
+      const active = button.dataset.category === selected;
+      button.setAttribute('aria-pressed', String(active));
+    });
+    if (products.length && lastSelection !== selected) {
+      lastSelection = selected;
+      if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(revealSelection);
+    }
     review.hidden = unmatched.length === 0;
-    review.textContent = unmatched.length ? `${unmatched.length} material ${unmatched.length===1?'name needs':'names need'} a category: ${unmatched.join(', ')}. These lots remain visible under All.` : '';
+    review.textContent = unmatched.length ? `${unmatched.length} material ${unmatched.length===1?'name needs':'names need'} a category: ${unmatched.join(', ')}. These lots appear in Other and All.` : '';
     return originalRender(...args);
   };
   if (products.length) render();

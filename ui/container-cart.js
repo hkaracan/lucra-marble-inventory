@@ -1,0 +1,383 @@
+(() => {
+  const core = window.LucraContainerCore;
+  const summary = window.LucraContainerSummary;
+  const { escape, icon, capacityIcon, automaticContainerTitle, confirmReservedLot, fitReason, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
+  const chip = document.querySelector('#cbCartButton');
+  if (!chip) return;
+  const notice = document.createElement('aside');
+  notice.className = 'cb-cart-notice';
+  notice.setAttribute('popover', 'manual');
+  notice.hidden = true;
+  const live = document.createElement('p');
+  live.className = 'cb-sr-only';
+  live.role = 'status';
+  document.body.append(notice, live);
+  let records;
+  let products = new Map();
+  let state = load();
+  let shipment;
+  let suggestedMove;
+  let noticeTimer;
+  let undo;
+  let noticeAnchor;
+
+  function load(fallback) {
+    try { return core.restoreDraft(localStorage.getItem(core.draftKey)); }
+    catch { return fallback ?? core.restoreDraft(); }
+  }
+  function persist(nextShipment = core.planShipment(state, products)) {
+    core.rememberPlacements(state, nextShipment.plans);
+    try { localStorage.setItem(core.draftKey, JSON.stringify(state)); } catch {}
+    return nextShipment;
+  }
+  const qty = id => {
+    const lot = products.get(id);
+    return lot ? core.quantity(state, id, lot) : 0;
+  };
+  const packingMessage = 'This lot needs a bundle estimate before it can be added to a container plan.';
+
+  function lotControl(id, lot, detail) {
+    const hasBundles = lot.units.length > 0;
+    if (hasBundles && !core.needsReservedConfirmation(state, id, lot)) {
+      return quantityMarkup(qty(id), lot.units.length, lotLabel(lot), lot.reserved, !lot.units[0].length, detail);
+    }
+    const title = hasBundles ? 'Reserved lot' : 'Packing details needed';
+    const label = hasBundles ? 'Review availability before adding to a container' : packingMessage;
+    const action = hasBundles ? 'Add to container' : 'Packing details';
+    return `<button type="button" class="cb-quick-add cb-lot-status${lot.reserved ? ' cb-lot-reserved' : ''}" data-cb-status
+      aria-label="${escape(`${detail ? `${action}. ` : ''}${lotLabel(lot)}. ${title}. ${label}`)}" title="${escape(title)}">
+      ${icon}${detail ? `<span>${action}</span>` : ''}<span aria-hidden="true">${hasBundles ? '!' : '?'}</span></button>`;
+  }
+
+  function photoStatus(id) {
+    const lot = products.get(id);
+    const count = qty(id);
+    const missing = !lot.units.length || !lot.units[0].kg || !lot.units[0].length;
+    const confirm = count && core.needsReservedConfirmation(state, id, lot);
+    const action = missing ? 'Check packing details' : confirm ? `Include ${plural(count, 'bundle')} in estimate`
+      : count === lot.units.length ? 'All bundles selected'
+      : count ? `Add another bundle · ${plural(count, 'bundle')} in plan` : 'Add one bundle to container';
+    const title = lot.reserved ? `Reserved · ${action} · Availability unconfirmed` : action;
+    return {title, label: title + ' · ' + lotLabel(lot), pin: count || (missing ? '?' : '+')};
+  }
+
+  function photo(id) {
+    const lot = products.get(id);
+    if (!lot || lot.inProduction) return '';
+    const { title, label, pin } = photoStatus(id);
+    return `<button type="button" class="photo-add"${lot.reserved ? ' data-reserved' : ''} data-photo-lot="${escape(id)}" title="${escape(title)}" aria-label="${escape(label)}">${icon}<span class="pin" aria-hidden="true">${pin}</span></button>`;
+  }
+
+  function markup(id, { detail = false } = {}) {
+    const lot = products.get(id);
+    if (!lot || lot.inProduction) return '';
+    return `<div class="cb-card-control" data-cb-id="${escape(id)}"${detail ? ' data-cb-detail' : ''}>${lotControl(id, lot, detail)}</div>`;
+  }
+
+  function syncControls(changedId) {
+    for (const button of document.querySelectorAll('[data-photo-lot]')) {
+      const id = button.dataset.photoLot;
+      if (changedId && changedId !== id) continue;
+      const lot = products.get(id);
+      if (!lot || lot.inProduction) { button.remove(); continue; }
+      const { title, label, pin } = photoStatus(id);
+      button.toggleAttribute('data-reserved', Boolean(lot.reserved));
+      button.title = title;
+      button.setAttribute('aria-label', label);
+      button.querySelector('.pin').textContent = pin;
+    }
+    for (const control of document.querySelectorAll('[data-cb-id]')) {
+      const id = control.dataset.cbId;
+      if (changedId && id !== changedId) continue;
+      const lot = products.get(id);
+      control.innerHTML = lot && !lot.inProduction ? lotControl(id, lot, control.hasAttribute('data-cb-detail')) : '';
+    }
+  }
+
+  function refreshPlan(changedId, nextShipment = core.planSavedShipment(state, products)) {
+    shipment = nextShipment;
+    window.LucraContainerDisplay.assignLotColors(shipment);
+    suggestedMove = core.findBundleMove(shipment.plans);
+    const { fill, bundleSpaces } = core.spaceUsage(shipment.plans);
+    const needsReview = shipment.unplaced.length > 0 || state.lots.some(item => products.get(item.id)?.reserved);
+    const count = shipment.plans.length;
+    const hasSelection = state.lots.length > 0;
+    const selectedBundles = state.lots.reduce((total, item) => total + qty(item.id), 0);
+    renderNavigation({fill, bundleSpaces, needsReview, count, hasSelection, selectedBundles, canMove: Boolean(suggestedMove)});
+    syncControls(changedId);
+  }
+
+  function renderNavigation({fill=0, bundleSpaces=0, needsReview=false, count=0, hasSelection=false, selectedBundles=0, canMove=false}={}) {
+    const responsive = chip.hasAttribute('data-cb-navigation');
+    const symbol = capacityIcon(fill, 0, needsReview, canMove);
+    chip.innerHTML = responsive ? `<span class="catalogue-container-icon" aria-hidden="true">${symbol}</span>
+      <span class="catalogue-container-label" aria-hidden="true">Container <span>Builder</span></span>` : symbol;
+    if (responsive && hasSelection) {
+      const badge = selectedBundles
+        ? `<span class="catalogue-container-number">${selectedBundles}</span><span class="catalogue-container-unit"> ${selectedBundles===1?'bundle':'bundles'}</span>`
+        : '<span class="catalogue-container-review">Review</span>';
+      chip.insertAdjacentHTML('beforeend', ` <span class="catalogue-container-total" aria-hidden="true">${badge}</span>`);
+    }
+    if (!responsive && hasSelection) {
+      chip.insertAdjacentHTML('beforeend', `<span class="cb-cart-count" aria-hidden="true">${selectedBundles||'!'}</span>`);
+    }
+    const usage = `${Math.round(fill * 100)}% ${bundleSpaces ? 'of 20 ft bundle spaces used' : 'floor used'}`;
+    const summary = [
+      hasSelection ? selectedBundles ? `${plural(selectedBundles, 'bundle')} selected` : 'Selected lots need review' : '',
+      count ? `${plural(count, 'planned container')}, ${usage}` : '',
+      needsReview && selectedBundles ? 'Selections need review' : '',
+      canMove ? 'Bundles can move to an earlier container' : '',
+    ].filter(Boolean).join(' · ');
+    chip.setAttribute('aria-label', hasSelection ? `Container Builder ${summary}` : 'Container Builder');
+    chip.title = hasSelection ? summary : 'Open Container Builder';
+    chip.disabled = !records;
+  }
+  renderNavigation();
+
+  function setInventory(next) {
+    if (records === next) return;
+    records = next;
+    products = core.indexLots(records);
+    refreshPlan();
+    openLinkedPlan();
+  }
+
+  function hideNotice() {
+    clearTimeout(noticeTimer);
+    if (notice.hidePopover && notice.matches(':popover-open')) notice.hidePopover();
+    notice.hidden = true;
+    undo = null;
+    noticeAnchor = null;
+  }
+
+  function positionNotice() {
+    if (notice.hidden) return;
+    const viewportHeight = document.documentElement.clientHeight;
+    const modal = notice.closest('dialog');
+    const header = modal ? modal.querySelector('.preview-product-toolbar, .comparison-header') : document.querySelector('.site-header');
+    const nav = modal ? modal.querySelector('.preview-product-save') : document.querySelector('.preview-nav');
+    const visual = window.visualViewport;
+    const visibleTop = visual?.scale === 1 ? visual.offsetTop : 0;
+    const visibleBottom = visual?.scale === 1 ? visual.offsetTop + visual.height : viewportHeight;
+    const top = Math.max(visibleTop + 12, (header?.getBoundingClientRect().bottom ?? 0) + 8);
+    const bottom = Math.min(visibleBottom - 12, nav?.getClientRects().length ? nav.getBoundingClientRect().top - 8 : viewportHeight);
+    const anchor = noticeAnchor?.isConnected ? noticeAnchor.getBoundingClientRect() : null;
+    const above = (anchor ? Math.min(bottom, anchor.top - 8) : bottom) - top;
+    const below = bottom - (anchor ? Math.max(top, anchor.bottom + 8) : top);
+    const atTop = above >= 185 || above >= below;
+    const room = Math.max(0, atTop ? above : below);
+    notice.style.top = atTop ? `${top}px` : 'auto';
+    notice.style.bottom = atTop ? 'auto' : `${viewportHeight - bottom}px`;
+    notice.style.setProperty('--cb-notice-room', `${room}px`);
+    notice.classList.toggle('cb-notice-compact', room < 150);
+  }
+
+  function revealNotice(control, duration) {
+    (control?.closest('dialog[open]') ?? document.body).append(notice);
+    noticeAnchor = control;
+    notice.hidden = false;
+    positionNotice();
+    notice.showPopover?.();
+    noticeTimer = setTimeout(hideNotice, duration);
+  }
+
+  function showPackingStatus(control, lot) {
+    hideNotice();
+    live.textContent = `${lotLabel(lot)}. Packing details needed. ${packingMessage}`;
+    notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>Packing details needed</strong>
+      <p>${escape(lotLabel(lot))}</p></div></div><p class="cb-notice-explanation">${packingMessage}</p>`;
+    revealNotice(control, 6500);
+  }
+
+  function showNotice(id, before, after, previous, undoDraft, control) {
+    hideNotice();
+    undo = { id, before, after, ...undoDraft };
+    const removing = after < before;
+    const diagramPlans = removing ? previous.plans : shipment.plans;
+    const unitNumber = removing ? before : after;
+    const bundleKey = id + ':' + unitNumber;
+    const number = diagramPlans.findIndex(plan => plan.units.some(unit => unit.lotId === id && unit.number === unitNumber));
+    const placement = diagramPlans[number];
+    const containersAdded = shipment.plans.length - previous.plans.length;
+    const diagramPlan = containersAdded < 0 ? shipment.plans.at(-1) : placement;
+    const waiting = !removing && !placement && shipment.waiting.find(item => item.unit.lotId === id && item.unit.number === unitNumber);
+    const title = removing ? '1 bundle removed' : placement ? `1 bundle added to Container ${number + 1}`
+      : waiting ? '1 bundle selected · waiting for space' : '1 bundle selected for review';
+    const changedShipment = removing ? previous : shipment;
+    const selection = placement?.units.find(unit => unit.lotId === id && unit.number === unitNumber) ??
+      changedShipment.selected.get(id)?.find(unit => unit.number === unitNumber);
+    const selectedStock = selection ? [
+      plural(selection.slabs,'slab'),
+      Number.isFinite(selection.sqm) ? `${selection.sqm.toLocaleString('en-GB',{ maximumFractionDigits:1 })} m²` : 'Area unavailable',
+      Number.isFinite(selection.kg) ? `Est. ${Math.round(selection.kg).toLocaleString('en-GB')} kg` : 'Weight unavailable',
+    ].join(' · ') : '';
+    const issue = shipment.unplaced.find(item => item.lotId === id);
+    const newZipper = placement?.layout.zipper && !previous.plans[number]?.layout.zipper;
+    const lot = products.get(id);
+    const explanation = [
+      containersAdded > 0 ? `${automaticContainerTitle(previous.plans.length + 1, containersAdded)}.` : '',
+      containersAdded < 0 ? `${plural(-containersAdded, 'empty container')} removed.` :
+        removing && suggestedMove ? 'Open the container plan to review the suggested bundle move.' : '',
+      waiting ? `${fitReason(waiting.issues[0])}${waiting.alternative ? ` ${plural(waiting.alternative.slabs, 'slab')} can fit.` : ''}` :
+        !removing && newZipper ? 'Bundles staggered in a zipper layout.' : !removing && !placement ?
+          (issue?.reason === 'Slab length unavailable' ? 'Slab dimensions are needed to place this bundle.' : issue?.reason) : '',
+      waiting && !waiting.canAddContainer && waiting.nextIssues.length ?
+        `New ${waiting.nextType} ft container · ${fitReason(waiting.nextIssues[0])}` : '',
+      !removing && lot.reserved ? 'Reserved · availability unconfirmed.' : '',
+    ].filter(Boolean).join(' ');
+    live.textContent = [title,lotLabel(lot),selectedStock,explanation].filter(Boolean).join('. ');
+    notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>${title}</strong><p>${escape(lotLabel(products.get(id)))}</p></div>
+      <div class="cb-notice-actions">
+      ${after || state.lots.length ? '<button type="button" data-cb-review>View plan</button>' : ''}
+      <button type="button" data-cb-undo>Undo</button></div></div>
+      ${selectedStock ? `<p class="cb-notice-stock">${escape(selectedStock)}</p>` : ''}
+      ${explanation ? `<p class="cb-notice-explanation">${escape(explanation)}</p>` : ''}
+      ${diagramPlan ? floorDiagram(diagramPlan.spec, diagramPlan.layout, products, removing ? [] : [bundleKey], 'Notice',
+        removing && containersAdded === 0 ? [bundleKey] : []) : ''}`;
+    revealNotice(control, explanation ? 6500 : 4200);
+  }
+  function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments } = {}) {
+    // Merge with the latest draft when another tab has been used since this page last rendered.
+    state = load(state);
+    const lot = products.get(id);
+    if (!lot) return;
+    const before = qty(id);
+    const confirmingExisting = includeReserved && before > 0 && core.needsReservedConfirmation(state, id, lot);
+    const next = confirmingExisting ? before : delta == null ? requested : before + delta;
+    const previous = core.planSavedShipment(state, products);
+    core.rememberPlacements(state, previous.plans);
+    const previousSelection = { ...state.lots.find(item => item.id === id) };
+    const previousDraft = control ? JSON.stringify(state) : '';
+    if (!core.setQuantity(state, id, lot, next, includeReserved)) return;
+    if (restoredAdjustments?.length) {
+      const item = state.lots.find(lot => lot.id === id);
+      item.adjustments = [...(item.adjustments ?? []), ...restoredAdjustments.filter(entry => entry.slot > before)];
+    }
+    const after = qty(id);
+    const entering = Array.from({ length: Math.max(0, after - before) }, (_, i) => id + ':' + (before + i + 1));
+    const nextShipment = core.planAfterBundleChange(state, products, { entering, removing: after < before });
+    refreshPlan(id, persist(nextShipment));
+    if (control?.matches('[data-photo-lot]')) {
+      const applied = JSON.stringify(core.restoreDraft(JSON.stringify(state)));
+      const restore = () => {
+        if (JSON.stringify(load(state)) !== applied) return false;
+        state = core.restoreDraft(previousDraft);
+        refreshPlan(id, persist());
+        return true;
+      };
+      summary.changed({id, before, after, previous, restore, control});
+      return;
+    }
+    if (control) {
+      const selector = after ? '[data-cb-quantity="' + (delta > 0 && after < lot.units.length ? '1' : '-1') + '"]' : '[data-cb-quantity="1"], [data-cb-status]';
+      control.querySelector(selector)?.focus({ preventScroll: true });
+      if (before !== after) showNotice(id, before, after, previous, {
+        previousSelection, previousDraft, appliedDraft: JSON.stringify(core.restoreDraft(JSON.stringify(state))),
+      }, control);
+      else if (confirmingExisting) live.textContent = `${lotLabel(lot)} included. Availability unconfirmed.`;
+    }
+  }
+
+  document.addEventListener('click', async event => {
+    const add = event.target.closest('[data-photo-lot]');
+    if (add) {
+      const id = add.dataset.photoLot;
+      const lot = products.get(id);
+      if (!lot || lot.inProduction) return;
+      hideNotice();
+      reload();
+      const message = !lot.units[0]?.kg || !lot.units[0].length ? 'Packing details needed'
+        : qty(id) >= lot.units.length && !core.needsReservedConfirmation(state, id, lot) ? 'All bundles selected' : '';
+      if (message) return summary.issue(add, message);
+      // Tapping the marked reserved button opts this lot into the estimate only.
+      change(id, null, { control: add, delta: 1, includeReserved: Boolean(lot.reserved) });
+      return;
+    }
+    const button = event.target.closest('[data-cb-quantity], [data-cb-status]');
+    const control = button?.closest('[data-cb-id]');
+    if (!control || button.getAttribute('aria-disabled') === 'true') return;
+    const id = control.dataset.cbId;
+    if (button.hasAttribute('data-cb-status')) {
+      const lot = products.get(id);
+      if (!lot) return;
+      if (!lot.units.length) showPackingStatus(control, lot);
+      else {
+        hideNotice();
+        if (await confirmReservedLot(lot)) change(id, null, { control, delta: 1, includeReserved: true });
+      }
+      return;
+    }
+    change(id, null, { control, delta: Number(button.dataset.cbQuantity) });
+  });
+  notice.addEventListener('click', event => {
+    if (!event.target.closest('[data-cb-undo]')) {
+      if (notice.querySelector('[data-cb-review]')) openBuilder();
+      return;
+    }
+    if (!undo) return;
+    const { id, before, after, previousSelection, previousDraft, appliedDraft } = undo;
+    const latest = load(state);
+    if (JSON.stringify(latest) === appliedDraft) {
+      state = core.restoreDraft(previousDraft);
+      refreshPlan(id, persist());
+      live.textContent = 'Bundle quantity and container plan restored.';
+    } else if (products.has(id) && core.quantity(latest, id, products.get(id)) === after) {
+      change(id, before, {
+        includeReserved: previousSelection.includeReserved,
+        restoredAdjustments: before > after ? previousSelection.adjustments : null,
+      });
+      live.textContent = 'Bundle quantity restored.';
+    }
+    hideNotice();
+    const control = [...document.querySelectorAll('[data-cb-id]')].find(item => item.dataset.cbId === id && item.getClientRects().length && (!document.querySelector('dialog:modal') || item.closest('dialog:modal')));
+    (control?.querySelector('button') ?? chip).focus({ preventScroll: true });
+  });
+  function openBuilder(ids = [], options = {}) {
+    hideNotice();
+    window.LucraContainerBuilder?.open(records, ids, options);
+  }
+
+  let openedRoute = '';
+  function openLinkedPlan() {
+    const { hash, search, href } = location;
+    if (!records || !window.LucraContainerBuilder ||
+        !/^#(?:plan=|container(?:-quote)?$)/.test(hash) || openedRoute === href) return;
+    openedRoute = href;
+    const url = new URL(href);
+    if (search.includes('add=')) {
+      url.searchParams.delete('add');
+      history.replaceState(history.state, '', url);
+      openedRoute = url.href;
+    }
+    openBuilder(new URLSearchParams(search).getAll('add'), { hash, quote: hash === '#container-quote' });
+  }
+
+  chip.addEventListener('click', () => {
+    summary.open();
+  });
+  window.addEventListener('hashchange', openLinkedPlan);
+  document.addEventListener('DOMContentLoaded', openLinkedPlan);
+
+  function reload() {
+    const next = load(state);
+    openedRoute = '';
+    if (JSON.stringify(next) === JSON.stringify(state)) return;
+    state = next;
+    if (records) refreshPlan();
+  }
+  window.addEventListener('storage', event => { if (event.key === core.draftKey) reload(); });
+  window.addEventListener('pageshow', event => { if (event.persisted) reload(); });
+  window.addEventListener('scroll', positionNotice, { capture: true, passive: true });
+  window.addEventListener('resize', positionNotice);
+  window.visualViewport?.addEventListener('resize', positionNotice);
+  window.visualViewport?.addEventListener('scroll', positionNotice);
+
+  function openListSelection(ids) {
+    hideNotice();
+    window.LucraContainerList?.open(() => records,ids);
+  }
+
+  window.LucraContainerCart = { setInventory, markup, photo, openBuilder, openListSelection, reload,
+    snapshot: () => ({ products, state, shipment }),
+  };
+})();

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#eef7fa" />
   <meta name="description" content="Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse slab lots, view dimensions and photos, and request a quote." />
   <meta property="og:type" content="website" />
@@ -23,15 +23,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=0e68f7ff9236" />
-  <link rel="stylesheet" href="ui/mobile.css?v=cb3540f59f2e" />
-<script src="ui/layout-choice.js?v=6181a0ccec"></script>
+  <link rel="stylesheet" href="styles.css?v=ux-13" />
+  <link rel="stylesheet" href="ui/mobile.css?v=ux-13" />
+<script src="ui/layout-choice.js?v=ux-13"></script>
   <link rel="stylesheet" href="ui/qr-labels.css?v=1">
   <link rel="stylesheet" href="ui/sales-workspace.css?v=ea1ba945b248">
   <link rel="stylesheet" href="ui/list-undo.css?v=212b768f678f">
-  <link rel="stylesheet" href="ui/inventory-statistics.css?v=4">
+  <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
+  <link rel="stylesheet" href="ui/container-builder.css?v=controls-21">
+  <link rel="stylesheet" href="ui/catalogue.css?v=ux-13">
+  <link rel="stylesheet" href="ui/product-gallery.css?v=ux-8">
+  <link rel="stylesheet" href="ui/my-list.css?v=ux-8">
+  <link rel="stylesheet" href="ui/lot-tags.css?v=1">
+  <link rel="stylesheet" href="ui/container-summary.css?v=controls-21">
 </head>
-<body class="mobile-preview">
+<body class="mobile-preview inventory-loading">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
   <header class="site-header">
     <a class="brand" href="https://www.lucramarble.com" aria-label="Visit Lucra Marble website">
@@ -45,32 +51,42 @@
         <span class="mode-icon">◫</span><span id="modeLabel">Presentation Mode</span>
       </button>
     </div>
+    <nav class="catalogue-nav" aria-label="Inventory navigation">
+      <a class="catalogue-nav-current" href="#catalog" aria-current="page" data-i18n="inventoryNav">Inventory</a>
+      <button id="desktopMyList" type="button" aria-haspopup="dialog" aria-controls="previewListDialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 12.7a4.8 4.8 0 0 1 7-6.6l.5.5.5-.5a4.8 4.8 0 0 1 7 6.6Z"/></svg>
+        <span data-i18n="myListNav">My List</span><span id="desktopListCount" class="catalogue-nav-count" aria-hidden="true">0</span>
+        <span class="sr-only" id="desktopListSummary"></span>
+      </button>
+      <button type="button" id="cbCartButton" class="cb-cart-chip" data-cb-navigation aria-haspopup="dialog" aria-controls="cbWorkspace" aria-label="Container Builder" disabled></button>
+      <a class="catalogue-nav-contact" id="contactSales" data-i18n="contactSales">Contact Sales</a>
+    </nav>
   </header>
 
+  <div role="status" class="catalogue-start">Loading inventory…</div>
   <main>
-    <section class="hero">
-      <div>
-        <p class="eyebrow" data-i18n="heroEyebrow">DENIZLI SLAB INVENTORY</p>
-        <h1><span data-i18n="heroTitle">Available natural stone,</span><br><em data-i18n="heroTitleEm">ready to discover.</em></h1>
-      </div>
-      <p class="hero-copy" data-i18n="heroCopy">Explore Lucra Marble's current slab collection. Search by material, browse slab lots, and view every slab in detail.</p>
-    </section>
-
     <section class="catalog" id="catalog" tabindex="-1" aria-labelledby="catalogTitle">
       <div class="catalog-head">
         <div>
-          <p class="eyebrow" data-i18n="liveCollection">LIVE COLLECTION</p>
-          <h2 id="catalogTitle" data-i18n="slabInventory">Slab inventory</h2>
+          <h1 id="catalogTitle" data-i18n="slabInventory">Slab Inventory</h1>
         </div>
         <div class="catalog-head-tools">
-          <p class="result-count" id="resultCount"></p>
           <div class="catalog-view" id="catalogView" role="group" aria-labelledby="catalogViewLabel">
             <span id="catalogViewLabel" data-i18n="catalogView">Cards per row</span>
-            <button type="button" class="catalog-view-button" data-columns="2" aria-label="2 cards per row" aria-pressed="true">2</button>
-            <button type="button" class="catalog-view-button" data-columns="3" aria-label="3 cards per row" aria-pressed="false">3</button>
+            <button type="button" class="catalog-view-button" data-columns="2" aria-label="2 cards per row" aria-pressed="false">2</button>
+            <button type="button" class="catalog-view-button" data-columns="3" aria-label="3 cards per row" aria-pressed="true">3</button>
             <button type="button" class="catalog-view-button" data-columns="4" aria-label="4 cards per row" aria-pressed="false">4</button>
           </div>
         </div>
+      </div>
+      <div class="catalogue-overview">
+        <dl aria-label="Entire inventory" class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
+          <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
+          <div><dt data-i18n="available">Available</dt><dd data-stock="available"></dd></div>
+          <div><dt data-i18n="slabPhotos">Slab photos</dt><dd data-stock="photos"></dd></div>
+          <div><dt>Total area</dt><dd data-stock="area"></dd></div>
+        </dl>
+        <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
       </div>
       <div class="collection-banner" id="collectionBanner" hidden>
         <div class="collection-banner-copy"><p class="eyebrow" data-i18n="sharedSelection">SHARED LIST</p><strong id="collectionTitle"></strong><span id="collectionSummary" role="status" aria-live="polite"></span></div>
@@ -86,26 +102,30 @@
         <div class="filters" id="inventoryFilters" role="group" aria-labelledby="inventoryFiltersLabel">
           <span class="sr-only" id="inventoryFiltersLabel" data-i18n="inventoryFiltersLabel">Inventory filters</span>
           <button class="filter active" data-filter="all" data-i18n="allBundles" type="button" aria-pressed="true">All lots</button>
-          <button class="filter" data-filter="available" data-i18n="available" type="button" aria-pressed="false">Available</button>
+          <button class="filter" data-filter="available" data-i18n="availableOnly" type="button" aria-pressed="false">Available only</button>
           <button class="filter" data-filter="reserved" data-i18n="reserved" type="button" aria-pressed="false">Reserved</button>
+          <button class="filter" data-filter="production" data-i18n="production" type="button" aria-pressed="false" hidden>In production</button>
           <button class="filter" data-filter="recent" data-i18n="recentlyAdded" type="button" aria-pressed="false">Recently added</button>
         </div>
       </div>
-      <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
-      <dl class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
-        <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
-        <div><dt>Unique slab photos</dt><dd data-stock="photos"></dd></div>
-        <div><dt>Total area</dt><dd data-stock="area"></dd></div>
-      </dl>
-      <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
+      <div class="catalogue-toolbar">
+        <div id="catalogQuickFilters" class="catalogue-quick-filters"></div>
+        <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><svg class="phone-filter-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
+        <div id="catalogueViewControls" class="catalogue-view-controls"></div>
+      </div>
       <div class="advanced-filters" id="advancedFilters" aria-label="More inventory filters">
-        <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
+        <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="recommended" data-i18n="recommendedSort">Recommended</option><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
         <label><span data-i18n="minArea">Min m²</span> <input id="minArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" /></label>
         <label><span data-i18n="maxArea">Max m²</span> <input id="maxArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" /></label>
         <label><span data-i18n="minSlabs">Min slabs</span> <input id="minSlabs" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /></label>
         <label><span data-i18n="maxSlabs">Max slabs</span> <input id="maxSlabs" type="number" min="0" step="1" inputmode="numeric" placeholder="—" /></label>
         <label><span data-i18n="size">Size</span> <input id="dimensionFilter" type="search" data-i18n-placeholder="sizePlaceholder" placeholder="e.g. 190 × 290" /></label>
         <label><span data-i18n="surfaceFilter">Surface</span> <select id="surfaceFilter"><option value="all" data-i18n="allSurfaces">All surfaces</option></select></label>
+        <label hidden><span data-i18n="bookmatchFilter">Bookmatching</span> <select id="bookmatchFilter"><option value="all" data-i18n="allBookmatching">All lots</option><option value="bookmatched" data-i18n="bookmatchedOnly">Bookmatched</option></select></label>
+        <label hidden><span data-i18n="thicknessFilter">Thickness</span> <select id="thicknessFilter"><option value="all" data-i18n="allThicknesses">All thicknesses</option></select></label>
+        <label hidden><span data-i18n="colourFilter">Colour</span> <select id="colourFilter"><option value="all" data-i18n="allColours">All colours</option></select></label>
+        <label hidden><span data-i18n="patternFilter">Pattern</span> <select id="patternFilter"><option value="all" data-i18n="allPatterns">All patterns</option></select></label>
+        <label hidden><span data-i18n="intensityFilter">Visual intensity</span> <select id="intensityFilter"><option value="all" data-i18n="allIntensities">All intensities</option></select></label>
         <label><span data-i18n="packing">Packing</span> <select id="packingFilter"><option value="all" data-i18n="allData">All data</option><option value="connected" data-i18n="connected">Connected</option><option value="partial" data-i18n="fileFound">File found</option><option value="missing" data-i18n="missing">Missing</option></select></label>
         <label><span data-i18n="photos">Photos</span> <select id="mediaFilter"><option value="all" data-i18n="allPhotos">All photos</option><option value="with-images" data-i18n="withImages">With images</option><option value="missing" data-i18n="missingImages">Missing images</option></select></label>
         <button id="clearFilters" class="quiet-button" type="button" data-i18n="resetAll">Reset all</button>
@@ -128,6 +148,7 @@
         <div class="presentation-collection-actions">
           <button id="sharePresentationCollection" class="secondary" type="button" disabled data-i18n="copyCollectionLink">Copy list link</button>
           <button id="openPresentationCollection" class="secondary" type="button" disabled data-i18n="openListLink">Open list link</button>
+          <button id="buildContainerFromList" class="secondary" type="button">Build a container</button>
           <button id="requestPresentationQuote" class="primary" type="button" disabled data-i18n="requestQuoteFromList">Request a quote</button>
           <button id="copyPresentationCollectionSummary" class="secondary" type="button" disabled data-i18n="copyCollectionSummary">Copy list summary</button>
           <button id="printPresentationCollection" class="primary" type="button" disabled data-i18n="printCollection">Print list</button>
@@ -226,10 +247,27 @@
         </div>
       </section>
 
+      <p class="result-count" id="resultCount" role="status"></p>
       <div class="grid" id="productGrid"></div>
       <div class="empty" id="emptyState" hidden>
-        <p data-i18n="noMatchingBundles">No matching lots</p><span data-i18n="tryAnother">Try another material name or clear the filter.</span>
+        <p id="emptySearchTitle" data-i18n="noMatchingBundles">No matching lots</p>
+        <span id="emptySearchDetail"></span>
+        <div id="relatedMaterials" class="related-materials" hidden></div>
+        <div id="emptySearchActions" class="empty-search-actions">
+          <button id="emptyClearFilters" type="button" class="secondary" data-i18n="clearFilters">Clear filters</button>
+          <a id="emptySearchHelp" class="secondary" data-i18n="searchHelp">Request help finding this material</a>
+        </div>
+        <section class="contact-help">
+          <h3 data-i18n="contactHelpTitle">Can’t find what you’re looking for?</h3>
+          <p class="contact-help-copy" data-i18n="contactHelpCopy">Send us a reference photo or tell us about your project. Our team can help you find suitable materials.</p>
+          <a id="emptyContactSales" class="primary" data-i18n="contactSales">Contact Sales</a>
+        </section>
       </div>
+      <section id="inventoryContactHelp" class="contact-help">
+        <h3 data-i18n="contactHelpTitle">Can’t find what you’re looking for?</h3>
+        <p class="contact-help-copy" data-i18n="contactHelpCopy">Send us a reference photo or tell us about your project. Our team can help you find suitable materials.</p>
+        <a id="inventoryContactSales" class="primary" data-i18n="contactSales">Contact Sales</a>
+      </section>
     </section>
   </main>
 
@@ -242,47 +280,70 @@
   <dialog id="productDialog" aria-labelledby="dialogName" aria-describedby="galleryCount">
     <div class="dialog-shell">
       <button class="dialog-close" id="dialogClose" type="button" aria-label="Close gallery">×</button>
-      <div class="gallery" role="group" aria-label="Product gallery">
-        <img id="dialogImage" src="" alt="" draggable="false" />
-        <button class="gallery-nav prev" id="prevImage" type="button" aria-label="Previous photo">←</button>
-        <button class="gallery-nav next" id="nextImage" type="button" aria-label="Next photo">→</button>
-        <div class="gallery-tools">
-          <button class="gallery-tool" id="galleryZoom" type="button" aria-keyshortcuts="Z">＋ Zoom</button>
-          <button class="gallery-tool" id="galleryExpand" type="button" aria-pressed="false" aria-keyshortcuts="F">⤢ Fullscreen</button>
+      <div class="gallery-visual">
+        <div class="gallery" role="group" aria-label="Product gallery">
+          <img id="dialogImage" alt="" draggable="false" />
+          <div id="galleryVideos" class="gallery-videos" hidden></div>
+          <button class="gallery-nav prev" id="prevImage" type="button" aria-label="Previous photo">←</button>
+          <button class="gallery-nav next" id="nextImage" type="button" aria-label="Next photo">→</button>
+          <div class="gallery-tools">
+            <button class="gallery-tool" id="galleryZoom" type="button" aria-keyshortcuts="Z">＋ Zoom</button>
+            <button class="gallery-tool" id="galleryExpand" type="button" aria-pressed="false" aria-keyshortcuts="F">⤢ Fullscreen</button>
+          </div>
+          <div id="photoPicker"></div><div class="gallery-count" id="galleryCount" role="status" aria-live="polite"></div>
+          <p class="gallery-hint" id="galleryHint" role="status" aria-live="polite" hidden></p>
+          <span class="gallery-loading-label" id="galleryLoadingLabel" role="status" aria-live="polite" hidden data-i18n="imageLoading">Loading image…</span>
+          <button class="gallery-retry" id="galleryRetry" type="button" hidden data-i18n="retryImage">Retry image</button>
         </div>
-        <div class="gallery-count" id="galleryCount" role="status" aria-live="polite"></div>
-        <p class="gallery-hint" id="galleryHint" role="status" aria-live="polite" hidden></p>
-        <span class="gallery-loading-label" id="galleryLoadingLabel" role="status" aria-live="polite" hidden data-i18n="imageLoading">Loading image…</span>
-        <button class="gallery-retry" id="galleryRetry" type="button" hidden data-i18n="retryImage">Retry image</button>
+        <div class="gallery-media" id="galleryMedia" hidden>
+          <div id="gallerySections" class="gallery-sections" role="group" aria-label="Gallery media"></div>
+          <label class="gallery-jump" id="galleryJumpLabel" for="galleryJump" hidden><span id="galleryJumpText">Jump to slab</span>
+            <select id="galleryJump"></select>
+          </label>
+        </div>
       </div>
-        <div class="dialog-info">
-        <div class="dialog-title-row"><div><p class="eyebrow" id="dialogBlockNumber" hidden><span data-i18n="blockNumber">Block number</span> <span id="dialogCode"></span></p><h2 id="dialogName"></h2></div><span id="dialogStatus"></span></div>
-        <div class="slab-picker" id="slabPickerWrap">
-          <div class="slab-picker-head"><span data-i18n="jumpToSlab">Jump to slab</span><small data-i18n="slabPickerHint">Select a slab number or additional view</small></div>
-          <div class="slab-numbers" id="slabNumbers" role="group" aria-label="Select slab number"></div>
+      <div class="dialog-info">
+        <div class="dialog-title-row">
+          <div><h2 id="dialogName"></h2><p id="dialogBlockNumber" hidden><span data-i18n="blockNumber">Block number</span> <span id="dialogCode"></span></p></div>
+          <span id="dialogStatus"></span>
         </div>
+        <p class="production-details" id="productionDetails" data-i18n="productionNote" hidden></p>
         <dl class="specs">
-          <div><dt data-i18n="totalSlabs">Total slabs</dt><dd id="dialogPcs"></dd></div>
+          <div><dt data-i18n="galleryStockSlabs">Slabs in stock</dt><dd id="dialogPcs"></dd></div>
           <div><dt data-i18n="totalArea">Total area</dt><dd id="dialogSqm"></dd></div>
-          <div><dt data-i18n="approxWeight">Approx. weight</dt><dd><span id="dialogWeight"></span><small id="dialogWeightNote" class="spec-note"></small></dd></div>
-          <div><dt data-i18n="dimensions">Dimensions</dt><dd id="dialogSize"></dd></div>
-          <div><dt data-i18n="surfaceType">Surface</dt><dd id="dialogSurface"></dd></div>
-          <div><dt data-i18n="location">Location</dt><dd>Denizli, Türkiye</dd></div>
+          <div><dt data-i18n="averageSize">Average dimensions</dt><dd id="dialogSize"></dd></div>
+          <div><dt data-i18n="gallerySurfaceFinish">Surface finish</dt><dd id="dialogSurface"></dd></div>
+          <div id="dialogThicknessRow" hidden><dt data-i18n="thicknessFilter">Thickness</dt><dd id="dialogThickness"></dd></div>
+          <div><dt data-i18n="approxWeight">Est. weight</dt><dd id="dialogWeight"></dd></div>
         </dl>
-        <div class="bundle-lines sales-only" id="bundleLines"></div>
-        <p class="customer-cta" data-i18n="customerCta">Need current pricing or availability? Request a quote or ask Lucra on WhatsApp.</p>
+        <ul id="dialogVisualTags" class="visual-tags" aria-label="Visual characteristics" hidden></ul>
+        <p id="galleryPhotoCoverage" class="gallery-photo-coverage" hidden></p>
         <div class="dialog-actions enquiry-actions">
           <button id="requestQuote" class="primary" type="button" data-i18n="requestQuote">Request a quote</button>
-          <button id="whatsappProduct" class="secondary" type="button" data-i18n="askLucraWhatsApp">Ask Lucra on WhatsApp</button>
+          <button id="whatsappProduct" class="secondary" type="button" data-i18n="quoteAskWhatsApp">Quote on WhatsApp</button>
         </div>
-        <div class="dialog-actions">
-          <button id="copyLink" class="primary" type="button" data-i18n="copyLink">Copy lot link</button>
-          <a id="openProductLink" class="secondary" target="_blank" rel="noopener noreferrer" data-i18n="openLink">Open link</a>
-          <button id="shareProduct" class="secondary" type="button" data-i18n="shareCustomer">Share customer link</button>
-          <button id="printProduct" class="secondary" type="button" data-i18n="printSheet">Print lot sheet</button>
-          <a id="openDrive" class="secondary customer-drive-link" target="_blank" rel="noreferrer" data-i18n="openDrive">Open in Drive</a>
+        <div class="lot-actions">
+          <button id="gallerySave" type="button" class="secondary" aria-pressed="false" data-i18n="saveToMyList">Save to My List</button>
+          <div id="addContainerLot" class="cb-gallery-control"></div>
         </div>
-        <div class="bundle-qr-panel" id="bundleQrPanel" hidden aria-label="QR code for this lot"></div>
+        <div class="gallery-secondary-actions">
+          <button id="shareProduct" class="secondary" type="button" data-i18n="shareCustomer">Share lot</button>
+          <details id="galleryMoreActions" class="preview-more-actions">
+            <summary data-i18n="galleryMoreActions">More actions</summary>
+            <div class="dialog-actions">
+              <button id="copyLink" class="primary" type="button" data-i18n="copyLink">Copy lot link</button>
+              <a id="openProductLink" class="secondary" target="_blank" rel="noopener noreferrer" data-i18n="openLink">Open link</a>
+              <button id="printProduct" class="secondary" type="button" data-i18n="printSheet">Print lot sheet</button>
+              <a id="openDrive" class="secondary customer-drive-link" target="_blank" rel="noreferrer" data-i18n="openDrive">Open in Drive</a>
+            </div>
+            <div class="bundle-qr-panel" id="bundleQrPanel" hidden aria-label="QR code for this lot"></div>
+          </details>
+        </div>
+        <details id="galleryWeightBasis" class="gallery-weight-basis" hidden>
+          <summary data-i18n="galleryWeightBasis">How weight is estimated</summary>
+          <p id="dialogWeightNote"></p>
+        </details>
+        <div class="bundle-lines sales-only" id="bundleLines"></div>
       </div>
     </div>
   </dialog>
@@ -321,41 +382,62 @@
   <dialog id="shortlistQuoteDialog" class="quote-dialog" aria-labelledby="shortlistQuoteTitle">
     <div class="quote-shell">
       <button class="dialog-close" id="shortlistQuoteClose" type="button" aria-label="Close quote request">×</button>
-      <p class="eyebrow" data-i18n="shortlist">SHORTLIST</p>
-      <h2 id="shortlistQuoteTitle" data-i18n="shortlistQuoteTitle">Request a quote</h2>
-      <p class="quote-hint" data-i18n="shortlistQuoteHint">Send one enquiry for the selected lots, quantities, delivery destination, and contact details.</p>
-      <form id="shortlistQuoteForm">
+      <h2 id="shortlistQuoteTitle" data-i18n="shortlistQuoteTitle" tabindex="-1">Request a quote</h2>
+      <form id="shortlistQuoteForm" novalidate>
         <section class="quote-items-section" aria-labelledby="selectedQuoteBundlesTitle">
           <h3 id="selectedQuoteBundlesTitle" data-i18n="selectedQuoteBundles">Selected lots</h3>
+          <p id="shortlistQuoteQuantitySummary" class="quote-quantity-summary" role="status" aria-atomic="true"></p>
           <div id="shortlistQuoteItems" class="quote-items"></div>
         </section>
         <div class="quote-form-grid">
-          <label><span data-i18n="contactName">Contact name</span><input id="quoteContactName" name="contactName" type="text" autocomplete="name" required /></label>
-          <label><span data-i18n="company">Company</span><input id="quoteCompany" name="company" type="text" autocomplete="organization" /></label>
-          <label><span data-i18n="email">Email</span><input id="quoteEmail" name="email" type="email" autocomplete="email" required /></label>
-          <label><span data-i18n="phone">Phone / WhatsApp</span><input id="quotePhone" name="phone" type="tel" autocomplete="tel" required /></label>
+          <label><span data-i18n="contactName">Contact name</span><input id="quoteContactName" name="contactName" autocomplete="name" maxlength="100" required></label>
+          <label><span id="quoteDeliveryLabel">Delivery city or country (optional)</span><input id="quoteDelivery" name="delivery" autocomplete="address-level2" maxlength="100"></label>
+          <p id="quoteContactHint" class="quote-contact-hint" data-i18n="quoteContactHint">Provide an email address or a WhatsApp number.</p>
+          <label><span data-i18n="email">Email</span><input id="quoteEmail" name="email" type="email" autocomplete="email" maxlength="160" aria-describedby="quoteContactHint"></label>
+          <label><span data-i18n="phone">Phone / WhatsApp</span><input id="quotePhone" name="phone" type="tel" autocomplete="tel" maxlength="45" aria-describedby="quoteContactHint"></label>
         </div>
-        <label class="quote-full-field"><span data-i18n="deliveryDestination">Delivery destination</span><input id="quoteDelivery" name="delivery" type="text" data-i18n-placeholder="deliveryPlaceholder" placeholder="City, country, or delivery address" autocomplete="street-address" required /></label>
-        <label class="quote-full-field"><span data-i18n="quoteNotes">Additional notes</span><textarea id="quoteNotes" name="notes" rows="3" data-i18n-placeholder="quoteNotesPlaceholder" placeholder="Project timing, finish, or other requirements"></textarea></label>
-        <p class="quote-error" id="shortlistQuoteError" role="alert" aria-live="polite"></p>
+        <details id="quoteOptional" class="quote-optional">
+          <summary data-i18n="quoteOptional">Optional project and delivery details</summary>
+          <div class="quote-form-grid">
+            <label><span data-i18n="company">Company</span><input id="quoteCompany" name="company" autocomplete="organization" maxlength="120"></label>
+            <label><span data-i18n="quoteAddress">Detailed delivery address</span><input id="quoteAddress" name="address" autocomplete="street-address" maxlength="200"></label>
+          </div>
+          <label class="quote-full-field"><span data-i18n="quoteProject">Project information</span><input id="quoteProject" name="project" maxlength="200"></label>
+          <label class="quote-full-field"><span data-i18n="quoteNotes">Additional notes</span><textarea id="quoteNotes" name="notes" rows="3" maxlength="600"></textarea></label>
+        </details>
+        <p class="quote-error" id="shortlistQuoteError" role="alert"></p>
+        <p class="quote-draft-hint" data-i18n="quoteDraftHint">Open a draft in your email app or WhatsApp. Review it there and send it to Lucra Marble.</p>
         <div class="dialog-actions quote-actions">
-          <button id="emailShortlistQuote" class="primary" type="submit" data-i18n="emailQuoteRequest">Email quote request</button>
-          <button id="whatsappShortlistQuote" class="secondary" type="button" data-i18n="whatsappQuoteRequest">Send request via WhatsApp</button>
+          <button id="emailShortlistQuote" class="primary" type="submit" data-i18n="quoteEmailDraft">Open email draft</button>
+          <button id="whatsappShortlistQuote" class="secondary" type="submit" data-i18n="quoteWhatsAppDraft">Open WhatsApp draft</button>
           <button id="closeShortlistQuote" class="quiet-button" type="button" data-i18n="cancel">Cancel</button>
         </div>
       </form>
     </div>
   </dialog>
 
-  <script src="data/inventory.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js?v=20260930-01"></script>
   <script src="ui/sizing.js?v=6f49d8278ac1"></script>
-  <script src="ui/inventory-statistics.js?v=3"></script>
-  <script src="app.js?v=920cf5463215-lots-2"></script>
+  <script src="ui/lot-metadata.js?v=1"></script>
+  <script src="ui/lot-tags.js?v=efc406bb7db1"></script>
+  <script src="ui/inventory-statistics.js?v=ux-3"></script>
+  <script src="ui/container-core.js?v=plan-17"></script>
+  <script src="ui/container-display.js?v=controls-21"></script>
+  <script src="ui/container-summary.js?v=controls-21"></script>
+  <script src="ui/container-cart.js?v=controls-21"></script>
+  <script src="ui/material-search-aliases.js?v=1"></script>
+  <script src="ui/inventory-search.js?v=2"></script>
+  <script src="app.js?v=stock-22"></script>
+  <script src="ui/container-selection.js?v=1"></script>
+  <script src="ui/container-links.js?v=quote-20"></script>
+  <script src="ui/container-quote.js?v=quote-20"></script>
+  <script src="ui/container-builder.js?v=controls-21"></script>
+  <script src="ui/container-list.js?v=plan-17"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
-    <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true">▦</span>Inventory</button>
-    <button type="button" id="previewList"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span>My list</button>
+    <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span class="preview-nav-label" data-i18n="inventoryNav">Inventory</span></button>
+    <button type="button" id="previewSearch" aria-controls="searchInput"><span class="preview-nav-search-icon" aria-hidden="true"></span><span class="preview-nav-label" data-i18n="searchNav">Search</span></button>
+    <button type="button" id="previewList" aria-haspopup="dialog" aria-controls="previewListDialog"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span><span class="preview-nav-label" data-i18n="myListNav">My List</span></button>
   </nav>
   <dialog id="previewFilters" class="preview-sheet" aria-labelledby="previewFiltersTitle">
     <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close filters">×</button><h2 id="previewFiltersTitle">Filters</h2></header>
@@ -363,23 +445,24 @@
     <footer class="preview-sheet-footer"><button type="button" id="previewReset">Clear all</button><button type="button" class="primary" id="previewApply">Show lots</button></footer>
   </dialog>
   <dialog id="previewListDialog" class="preview-sheet" aria-labelledby="previewListTitle">
-    <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close my list">×</button><h2 id="previewListTitle">My list</h2></header>
+    <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close My List">×</button><h2 id="previewListTitle">My List</h2></header>
     <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the heart on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
   <script src="ui/material-categories.js?v=c10d1246e668"></script>
-  <script src="ui/categories.js?v=d829f9ceb472-lots"></script>
-  <script src="ui/mobile.js?v=365518e3b4f1-lots"></script>
-  <script src="ui/browsing.js?v=d76a28ca84e0-lots"></script>
-  <script src="ui/reliability.js?v=bb10e5987a28-lots"></script>
+  <script src="ui/categories.js?v=ux-3"></script>
+  <script src="ui/mobile.js?v=ux-13"></script>
+  <script src="ui/browsing.js?v=ux-13"></script>
+  <script src="ui/list-comparison.js?v=ux-13"></script>
+  <script src="ui/reliability.js?v=ux-13"></script>
 
 
-  <script src="ui/discovery.js?v=1e1398be173b-lots"></script>
-  <script src="ui/quality.js?v=9400bdf5ea"></script>
-<script src="ui/refinements.js?v=86200cbc6d94-lots"></script>
-<script src="ui/analytics-policy.js?v=e893c749abb4"></script>
-<script src="ui/analytics.js?v=74a044adf743"></script>
+  <script src="ui/discovery.js?v=ux-2"></script>
+  <script src="ui/quality.js?v=ux-13"></script>
+<script src="ui/refinements.js?v=ux-10"></script>
+<script src="ui/analytics-policy.js?v=7293e8d5464a"></script>
+<script src="ui/analytics.js?v=ux-10"></script>
   <script src="ui/qr-labels.js?v=1"></script>
-  <script src="ui/sales-workspace.js?v=a5df891ceaf7-lots"></script>
-  <script src="ui/list-undo.js?v=d4f0f4e0484d"></script>
+  <script src="ui/sales-workspace.js?v=ux-13"></script>
+  <script src="ui/list-undo.js?v=ux-13"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ test('event allowlist drops contact, search, titles and arbitrary parameters',()
  assert.deepEqual(policy.sanitize('save_bundle',{bundle_code:'K4987',email:'private@example.com',contact_name:'Private',title:'Customer project'}),{name:'save_bundle',values:{bundle_code:'K4987'}});
  assert.deepEqual(policy.sanitize('search_inventory',{result_count:12,search_term:'private@example.com'}),{name:'search_inventory',values:{result_count:12}});
  assert.deepEqual(policy.sanitize('filter_material',{category:'private@example.com'}),{name:'filter_material',values:{}});
+ assert.deepEqual(policy.sanitize('filter_material',{category:'other',material:'Unconfirmed name'}),{name:'filter_material',values:{category:'other'}});
  assert.equal(policy.sanitize('__proto__',{}),null);
  assert.equal(policy.sanitize('form_submit',{email:'private@example.com'}),null);
  assert.deepEqual(policy.sanitize('view_bundle',{bundle_code:'private@example.com'}),{name:'view_bundle',values:{}});

@@ -9,7 +9,7 @@ test('snapshot includes reserved stock and deduplicates slab photos across bundl
     { sqm: null, images: [{ fileId: '' }] },
   ]);
 
-  assert.deepEqual(totals, { bundles: 3, photos: 3, area: 20, missingArea: 1 });
+  assert.deepEqual(totals, { bundles: 3, available: 2, photos: 3, area: 20, missingArea: 1 });
 });
 
 test('snapshot distinguishes completely missing area from a measured zero', () => {

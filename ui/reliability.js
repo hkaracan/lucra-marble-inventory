@@ -27,7 +27,7 @@ function previewSavedChanges(records, inventory) {
   };
   const notice = document.createElement('details');
   notice.className = 'preview-availability-info';
-  notice.innerHTML = '<summary aria-label="About catalogue availability"><span aria-hidden="true">ⓘ</span><span class="preview-availability-label">Availability info</span></summary><p class="preview-availability-note"></p>';
+  notice.innerHTML = '<summary><span aria-hidden="true">ⓘ</span><span class="preview-availability-label">Availability info</span></summary><p class="preview-availability-note"></p>';
   const noticeText = notice.querySelector('p');
   const phoneNotice = matchMedia('(max-width:720px)');
   function arrangeAvailabilityInfo() {
@@ -42,7 +42,7 @@ function previewSavedChanges(records, inventory) {
   notice.addEventListener('keydown', event => {if (event.key === 'Escape') {notice.open = false; notice.querySelector('summary').focus();}});
   const detailNotice = document.createElement('p');
   detailNotice.className = 'preview-availability-note preview-bundle-availability';
-  $('#productDialog .dialog-title-row').after(detailNotice);
+  $('#productDialog .gallery-weight-basis').after(detailNotice);
   const desktopAlerts = document.createElement('section');
   desktopAlerts.className = 'preview-list-alerts preview-catalogue-alerts';
   $('#presentationCollection').after(desktopAlerts);
@@ -78,7 +78,8 @@ function previewSavedChanges(records, inventory) {
     }
     desktopAlerts.hidden = listAlerts.hidden = changes.length === 0;
     const updated = syncedAt && !Number.isNaN(Date.parse(syncedAt)) ? ` Last updated ${syncDateLabel(syncedAt)}.` : ' Update time not available.';
-    setText(noticeText, 'Available means listed in the catalogue; confirm current availability and pricing with Lucra.' + updated);
+    setText(noticeText, 'Confirm availability and pricing with Lucra. Reserved lots are on hold. Lots in production are not ready for shipment.' + updated);
+    detailNotice.hidden=Boolean(currentProduct?.inProduction);
     setText(detailNotice, (currentProduct?.reserved ? 'This lot is reserved. Ask Lucra about availability.' : 'Listed as available. Please confirm current availability with Lucra.') + updated);
     shareList.disabled = selectedPresentationProducts().length === 0;
   }
@@ -90,7 +91,7 @@ function previewSavedChanges(records, inventory) {
 
   const shareList = document.createElement('button');
   shareList.type = 'button'; shareList.className = 'primary preview-share-list';
-  shareList.textContent = 'Share my list';
+  shareList.textContent = 'Share My List';
   $('.presentation-collection-actions').prepend(shareList);
   const listActions = $('.presentation-collection-actions');
   const actionOrder = [shareList, $('.preview-compare-list'), $('#requestPresentationQuote'), $('#printPresentationCollection'), $('#sharePresentationCollection'), $('#openPresentationCollection'), $('#copyPresentationCollectionSummary'), $('#whatsappPresentationCollection'), $('#clearPresentationCollection')];
@@ -103,24 +104,22 @@ function previewSavedChanges(records, inventory) {
     if (!selected.length) return;
     const title = commitCustomerCollectionTitle(), url = publicCustomerCollectionUrl(selected, title);
     if (navigator.share) {
-      try {await navigator.share({title:title || 'Lucra Marble · My list', text:customerCollectionSummary(selected, title), url}); setText(listFeedback, 'Sharing completed.'); return;}
+      try {await navigator.share({title:title || 'Lucra Marble · My List', text:customerCollectionSummary(selected, title), url}); setText(listFeedback, 'Sharing completed.'); return;}
       catch (error) {if (error?.name === 'AbortError') {setText(listFeedback, 'Sharing cancelled.'); return;}}
     }
     await copyText(url, shareList, 'List link copied');
   });
   const bundleFeedback = document.createElement('p');
   bundleFeedback.className = 'preview-share-feedback'; bundleFeedback.setAttribute('role', 'status');
-  $('#productDialog .preview-share-row').after(bundleFeedback);
+  $('#productDialog .gallery-secondary-actions').after(bundleFeedback);
   const bundleShare = $('#shareProduct');
-  bundleShare.textContent = 'Share lot';
-  const watchCopy = (button, feedback, message, defaultLabel) => {
+  const watchCopy = (button, feedback, message) => {
     new MutationObserver(() => {
       if (/copied/i.test(button.textContent)) setText(feedback, message);
       else if (/ready/i.test(button.textContent)) setText(feedback, 'Copy dialog opened.');
-      else if (defaultLabel && ['Share customer link', 'Share'].includes(button.textContent)) setText(button, defaultLabel);
     }).observe(button, {childList:true});
   };
-  watchCopy(bundleShare, bundleFeedback, 'Lot details and public link copied.', 'Share lot');
+  watchCopy(bundleShare, bundleFeedback, 'Lot details and public link copied.');
   watchCopy($('#copyLink'), bundleFeedback, 'Lot page link copied.');
   // Capture the button before awaiting clipboard access; DOM event.currentTarget
   // is cleared after dispatch in the original async copy handler.
@@ -143,7 +142,7 @@ function previewSavedChanges(records, inventory) {
     if (!retry) {
       retry = document.createElement('button'); retry.type = 'button';
       retry.className = 'preview-photo-retry'; retry.textContent = 'Retry photo';
-      retry.setAttribute('aria-label', `Retry photo for ${image.closest('.card').querySelector('h3').textContent}`);
+      retry.setAttribute('aria-label', `Retry photo for ${image.closest('.card').querySelector('h3').textContent}. Photo unavailable`);
       retry.addEventListener('click', event => {
         event.preventDefault(); event.stopPropagation();
         const src = image.getAttribute('src'), srcset = image.getAttribute('srcset');

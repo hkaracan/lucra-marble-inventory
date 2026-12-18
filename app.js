@@ -20,8 +20,8 @@ const stones = [
   'radial-gradient(circle at 20% 30%,#d8c0a4,transparent 18%),linear-gradient(135deg,#a27d63,#e0c8af 32%,#8d6a54 35%,#ccb096 66%,#785644 70%)'
 ];
 const translations={
-  en:{heroEyebrow:'DENIZLI SLAB INVENTORY',heroTitle:'Available natural stone,',heroTitleEm:'ready to discover.',heroCopy:"Explore Lucra Marble's current slab collection. Search by material, browse slab lots, and view every slab in detail.",liveCollection:'LIVE COLLECTION',slabInventory:'Slab inventory',searchPlaceholder:'Material or block number',allBundles:'All lots',available:'Available',reserved:'Reserved',presentationMode:'Presentation Mode',salesMode:'Sales Mode',sort:'Sort',name:'Name',mostSlabs:'Most slabs',largestArea:'Largest area',minArea:'Min m²',maxArea:'Max m²',minSlabs:'Min slabs',maxSlabs:'Max slabs',size:'Size',sizePlaceholder:'e.g. 190 × 290',packing:'Packing',allData:'All data',connected:'Connected',fileFound:'File found',missing:'Missing',photos:'Photos',allPhotos:'All photos',withImages:'With images',missingImages:'Missing images',clearFilters:'Clear filters',moreFilters:'More filters',hideFilters:'Hide filters',salesWorkspace:'SALES WORKSPACE',inventoryDashboard:'Inventory dashboard',salesHint:'Click a product row to open its full image gallery and packing-list details.',showMissingPacking:'Show lots without packing lists',dataQuality:'DATA QUALITY',inventoryHealth:'Inventory health',showDetails:'Show details',hideDetails:'Hide details',shortlist:'Shortlist',newList:'New list',rename:'Rename',delete:'Delete',compareSelected:'Compare selected',copySummary:'Copy summary',whatsappCustomer:'WhatsApp customer',exportCsv:'Export CSV',exportVisible:'Export visible CSV',clear:'Clear',productSelect:'Product / select',status:'Status',stock:'Stock',sizes:'Sizes',packingList:'Packing list',media:'Media',source:'Source',bundle:'Lot',bundleSingular:'lot',bundles:'lots',listedLots:'Slab lots',block:'Block',blockNumber:'Block number',jumpToSlab:'Jump to slab',slabPickerHint:'Select a slab number or additional view',totalSlabs:'Total slabs',totalArea:'Total area',dimensions:'Dimensions',location:'Location',saved:'Saved',customerCta:'Interested in this lot? Share the page with your team or contact Lucra Marble for current pricing and availability.',copyLink:'Copy lot link',shareCustomer:'Share customer link',printSheet:'Print sheet',openDrive:'Open Google Drive folder',salesAccess:'SALES ACCESS',openSalesDashboard:'Open sales dashboard',salesAccessHint:'Enter the demo password to view packing-list and source details.',password:'Password',cancel:'Cancel',unlockDashboard:'Unlock dashboard',compareBundles:'Compare selected lots',copyComparison:'Copy comparison',close:'Close',noMatchingBundles:'No matching lots',tryAnother:'Try another material name or clear the filter.',slabs:'slabs',countUnavailable:'Count unavailable',sizesNotListed:'Sizes not listed',noPackingList:'No packing list',noImageAvailable:'No images found',galleryReady:'Gallery ready',views:'views',photoFoldersSkipped:'photo folder(s) skipped',readError:'Read error',noExcel:'No Excel file in lot folder',noReadableRows:'No readable packing rows',packingData:'Packing data',shownBundles:'Shown lots',knownArea:'Known area',areaData:'Area data',packingRows:'Packing rows',sizeData:'Size data',customerOptions:'Selected stone options',contactForPricing:'Please contact us for pricing, availability confirmation, and delivery information.',inventoryHealthHint:'These checks are based on the latest published catalogue.',noIssues:'No catalogue issues found',missingPackingDetail:'lots without recognized packing lists',missingPackingRowsDetail:'lots with packing files but no readable rows',missingSizeDetail:'lots without readable m² or dimensions',missingImageDetail:'lots without images',skippedPhotoDetail:'lots with skipped photo folders',syncErrorDetail:'lots with sync errors',skippedFolders:'Skipped photo folders',syncIssues:'Sync issues',added:'Added',updated:'Updated',unchanged:'Unchanged',lastSync:'Last published sync',details:'Details',viewRows:'View affected rows',imageLoadFailed:'Image failed to load',copied:'Copied',listName:'List name',seePackingList:'See packing list',galleryAvailable:'Gallery available'},
-  tr:{heroEyebrow:'DENİZLİ PLAKA ENVANTERİ',heroTitle:'Seçili doğal taşlar,',heroTitleEm:'keşfetmeye hazır.',heroCopy:'Lucra Marble güncel plaka koleksiyonunu keşfedin. Malzeme veya blok numarasına göre arayın, plaka lotlarını inceleyin ve her plakayı ayrıntılı görüntüleyin.',liveCollection:'GÜNCEL KOLEKSİYON',slabInventory:'Plaka envanteri',searchPlaceholder:'Malzeme veya blok numarası',allBundles:'Tüm lotlar',available:'Mevcut',reserved:'Rezerve',presentationMode:'Sunum Modu',salesMode:'Satış Modu',sort:'Sırala',name:'İsim',mostSlabs:'En çok plaka',largestArea:'En büyük alan',minArea:'Min m²',maxArea:'Maks m²',minSlabs:'Min plaka',maxSlabs:'Maks plaka',size:'Ölçü',sizePlaceholder:'örn. 190 × 290',packing:'Paket listesi',allData:'Tüm veriler',connected:'Bağlı',fileFound:'Dosya bulundu',missing:'Eksik',photos:'Fotoğraflar',allPhotos:'Tüm fotoğraflar',withImages:'Fotoğraflı',missingImages:'Fotoğraf eksik',clearFilters:'Filtreleri temizle',moreFilters:'Diğer filtreler',hideFilters:'Filtreleri gizle',salesWorkspace:'SATIŞ ÇALIŞMA ALANI',inventoryDashboard:'Envanter paneli',salesHint:'Tam fotoğraf galerisi ve paket listesi ayrıntılarını açmak için bir ürün satırına tıklayın.',showMissingPacking:'Paket listesi olmayan lotları göster',dataQuality:'VERİ KALİTESİ',inventoryHealth:'Envanter durumu',showDetails:'Ayrıntıları göster',hideDetails:'Ayrıntıları gizle',shortlist:'Seçim listesi',newList:'Yeni liste',rename:'Yeniden adlandır',delete:'Sil',compareSelected:'Seçilenleri karşılaştır',copySummary:'Özeti kopyala',whatsappCustomer:'Müşteriye WhatsApp',exportCsv:'CSV dışa aktar',exportVisible:'Görünenleri CSV dışa aktar',clear:'Temizle',productSelect:'Ürün / seç',status:'Durum',stock:'Stok',sizes:'Ölçüler',packingList:'Paket listesi',media:'Medya',source:'Kaynak',bundle:'Lot',bundleSingular:'lot',bundles:'lot',listedLots:'Plaka lotları',block:'Blok',blockNumber:'Blok numarası',jumpToSlab:'Plakaya git',slabPickerHint:'Bir plaka numarası veya ek görünüm seçin',totalSlabs:'Toplam plaka',totalArea:'Toplam alan',dimensions:'Ölçüler',location:'Konum',saved:'Kaydedildi',customerCta:'Bu lotla ilgileniyor musunuz? Sayfayı ekibinizle paylaşın veya güncel fiyat ve uygunluk için Lucra Marble ile iletişime geçin.',copyLink:'Lot bağlantısını kopyala',shareCustomer:'Müşteri bağlantısını paylaş',printSheet:'Sayfayı yazdır',openDrive:'Google Drive klasörünü aç',salesAccess:'SATIŞ ERİŞİMİ',openSalesDashboard:'Satış panelini aç',salesAccessHint:'Paket listesi ve kaynak ayrıntılarını görmek için demo şifresini girin.',password:'Şifre',cancel:'İptal',unlockDashboard:'Paneli aç',compareBundles:'Seçilen lotları karşılaştır',copyComparison:'Karşılaştırmayı kopyala',close:'Kapat',noMatchingBundles:'Eşleşen lot yok',tryAnother:'Başka bir malzeme adı deneyin veya filtreyi temizleyin.',slabs:'plaka',countUnavailable:'Adet bilgisi yok',sizesNotListed:'Ölçü listelenmemiş',noPackingList:'Paket listesi yok',noImageAvailable:'Fotoğraf bulunamadı',galleryReady:'Galeri hazır',views:'görünüm',photoFoldersSkipped:'fotoğraf klasörü atlandı',readError:'Okuma hatası',noExcel:'Lot klasöründe Excel dosyası yok',noReadableRows:'Okunabilir paket satırı yok',packingData:'Paket verisi',shownBundles:'Gösterilen lot',knownArea:'Bilinen alan',areaData:'Alan verisi',packingRows:'Paket satırları',sizeData:'Ölçü verisi',customerOptions:'Seçilen taş seçenekleri',contactForPricing:'Fiyat, uygunluk teyidi ve teslimat bilgisi için lütfen bizimle iletişime geçin.',inventoryHealthHint:'Bu kontroller son yayımlanan kataloğa göre hazırlanmıştır.',noIssues:'Katalog sorunu bulunamadı',missingPackingDetail:'paket listesi tanınmayan demet',missingPackingRowsDetail:'paket dosyası olup okunabilir satırı olmayan demet',missingSizeDetail:'okunabilir m² veya ölçüsü olmayan demet',missingImageDetail:'fotoğrafı olmayan demet',skippedPhotoDetail:'fotoğraf klasörü atlanan demet',syncErrorDetail:'senkronizasyon hatası olan demet',skippedFolders:'Atlanan fotoğraf klasörleri',syncIssues:'Senkronizasyon sorunları',added:'Eklenen',updated:'Güncellenen',unchanged:'Değişmeyen',lastSync:'Son yayımlanan senkronizasyon',details:'Ayrıntılar',viewRows:'Etkilenen satırları göster',imageLoadFailed:'Fotoğraf yüklenemedi',copied:'Kopyalandı',listName:'Liste adı',seePackingList:'Paket listesini gör',galleryAvailable:'Galeri hazır'}
+  en:{heroEyebrow:'DENIZLI SLAB INVENTORY',heroTitle:'Available natural stone,',heroTitleEm:'ready to discover.',heroCopy:"Explore Lucra Marble's current slab collection. Search by material, browse slab lots, and view every slab in detail.",liveCollection:'LIVE COLLECTION',slabInventory:'Slab inventory',searchPlaceholder:'Material or block number',allBundles:'All lots',available:'Available',reserved:'Reserved',presentationMode:'Presentation Mode',salesMode:'Sales Mode',sort:'Sort',name:'Name',mostSlabs:'Most slabs',largestArea:'Largest area',minArea:'Min m²',maxArea:'Max m²',minSlabs:'Min slabs',maxSlabs:'Max slabs',size:'Size',sizePlaceholder:'e.g. 190 × 290',packing:'Packing',allData:'All data',connected:'Connected',fileFound:'File found',missing:'Missing',photos:'Photos',allPhotos:'All photos',withImages:'With images',missingImages:'Missing images',clearFilters:'Clear filters',moreFilters:'More filters',hideFilters:'Hide filters',salesWorkspace:'SALES WORKSPACE',inventoryDashboard:'Inventory dashboard',salesHint:'Click a product row to open its full image gallery and packing-list details.',showMissingPacking:'Show lots without packing lists',dataQuality:'DATA QUALITY',inventoryHealth:'Inventory health',showDetails:'Show details',hideDetails:'Hide details',shortlist:'Shortlist',newList:'New list',rename:'Rename',delete:'Delete',compareSelected:'Compare selected',copySummary:'Copy summary',whatsappCustomer:'WhatsApp customer',exportCsv:'Export CSV',exportVisible:'Export visible CSV',clear:'Clear',productSelect:'Product / select',status:'Status',stock:'Stock',sizes:'Sizes',packingList:'Packing list',media:'Media',source:'Source',bundle:'Lot',bundleSingular:'lot',bundles:'lots',listedLots:'Slab lots',block:'Block',blockNumber:'Block number',jumpToSlab:'Jump to slab',slabPickerHint:'Select a slab number or additional view',totalSlabs:'Total slabs',totalArea:'Total area',dimensions:'Dimensions',location:'Location',saved:'Saved',customerCta:'Interested in this lot? Share the page with your team or contact Lucra Marble for current pricing and availability.',copyLink:'Copy lot link',shareCustomer:'Share lot',printSheet:'Print sheet',openDrive:'Open Google Drive folder',salesAccess:'SALES ACCESS',openSalesDashboard:'Open sales dashboard',salesAccessHint:'Enter the demo password to view packing-list and source details.',password:'Password',cancel:'Cancel',unlockDashboard:'Unlock dashboard',compareBundles:'Compare selected lots',copyComparison:'Copy comparison',close:'Close',noMatchingBundles:'No matching lots',tryAnother:'Try another material name or clear the filter.',slabs:'slabs',countUnavailable:'Count unavailable',sizesNotListed:'Sizes not listed',noPackingList:'No packing list',noImageAvailable:'No images found',galleryReady:'Gallery ready',views:'views',photoFoldersSkipped:'photo folder(s) skipped',readError:'Read error',noExcel:'No packing list in lot folder',noReadableRows:'No readable packing rows',packingData:'Packing data',shownBundles:'Shown lots',knownArea:'Known area',areaData:'Area data',packingRows:'Packing rows',sizeData:'Size data',customerOptions:'Selected stone options',contactForPricing:'Please contact us for pricing, availability confirmation, and delivery information.',inventoryHealthHint:'These checks are based on the latest published catalogue.',noIssues:'No catalogue issues found',missingPackingDetail:'lots without recognized packing lists',missingPackingRowsDetail:'lots with packing files but no readable rows',missingSizeDetail:'lots without readable m² or dimensions',missingImageDetail:'lots without images',skippedPhotoDetail:'lots with skipped photo folders',syncErrorDetail:'lots with sync errors',skippedFolders:'Skipped photo folders',syncIssues:'Sync issues',added:'Added',updated:'Updated',unchanged:'Unchanged',lastSync:'Last published sync',details:'Details',viewRows:'View affected rows',imageLoadFailed:'Image failed to load',copied:'Copied',listName:'List name',seePackingList:'See packing list',galleryAvailable:'Gallery available'},
+  tr:{heroEyebrow:'DENİZLİ PLAKA ENVANTERİ',heroTitle:'Seçili doğal taşlar,',heroTitleEm:'keşfetmeye hazır.',heroCopy:'Lucra Marble güncel plaka koleksiyonunu keşfedin. Malzeme veya blok numarasına göre arayın, plaka lotlarını inceleyin ve her plakayı ayrıntılı görüntüleyin.',liveCollection:'GÜNCEL KOLEKSİYON',slabInventory:'Plaka envanteri',searchPlaceholder:'Malzeme veya blok numarası',allBundles:'Tüm lotlar',available:'Mevcut',reserved:'Rezerve',presentationMode:'Sunum Modu',salesMode:'Satış Modu',sort:'Sırala',name:'İsim',mostSlabs:'En çok plaka',largestArea:'En büyük alan',minArea:'Min m²',maxArea:'Maks m²',minSlabs:'Min plaka',maxSlabs:'Maks plaka',size:'Ölçü',sizePlaceholder:'örn. 190 × 290',packing:'Paket listesi',allData:'Tüm veriler',connected:'Bağlı',fileFound:'Dosya bulundu',missing:'Eksik',photos:'Fotoğraflar',allPhotos:'Tüm fotoğraflar',withImages:'Fotoğraflı',missingImages:'Fotoğraf eksik',clearFilters:'Filtreleri temizle',moreFilters:'Diğer filtreler',hideFilters:'Filtreleri gizle',salesWorkspace:'SATIŞ ÇALIŞMA ALANI',inventoryDashboard:'Envanter paneli',salesHint:'Tam fotoğraf galerisi ve paket listesi ayrıntılarını açmak için bir ürün satırına tıklayın.',showMissingPacking:'Paket listesi olmayan lotları göster',dataQuality:'VERİ KALİTESİ',inventoryHealth:'Envanter durumu',showDetails:'Ayrıntıları göster',hideDetails:'Ayrıntıları gizle',shortlist:'Seçim listesi',newList:'Yeni liste',rename:'Yeniden adlandır',delete:'Sil',compareSelected:'Seçilenleri karşılaştır',copySummary:'Özeti kopyala',whatsappCustomer:'Müşteriye WhatsApp',exportCsv:'CSV dışa aktar',exportVisible:'Görünenleri CSV dışa aktar',clear:'Temizle',productSelect:'Ürün / seç',status:'Durum',stock:'Stok',sizes:'Ölçüler',packingList:'Paket listesi',media:'Medya',source:'Kaynak',bundle:'Lot',bundleSingular:'lot',bundles:'lot',listedLots:'Plaka lotları',block:'Blok',blockNumber:'Blok numarası',jumpToSlab:'Plakaya git',slabPickerHint:'Bir plaka numarası veya ek görünüm seçin',totalSlabs:'Toplam plaka',totalArea:'Toplam alan',dimensions:'Ölçüler',location:'Konum',saved:'Kaydedildi',customerCta:'Bu lotla ilgileniyor musunuz? Sayfayı ekibinizle paylaşın veya güncel fiyat ve uygunluk için Lucra Marble ile iletişime geçin.',copyLink:'Lot bağlantısını kopyala',shareCustomer:'Lotu paylaş',printSheet:'Sayfayı yazdır',openDrive:'Google Drive klasörünü aç',salesAccess:'SATIŞ ERİŞİMİ',openSalesDashboard:'Satış panelini aç',salesAccessHint:'Paket listesi ve kaynak ayrıntılarını görmek için demo şifresini girin.',password:'Şifre',cancel:'İptal',unlockDashboard:'Paneli aç',compareBundles:'Seçilen lotları karşılaştır',copyComparison:'Karşılaştırmayı kopyala',close:'Kapat',noMatchingBundles:'Eşleşen lot yok',tryAnother:'Başka bir malzeme adı deneyin veya filtreyi temizleyin.',slabs:'plaka',countUnavailable:'Adet bilgisi yok',sizesNotListed:'Ölçü listelenmemiş',noPackingList:'Paket listesi yok',noImageAvailable:'Fotoğraf bulunamadı',galleryReady:'Galeri hazır',views:'görünüm',photoFoldersSkipped:'fotoğraf klasörü atlandı',readError:'Okuma hatası',noExcel:'Lot klasöründe paket listesi yok',noReadableRows:'Okunabilir paket satırı yok',packingData:'Paket verisi',shownBundles:'Gösterilen lot',knownArea:'Bilinen alan',areaData:'Alan verisi',packingRows:'Paket satırları',sizeData:'Ölçü verisi',customerOptions:'Seçilen taş seçenekleri',contactForPricing:'Fiyat, uygunluk teyidi ve teslimat bilgisi için lütfen bizimle iletişime geçin.',inventoryHealthHint:'Bu kontroller son yayımlanan kataloğa göre hazırlanmıştır.',noIssues:'Katalog sorunu bulunamadı',missingPackingDetail:'paket listesi tanınmayan demet',missingPackingRowsDetail:'paket dosyası olup okunabilir satırı olmayan demet',missingSizeDetail:'okunabilir m² veya ölçüsü olmayan demet',missingImageDetail:'fotoğrafı olmayan demet',skippedPhotoDetail:'fotoğraf klasörü atlanan demet',syncErrorDetail:'senkronizasyon hatası olan demet',skippedFolders:'Atlanan fotoğraf klasörleri',syncIssues:'Senkronizasyon sorunları',added:'Eklenen',updated:'Güncellenen',unchanged:'Değişmeyen',lastSync:'Son yayımlanan senkronizasyon',details:'Ayrıntılar',viewRows:'Etkilenen satırları göster',imageLoadFailed:'Fotoğraf yüklenemedi',copied:'Kopyalandı',listName:'Liste adı',seePackingList:'Paket listesini gör',galleryAvailable:'Galeri hazır'}
 };
 Object.assign(translations.en,{justIn:'Just in',newBundle:'New',newest:'New to old',oldest:'Old to new',recentlyAdded:'Recently added',areaAndSizeNotListed:'Area and dimensions not listed',photoVerification:'Image verification',photoVerificationDetail:'images checked by this browser since the catalogue loaded',photoVerificationNotStarted:'No browser image checks yet'});
 Object.assign(translations.tr,{justIn:'Yeni geldi',newBundle:'Yeni'});
@@ -41,7 +41,7 @@ Object.assign(translations.en,{copyCollectionLink:'Copy collection link',collect
 Object.assign(translations.tr,{copyCollectionLink:'Koleksiyon bağlantısını kopyala',collectionLinkCopied:'Koleksiyon bağlantısı kopyalandı'});
 Object.assign(translations.en,{customerCollection:'YOUR LIST',customerCollectionHint:'Create a list to share or print for a customer.',addToCollection:'Add to list',removeFromCollection:'Remove from list',printCollection:'Print list',collectionSheet:'Customer list',collectionIntro:'A saved list from Lucra Marble.',collectionTitleLabel:'List title',whatsappCollection:'Send list via WhatsApp',copyCollectionLink:'Copy list link',collectionLinkCopied:'List link copied',sharedSelection:'SHARED LIST',sharedSelectionHint:'A shared list from Lucra Marble.',shareSelection:'Share list link',selectionShared:'List link copied'});
 Object.assign(translations.tr,{customerCollection:'LİSTENİZ',customerCollectionHint:'Müşteriyle paylaşmak veya yazdırmak için bir liste oluşturun.',addToCollection:'Listeye ekle',removeFromCollection:'Listeden çıkar',printCollection:'Listeyi yazdır',collectionSheet:'Müşteri listesi',collectionIntro:'Lucra Marble’dan kaydedilmiş liste.',collectionTitleLabel:'Liste başlığı',whatsappCollection:'Listeyi WhatsApp ile gönder',copyCollectionLink:'Liste bağlantısını kopyala',collectionLinkCopied:'Liste bağlantısı kopyalandı',sharedSelection:'PAYLAŞILAN LİSTE',sharedSelectionHint:'Lucra Marble’dan paylaşılan liste.',shareSelection:'Liste bağlantısını paylaş',selectionShared:'Liste bağlantısı kopyalandı'});
-Object.assign(translations.en,{approxWeight:'Approx. weight',weightNotAvailable:'Weight unavailable',weightAssumption:'Estimated using 58 kg/m²; actual weight may vary.',weightUnavailableReason:'Weight unavailable because area is not listed.',surfaceType:'Surface',surfaceNotListed:'Not listed',requestQuote:'Request a quote',askLucraWhatsApp:'Ask Lucra on WhatsApp',quoteRequestSubject:'Quote request',quoteRequestReady:'Quote request ready'});
+Object.assign(translations.en,{approxWeight:'Approx. weight',weightNotAvailable:'Weight unavailable',weightAssumption:'Estimated using 56 kg/m²; actual weight may vary.',weightUnavailableReason:'Weight unavailable because area is not listed.',surfaceType:'Surface',surfaceNotListed:'Not listed',requestQuote:'Request a quote',askLucraWhatsApp:'Ask Lucra on WhatsApp',quoteRequestSubject:'Quote request',quoteRequestReady:'Quote request ready'});
 Object.assign(translations.en,{customerCta:'Need current pricing or availability? Request a quote or ask Lucra on WhatsApp.'});
 Object.assign(translations.tr,{approxWeight:'Yaklaşık ağırlık',weightNotAvailable:'Belirtilmedi'});
 Object.assign(translations.en,{whatsappCustomer:'Send via WhatsApp'});
@@ -62,8 +62,8 @@ Object.assign(translations.en,{salesSearchPlaceholder:'Search dashboard list',sa
 Object.assign(translations.tr,{salesSearchPlaceholder:'Panel listesini ara',salesSort:'Listeyi sırala',salesDateAdded:'Eklenme tarihi — en yeni önce',showing:'Gösterilen',imageChecks:'Fotoğraf/plaka notları',imageMismatchDetail:'fotoğraf sayısı plaka sayısından farklı; bu normal üretim kaybını gösterebilir, fotoğraf eksikliğini değil',auditImageCheck:'Fotoğraf/plaka sayısı notları',auditImages:'Fotoğraf bulunamadı',reviewImages:'Fotoğraf kapsamını kontrol edin',missingPhotoNumbers:'Eksik fotoğraf numaraları',missingImageDetail:'fotoğrafı bulunmayan demet',missingImages:'Fotoğraf bulunamadı',noImageAvailable:'Fotoğraf bulunamadı'});
 Object.assign(translations.en,{staleCatalogue:'Catalogue may be out of date.',lastSynced:'Last synced',dayAgo:'day ago',daysAgo:'days ago',copyCollectionSummary:'Copy list summary',collectionSummaryCopied:'List summary copied',listLink:'List link'});
 Object.assign(translations.tr,{staleCatalogue:'Katalog güncelliğini yitirmiş olabilir.',lastSynced:'Son senkronizasyon',dayAgo:'gün önce',daysAgo:'gün önce',copyCollectionSummary:'Liste özetini kopyala',collectionSummaryCopied:'Liste özeti kopyalandı',listLink:'Liste bağlantısı'});
-Object.assign(translations.en,{sharedListStatus:'{available} of {requested} {requestedUnit} available',sharedListMissing:'{missingLabel} not currently in the catalogue',returnToCatalogue:'Return to full catalogue'});
-Object.assign(translations.tr,{sharedListStatus:'{requested} {requestedUnit} içinden {available} mevcut',sharedListMissing:'{missingLabel} güncel katalogda bulunmuyor',returnToCatalogue:'Kataloğun tamamına dön'});
+Object.assign(translations.en,{sharedListStatus:'{found} of {requested} {requestedUnit} in the catalogue',sharedListMissing:'{missingLabel} not currently in the catalogue',returnToCatalogue:'Return to full catalogue'});
+Object.assign(translations.tr,{sharedListStatus:'{requested} {requestedUnit} içinden {found} katalogda',sharedListMissing:'{missingLabel} güncel katalogda bulunmuyor',returnToCatalogue:'Kataloğun tamamına dön'});
 Object.assign(translations.en,{reviewSelection:'Review selected lots'});
 Object.assign(translations.tr,{reviewSelection:'Seçilen lotları incele'});
 Object.assign(translations.en,{syncHistory:'Recent syncs',syncSuccess:'Success',syncFailed:'Failed',latestSyncFailed:'Latest sync failed',previousCatalogueKept:'The previous catalogue remains published.',viewWorkflow:'View workflow',noSyncHistory:'No sync history available'});
@@ -80,8 +80,76 @@ Object.assign(translations.en,{sharedListMetaTitle:'Shared slab list',sharedList
 Object.assign(translations.tr,{sharedListMetaTitle:'Paylaşılan plaka listesi',sharedListMetaDescription:'Denizli, Türkiye’den paylaşılan Lucra Marble plaka listesini görüntüleyin.'});
 Object.assign(translations.en,{resetAll:'Reset all',activeFilters:'Active filters',removeFilter:'Remove filter',searchFilter:'Search',statusFilter:'Status',sortFilter:'Sort',minAreaFilter:'Min m²',maxAreaFilter:'Max m²',minSlabsFilter:'Min slabs',maxSlabsFilter:'Max slabs',sizeFilter:'Size',surfaceFilter:'Surface',allSurfaces:'All surfaces',packingFilter:'Packing',photosFilter:'Photos'});
 Object.assign(translations.en,{quoteFromShortlist:'Request a quote',requestQuoteFromList:'Request a quote',shortlistQuoteTitle:'Request a quote',shortlistQuoteHint:'Send one enquiry for the selected lots, quantities, delivery destination, and contact details.',selectedQuoteBundles:'Selected lots',quantity:'Number of slabs',contactName:'Contact name',company:'Company',email:'Email',phone:'Phone / WhatsApp',deliveryDestination:'Delivery destination',deliveryPlaceholder:'City, country, or delivery address',quoteNotes:'Additional notes',quoteNotesPlaceholder:'Project timing, finish, or other requirements',emailQuoteRequest:'Email quote request',whatsappQuoteRequest:'Send request via WhatsApp',quoteRequestMissingSelection:'Select at least one lot first.',quoteRequestMissingQuantity:'Enter a number of slabs of at least 1 for every lot.',quoteRequestMissingFields:'Please complete the required fields.',quoteRequestPrepared:'Quote request ready',openLink:'Open link',openListLink:'Open list link'});
+Object.assign(translations.en,{
+  quoteMode:'Requested quantity', quoteChoose:'Choose a quantity', quoteEntire:'Entire lot',
+  quoteSlabs:'Number of slabs', quoteBundles:'Estimated bundles', quoteUndecided:'Quantity undecided',
+  quoteAmount:'Quantity', quoteListed:'Listed stock', quoteRequested:'Requested', quotePending:'Choose a quantity for each lot.',
+  quoteAmountMissing:'Enter a positive whole number for each selected quantity.',
+  quoteContactHint:'Provide an email address or a WhatsApp number.',
+  quoteContactMissing:'Enter an email address or a WhatsApp number so Lucra can reply.',
+  quotePhoneInvalid:'Enter a valid phone number with 7–15 digits. Include the country code for international enquiries.',
+  quoteNameMissing:'Enter your name.', quoteDestinationMissing:'Enter a delivery city or country.',
+  quoteDestination:'Delivery city or country', quoteDestinationOptional:'Delivery city or country (optional)',
+  quoteOptional:'Optional project and delivery details', quoteAddress:'Detailed delivery address', quoteProject:'Project information',
+  quoteDraftHint:'Open a draft in your email app or WhatsApp. Review it there and send it to Lucra Marble.',
+  quoteEmailDraft:'Open email draft', quoteWhatsAppDraft:'Open WhatsApp draft', quoteAskWhatsApp:'Quote on WhatsApp',
+  quotePlan:'Quote a container plan', quotePlanQuantities:'Quantities from your container plan',
+  quoteEstimatedStock:'Estimated bundles in this lot', quoteReserved:'Reserved · availability to be confirmed',
+  contactHelpTitle:'Can’t find what you’re looking for?',
+  contactHelpCopy:'Send us a reference photo or tell us about your project. Our team can help you find suitable materials.',
+});
+Object.assign(translations.tr,{
+  shortlistQuoteTitle:'Teklif isteyin', selectedQuoteBundles:'Seçili lotlar', contactName:'Adınız', email:'E-posta',
+  phone:'Telefon / WhatsApp', company:'Şirket', quoteNotes:'Ek notlar',
+  quoteMode:'Talep edilen miktar', quoteChoose:'Miktar seçin', quoteEntire:'Lotun tamamı',
+  quoteSlabs:'Plaka adedi', quoteBundles:'Tahmini demet', quoteUndecided:'Miktar henüz belli değil',
+  quoteAmount:'Miktar', quoteListed:'Listelenen stok', quoteRequested:'Talep', quotePending:'Her lot için miktar seçin.',
+  quoteAmountMissing:'Seçtiğiniz her miktar için pozitif bir tam sayı girin.',
+  quoteContactHint:'E-posta adresi veya WhatsApp numarası girin.',
+  quoteContactMissing:'Lucra’nın yanıt verebilmesi için e-posta adresi veya WhatsApp numarası girin.',
+  quotePhoneInvalid:'7–15 rakam içeren geçerli bir telefon numarası girin. Uluslararası talepler için ülke kodunu ekleyin.',
+  quoteNameMissing:'Adınızı girin.', quoteDestinationMissing:'Teslimat şehrini veya ülkesini girin.',
+  quoteDestination:'Teslimat şehri veya ülkesi', quoteDestinationOptional:'Teslimat şehri veya ülkesi (isteğe bağlı)',
+  quoteOptional:'İsteğe bağlı proje ve teslimat ayrıntıları', quoteAddress:'Ayrıntılı teslimat adresi', quoteProject:'Proje bilgileri',
+  quoteDraftHint:'E-posta uygulamanızda veya WhatsApp’ta bir taslak açın. Taslağı kontrol edip Lucra Marble’a gönderin.',
+  quoteEmailDraft:'E-posta taslağını aç', quoteWhatsAppDraft:'WhatsApp taslağını aç', quoteAskWhatsApp:'WhatsApp ile teklif isteyin',
+  quotePlan:'Konteyner planı için teklif', quotePlanQuantities:'Konteyner planınızdaki miktarlar',
+  quoteEstimatedStock:'Bu lottaki tahmini demet sayısı', quoteReserved:'Rezerve · uygunluk teyit edilecek',
+  contactHelpTitle:'Aradığınızı bulamadınız mı?',
+  contactHelpCopy:'Bize bir referans fotoğrafı gönderin veya projenizi anlatın. Ekibimiz uygun malzemeleri bulmanıza yardımcı olabilir.',
+});
 function t(key){return translations[language][key]??translations.en[key]??key}
+Object.assign(translations.en,{stockOnRequest:'Ask about quantities and sizes',pdfSource:'PDF source'});
+translations.en.knownSlabs='Known slabs';
+Object.assign(translations.tr,{stockOnRequest:'Adet ve ölçüler için bize ulaşın',pdfSource:'PDF kaynağı'});
+translations.tr.knownSlabs='Bilinen plaka adedi';
+translations.en.searchNav='Search';
+translations.tr.searchNav='Ara';
 function message(key,values){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,String(value)),t(key))}
+Object.assign(translations.en,{slabInventory:'Slab Inventory',inventoryNav:'Inventory',myListNav:'My List',contactSales:'Contact Sales',recommendedSort:'Recommended',filteredResults:'Filtered results',listedArea:'Area listed',knownListedArea:'Known listed area',similarStock:'Ask about similar stock',cardAverageSize:'{size} avg.',cardPartialAverageSize:'{size} avg. where measured',mediaNotListed:'Media not listed'});
+Object.assign(translations.tr,{inventoryNav:'Envanter',myListNav:'Listem',contactSales:'Satış ekibiyle iletişime geçin',recommendedSort:'Önerilen',filteredResults:'Filtrelenmiş sonuçlar',listedArea:'Listelenen alan',knownListedArea:'Bilinen listelenen alan',similarStock:'Benzer stokları sorun',cardAverageSize:'Ort. {size}',cardPartialAverageSize:'Ölçülen plakalarda ort. {size}',mediaNotListed:'Medya listelenmemiş'});
+Object.assign(translations.en,{availableOnly:'Available only',matchingMaterialGroup:'Matching material group',bookmatchFilter:'Bookmatching',allBookmatching:'All lots',bookmatchedOnly:'Bookmatched',thicknessFilter:'Thickness',allThicknesses:'All thicknesses',colourFilter:'Colour',allColours:'All colours',noExactMatches:'No exact matches for “{query}”',matchingLotsFiltered:'Matching lots are outside the current filters.',ambiguousBlock:'More than one lot uses those digits. Enter the full block number, including its letter prefix.',relatedMaterials:'Did you mean one of these materials?',searchHelp:'Request help finding this material',noSearchMatchHint:'Check the spelling or enter the material name or full block number.'});
+Object.assign(translations.tr,{availableOnly:'Yalnızca mevcut',matchingMaterialGroup:'Eşleşen malzeme grubu',bookmatchFilter:'Kitap eşleme',allBookmatching:'Tüm lotlar',bookmatchedOnly:'Kitap eşlemeli',thicknessFilter:'Kalınlık',allThicknesses:'Tüm kalınlıklar',colourFilter:'Renk',allColours:'Tüm renkler',noExactMatches:'“{query}” için tam eşleşme yok',matchingLotsFiltered:'Eşleşen lotlar mevcut filtrelerin dışında.',ambiguousBlock:'Bu rakamlar birden fazla lotta kullanılıyor. Harf önekiyle birlikte tam blok numarasını girin.',relatedMaterials:'Bu malzemelerden birini mi arıyordunuz?',searchHelp:'Bu malzemeyi bulmak için yardım isteyin',noSearchMatchHint:'Yazımı kontrol edin veya malzeme adını ya da tam blok numarasını girin.'});
+Object.assign(translations.en,{galleryStockSlabs:'Slabs in stock',gallerySurfaceFinish:'Surface finish',gallerySlab:'Slab {number}',averageSize:'Average dimensions',sizeSample:'Measured on {count} slabs',galleryPhotosAvailable:'{count} slab photographs available',galleryOnePhotoAvailable:'1 slab photograph available',gallerySlabs:'Slab photos',galleryExtra:'Extra views',galleryVideos:'Videos',galleryJumpView:'Jump to view',galleryJumpPhoto:'Jump to photo',galleryVideoInDrive:'Watch in Google Drive',galleryMoreActions:'More actions',galleryWeightBasis:'How weight is estimated',saveToMyList:'Save to My List',savedToMyList:'Saved to My List'});
+Object.assign(translations.tr,{galleryStockSlabs:'Stoktaki plaka',gallerySurfaceFinish:'Yüzey işlemi',gallerySlab:'Plaka {number}',averageSize:'Ortalama ölçüler',sizeSample:'{count} plakada ölçüldü',galleryPhotosAvailable:'{count} plaka fotoğrafı var',galleryOnePhotoAvailable:'1 plaka fotoğrafı var',gallerySlabs:'Plaka fotoğrafları',galleryExtra:'Ek görünümler',galleryVideos:'Videolar',galleryJumpView:'Görünüme git',galleryJumpPhoto:'Fotoğrafa git',galleryVideoInDrive:'Google Drive’da izle',galleryMoreActions:'Diğer işlemler',galleryWeightBasis:'Ağırlık nasıl hesaplanır',saveToMyList:'Listeme kaydet',savedToMyList:'Listeme kaydedildi'});
+Object.assign(translations.en,{
+  production:'In production',plannedSlabs:'Planned slabs',patternFilter:'Pattern',allPatterns:'All patterns',intensityFilter:'Visual intensity',allIntensities:'All intensities',
+  productionTiming:'Ask about quantities and timing',productionNote:'In production. Contact Lucra to confirm quantities and timing.',
+});
+Object.assign(translations.tr,{
+  production:'Üretimde',plannedSlabs:'Planlanan plaka',patternFilter:'Desen',allPatterns:'Tüm desenler',intensityFilter:'Görsel yoğunluk',allIntensities:'Tüm yoğunluklar',
+  productionTiming:'Adet ve teslim süresini sorun',productionNote:'Üretimde. Adet ve teslim süresini Lucra ile teyit edin.',
+});
+const lotStatus=window.LucraLotMetadata.status;
+const availableLot=lot=>lotStatus(lot)==='available';
+const statusLabel=lot=>t(lotStatus(lot));
+const statusEnglish=lot=>translations.en[lotStatus(lot)];
+const visualTagTranslations={
+  White:'Beyaz',Black:'Siyah',Grey:'Gri',Beige:'Bej',Brown:'Kahverengi',Green:'Yeşil',Red:'Kırmızı',Blue:'Mavi',Yellow:'Sarı',Multicolour:'Çok renkli',
+  'Fine veins':'İnce damarlı','Bold veins':'Kalın damarlı',Brecciated:'Breşik',Cloudy:'Bulutlu',Linear:'Çizgisel',Uniform:'Homojen',
+  Subtle:'Hafif',Moderate:'Orta',Dramatic:'Çarpıcı',
+};
+function visualTagLabel(value){return language==='tr' ? visualTagTranslations[value] || value : value}
 function countLabel(count,singularKey,pluralKey=singularKey){const value=Number(count)||0;return `${value} ${value===1?t(singularKey):t(pluralKey)}`}
 function setMetaContent(selector,content){const element=document.querySelector(selector);if(element)element.setAttribute('content',content)}
 function thumbnailNameStem(value){return String(value||'').replace(/\.[^.]+$/,'').trim().replace(/[\s_-]+/g,'').toLowerCase()}
@@ -99,7 +167,7 @@ function updateShareMetadata(product=null){
   const inventoryTitle=language==='tr'?'Stoktaki Mermer ve Doğal Taş Plakalar | Lucra Marble':'Marble & Natural Stone Slabs in Stock | Lucra Marble';
   const productTitle=product?`${product.name} ${language==='tr'?'Plakalar':'Slabs'}${product.code&&product.code!=='—'?` – ${product.code}`:''} | Lucra Marble`:'';
   const title=productTitle||(sharedCollectionActive?`${sharedCollectionTitle||t('sharedListMetaTitle')} | Lucra Marble`:inventoryTitle);
-  const description=product?`${product.name} · ${product.reserved?t('reserved'):t('available')} · Denizli, Türkiye`:sharedCollectionActive?t('sharedListMetaDescription'):'Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse slab lots, view dimensions and photos, and request a quote.';
+  const description=product?`${product.name} · ${statusLabel(product)} · Denizli, Türkiye`:sharedCollectionActive?t('sharedListMetaDescription'):'Explore available marble, dolomite, travertine and onyx slabs from Denizli, Türkiye. Browse slab lots, view dimensions and photos, and request a quote.';
   const url=product?publicCustomerProductUrl(product):sharedCollectionActive?publicSharedCollectionUrl():publicSiteBase;
   const image=productThumbnailImage(product)?.src||`${publicSiteBase}public/lucra-logo.png`;
   document.title=title;setMetaContent('meta[name="description"]',description);setMetaContent('meta[property="og:title"]',title);setMetaContent('meta[property="og:description"]',description);setMetaContent('meta[property="og:url"]',url);setMetaContent('meta[property="og:image"]',image);setMetaContent('meta[name="twitter:title"]',title);setMetaContent('meta[name="twitter:description"]',description);setMetaContent('meta[name="twitter:image"]',image);
@@ -152,19 +220,29 @@ function bundleFreshness(product,referenceTime=Date.now()){
 }
 function freshnessBadgeMarkup(product,compact=false){
   const freshness=bundleFreshness(product);
-  if(!freshness)return '';
+  if(!freshness||product.inProduction)return '';
   return `<span class="${compact?'sales-':''}freshness-badge ${freshness.className}">${escapeHtml(freshness.label)}</span>`;
 }
 let hasLoadedInventory=false, inventoryLoadState='loading';
 let products=[], currentFilter='all', currentProduct=null, imageIndex=0, syncedAt=null;
-let catalogColumns='2';
+let catalogColumns='3';
 try{const storedColumns=localStorage.getItem('lucraCatalogColumns');if(['2','3','4'].includes(storedColumns))catalogColumns=storedColumns}catch(error){}
 document.body.classList.add(`catalog-columns-${catalogColumns}`);
 const grid=document.querySelector('#productGrid'), search=document.querySelector('#searchInput'), count=document.querySelector('#resultCount'), empty=document.querySelector('#emptyState'), syncStatus=document.querySelector('#syncStatus'), syncFeedback=document.querySelector('#syncFeedback'), activeFilterChips=document.querySelector('#activeFilterChips');
 const catalogView=document.querySelector('.catalog-view'), catalogViewButtons=document.querySelectorAll('.catalog-view-button');
 const salesKpis=document.querySelector('#salesKpis'), salesRows=document.querySelector('#salesRows'), salesFilterNote=document.querySelector('#salesFilterNote'), salesSearchInput=document.querySelector('#salesSearchInput'), salesSortSelect=document.querySelector('#salesSortSelect');
 const sortSelect=document.querySelector('#sortSelect'), syncButton=document.querySelector('#syncButton');
+const defaultCatalogSort='recommended';
+const contactSalesLink=document.querySelector('#contactSales');
+if(contactSalesLink)contactSalesLink.href=`mailto:${lucraQuoteEmail}`;
 const minArea=document.querySelector('#minArea'), maxArea=document.querySelector('#maxArea'), minSlabs=document.querySelector('#minSlabs'), maxSlabs=document.querySelector('#maxSlabs'), dimensionFilter=document.querySelector('#dimensionFilter'), surfaceFilter=document.querySelector('#surfaceFilter'), packingFilter=document.querySelector('#packingFilter'), mediaFilter=document.querySelector('#mediaFilter'), clearFiltersButton=document.querySelector('#clearFilters');
+const bookmatchFilter=document.querySelector('#bookmatchFilter');
+const thicknessFilter=document.querySelector('#thicknessFilter');
+const colourFilter=document.querySelector('#colourFilter');
+const patternFilter=document.querySelector('#patternFilter');
+const intensityFilter=document.querySelector('#intensityFilter');
+const catalogueFacetFields={surfaceFilter,bookmatchFilter,thicknessFilter,colourFilter,patternFilter,intensityFilter};
+const productionFilter=document.querySelector('.filter[data-filter="production"]');
 const advancedFiltersToggle=document.querySelector('#advancedFiltersToggle');
 const showMissingPacking=document.querySelector('#showMissingPacking');
 const shortlistCount=document.querySelector('#shortlistCount'), compareSelectedButton=document.querySelector('#compareSelected'), copyShortlistButton=document.querySelector('#copyShortlist'), shareCollectionButton=document.querySelector('#shareCollection'), exportVisibleButton=document.querySelector('#exportVisible'), clearShortlistButton=document.querySelector('#clearShortlist');
@@ -176,7 +254,7 @@ const presentationCollection=document.querySelector('#presentationCollection'), 
 const catalogueFreshness=document.querySelector('#catalogueFreshness'), publicCatalogueFreshness=document.querySelector('#publicCatalogueFreshness'), latestSyncTitle=document.querySelector('#latestSyncTitle'), latestSyncSource=document.querySelector('#latestSyncSource'), latestSyncStats=document.querySelector('#latestSyncStats'), latestSyncHistoryRows=document.querySelector('#latestSyncHistoryRows'), syncFailureNote=document.querySelector('#syncFailureNote');
 const salesGate=document.querySelector('#salesGate'), salesGateForm=document.querySelector('#salesGateForm'), salesEmailInput=document.querySelector('#salesEmailInput'), salesGateError=document.querySelector('#salesGateError'), signOutSalesButton=document.querySelector('#signOutSales');
 const compareDialog=document.querySelector('#compareDialog'), compareContent=document.querySelector('#compareContent'), copyCompareButton=document.querySelector('#copyCompare');
-const shortlistQuoteDialog=document.querySelector('#shortlistQuoteDialog'), shortlistQuoteForm=document.querySelector('#shortlistQuoteForm'), shortlistQuoteItems=document.querySelector('#shortlistQuoteItems'), shortlistQuoteError=document.querySelector('#shortlistQuoteError'), closeShortlistQuoteButton=document.querySelector('#closeShortlistQuote'), shortlistQuoteCloseButton=document.querySelector('#shortlistQuoteClose'), whatsappShortlistQuoteButton=document.querySelector('#whatsappShortlistQuote');
+const shortlistQuoteDialog=document.querySelector('#shortlistQuoteDialog'), shortlistQuoteForm=document.querySelector('#shortlistQuoteForm'), shortlistQuoteItems=document.querySelector('#shortlistQuoteItems'), shortlistQuoteError=document.querySelector('#shortlistQuoteError'), closeShortlistQuoteButton=document.querySelector('#closeShortlistQuote'), shortlistQuoteCloseButton=document.querySelector('#shortlistQuoteClose');
 const openProductLink=document.querySelector('#openProductLink');
 const shareProductButton=document.querySelector('#shareProduct');
 let showMissingPackingValue=true, shortlist=new Set(), shortlistLists={}, activeShortlistName='Sales shortlist', inventoryReport={}, syncHistory=[], syncState=null, auditFilter='all', salesQuickFilter='all', salesSearch='', salesSort='name', sharedCollectionActive=false, sharedCollectionTitle='', sharedCollectionKeys=new Set(), presentationSelection=new Set(), customerCollectionTitle='', quoteRequestRecords=[];
@@ -197,6 +275,18 @@ function markPhotoVerified(productId,fileId){
   verified.add(id);verifiedPhotoIdsByProduct.set(key,verified);
   photoVerification.checked+=1;photoVerification.lastCheckedAt=new Date().toISOString();
   if(document.body.classList.contains('sales-mode'))scheduleInventoryHealthRefresh();
+}
+// A shared list may use a current Drive ID where a migrated lot has a stable ID.
+// Keep canonical keys, order and missing entries, and collapse aliases of the same lot.
+function canonicalCollectionKeys(keys,records){
+  const canonical=new Set(records.map(productKey));
+  const aliases=new Map();
+  for(const product of records){
+    if(!product.folderId)continue;
+    const current=`drive-${product.folderId}`;
+    if(!canonical.has(current))aliases.set(current,aliases.has(current)?null:productKey(product));
+  }
+  return new Set(Array.from(keys,key=>aliases.get(key)??key));
 }
 function readSharedCollection(){
   const url=new URL(location.href),values=url.searchParams.getAll('collection');
@@ -227,17 +317,53 @@ if(isGithubPages){
 }
 function numberFilterValue(input){const value=Number(input.value);return input.value.trim()!==''&&Number.isFinite(value)?value:null}
 function normalizeDimensionText(value){return String(value??'').toLowerCase().replace(/(?:centimeters?|cm)/g,'').replace(/[×✕✖*]/g,'x').replace(/\s*x\s*/g,'x').replace(/\s+/g,'').trim()}
-function filteredProducts(){
-  const q=search.value.trim().toLowerCase(),dimensionQuery=normalizeDimensionText(dimensionFilter.value);
-  const minAreaValue=numberFilterValue(minArea),maxAreaValue=numberFilterValue(maxArea),minSlabsValue=numberFilterValue(minSlabs),maxSlabsValue=numberFilterValue(maxSlabs);
-  const visible=products.filter(p=>{
-    const text=`${p.name} ${p.code} ${p.groupName||''}`.toLowerCase();
-    const dimensions=normalizeDimensionText((p.dimensions||[]).join(' '));
-    const area=p.sqm==null||p.sqm===''?null:Number(p.sqm),slabs=p.pcs==null||p.pcs===''?null:Number(p.pcs),packingClass=packingListSummary(p).className,hasImages=Boolean(p.images?.length),surfaceMatches=surfaceFilter.value==='all'||productSurfaceTypes(p).some(surface=>surface.split(' · ').includes(surfaceFilter.value));
-    return (!sharedCollectionActive||sharedCollectionKeys.has(productKey(p)))&&(currentFilter==='all'||(currentFilter==='reserved'?p.reserved:currentFilter==='recent'?Boolean(bundleFreshness(p)):!p.reserved))&&text.includes(q)&&(!dimensionQuery||dimensions.includes(dimensionQuery))&&(minAreaValue===null||(Number.isFinite(area)&&area>=minAreaValue))&&(maxAreaValue===null||(Number.isFinite(area)&&area<=maxAreaValue))&&(minSlabsValue===null||(Number.isFinite(slabs)&&slabs>=minSlabsValue))&&(maxSlabsValue===null||(Number.isFinite(slabs)&&slabs<=maxSlabsValue))&&surfaceMatches&&(packingFilter.value==='all'||packingClass===packingFilter.value)&&(mediaFilter.value==='all'||(mediaFilter.value==='with-images'?hasImages&&!p.skippedPhotoFolders?.length:!hasImages));
+let indexedInventory, inventorySearchIndex;
+function catalogueSearch(){
+  if(indexedInventory!==products){
+    indexedInventory=products;
+    inventorySearchIndex=window.LucraInventorySearch.createIndex(products,lucraMaterialSearchAliases);
+  }
+  return inventorySearchIndex;
+}
+function filteredProducts(query=search.value){
+  const matches=new Set(catalogueSearch().match(query).products);
+  const dimensionQuery=normalizeDimensionText(dimensionFilter.value);
+  const minAreaValue=numberFilterValue(minArea),maxAreaValue=numberFilterValue(maxArea);
+  const minSlabsValue=numberFilterValue(minSlabs),maxSlabsValue=numberFilterValue(maxSlabs);
+  const visible=products.filter(product=>{
+    if(!matches.has(product)||sharedCollectionActive&&!sharedCollectionKeys.has(productKey(product)))return false;
+    if(currentFilter!=='all'&&currentFilter!=='recent'&&currentFilter!==lotStatus(product))return false;
+    if(currentFilter==='recent'&&!bundleFreshness(product))return false;
+
+    const area=product.sqm==null||product.sqm===''?null:Number(product.sqm);
+    const slabs=product.pcs==null||product.pcs===''?null:Number(product.pcs);
+    if(minAreaValue!==null&&(!Number.isFinite(area)||area<minAreaValue))return false;
+    if(maxAreaValue!==null&&(!Number.isFinite(area)||area>maxAreaValue))return false;
+    if(minSlabsValue!==null&&(!Number.isFinite(slabs)||slabs<minSlabsValue))return false;
+    if(maxSlabsValue!==null&&(!Number.isFinite(slabs)||slabs>maxSlabsValue))return false;
+    if(dimensionQuery&&!normalizeDimensionText((product.dimensions||[]).join(' ')).includes(dimensionQuery))return false;
+    if(!matchesCatalogueFacets(product))return false;
+    if(packingFilter.value!=='all'&&packingListSummary(product).className!==packingFilter.value)return false;
+    const hasImages=Boolean(product.images?.length);
+    return mediaFilter.value==='all'||(mediaFilter.value==='with-images'?hasImages&&!product.skippedPhotoFolders?.length:!hasImages);
   });
+  const byName=(a,b)=>a.name.localeCompare(b.name)||a.code.localeCompare(b.code);
   const addedTimestamp=product=>{const timestamp=Date.parse(product?.addedAt||'');return Number.isFinite(timestamp)?timestamp:0};
-  return visible.sort((a,b)=>sortSelect.value==='newest'?addedTimestamp(b)-addedTimestamp(a)||a.name.localeCompare(b.name)||a.code.localeCompare(b.code):sortSelect.value==='oldest'?addedTimestamp(a)-addedTimestamp(b)||a.name.localeCompare(b.name)||a.code.localeCompare(b.code):sortSelect.value==='slabs'?((Number(b.pcs)||0)-(Number(a.pcs)||0)||a.name.localeCompare(b.name)):sortSelect.value==='area'?((Number(b.sqm)||0)-(Number(a.sqm)||0)||a.name.localeCompare(b.name)):a.name.localeCompare(b.name)||a.code.localeCompare(b.code));
+  const byNewest=(a,b)=>addedTimestamp(b)-addedTimestamp(a)||byName(a,b);
+  const byStock=(a,b,field)=>(Number(b[field])||0)-(Number(a[field])||0)||byName(a,b);
+  const order=sortSelect.value;
+  if(order==='recommended'){
+    // A new listing can still be in production. Only ready stock gets a freshness boost.
+    const now=Date.now();
+    const rank=product=>product.inProduction?3:product.reserved?2:bundleFreshness(product,now)?0:1;
+    const ranks=new Map(visible.map(product=>[product,rank(product)]));
+    return visible.sort((a,b)=>ranks.get(a)-ranks.get(b)||(ranks.get(a)===0?byNewest(a,b):byName(a,b)));
+  }
+  if(order==='newest')return visible.sort(byNewest);
+  if(order==='oldest')return visible.sort((a,b)=>addedTimestamp(a)-addedTimestamp(b)||byName(a,b));
+  if(order==='slabs')return visible.sort((a,b)=>byStock(a,b,'pcs'));
+  if(order==='area')return visible.sort((a,b)=>byStock(a,b,'sqm'));
+  return visible.sort(byName);
 }
 
 function packingListSummary(product){
@@ -256,7 +382,7 @@ function productStock(product){
 function productApproxWeight(product){
   if(product?.sqm==null||product.sqm==='')return null;
   const area=Number(product.sqm);
-  return Number.isFinite(area)&&area>0?area*58:null;
+  return Number.isFinite(area)&&area>0?area*56:null;
 }
 function productWeightLabel(product){
   const weight=productApproxWeight(product);
@@ -442,7 +568,7 @@ function renderSyncAudit(){
   auditEmpty.hidden=records.length>0;
   exportAuditButton.disabled=records.length===0;
   auditRows.innerHTML=records.map(product=>{
-    const info=auditInfo(product),driveUrl=productDriveUrl(product),excelUrl=product.packingListId?packingListUrl(product):'';
+    const info=auditInfo(product),driveUrl=productDriveUrl(product),packingUrl=product.packingListId?packingListUrl(product):'';
     const blockLabel=productBlockLabel(product);
     return `<div class="audit-row" role="row" tabindex="0" aria-label="${escapeHtml(`${t('openGallery')}: ${product.name}${blockLabel?` · ${blockLabel}`:''}`)}" aria-keyshortcuts="Enter Space" data-product-id="${escapeHtml(productKey(product))}">
       <span class="audit-product" data-label="${escapeHtml(t('productSelect'))}" role="cell"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code)}</small><span class="audit-overall ${escapeHtml(info.overall.className)}">${escapeHtml(info.overall.label)}</span></span>
@@ -450,7 +576,7 @@ function renderSyncAudit(){
       <span data-label="${escapeHtml(t('auditAreaSize'))}" role="cell">${auditStatusMarkup(info.size)}</span>
       <span data-label="${escapeHtml(t('media'))}" role="cell">${auditStatusMarkup(info.media)}</span>
       <span data-label="${escapeHtml(t('auditSync'))}" role="cell">${auditStatusMarkup(info.sync)}</span>
-      <span class="audit-source-links" data-label="${escapeHtml(t('source'))}" role="cell"><a class="audit-source" href="${escapeHtml(driveUrl)}" target="_blank" rel="noreferrer">${escapeHtml(t('driveFolder'))} ↗</a>${excelUrl?`<a class="audit-source audit-excel" href="${escapeHtml(excelUrl)}" target="_blank" rel="noreferrer">${escapeHtml(t('excelSource'))} ↗</a>`:''}</span>
+      <span class="audit-source-links" data-label="${escapeHtml(t('source'))}" role="cell"><a class="audit-source" href="${escapeHtml(driveUrl)}" target="_blank" rel="noreferrer">${escapeHtml(t('driveFolder'))} ↗</a>${packingUrl?`<a class="audit-source audit-excel" href="${escapeHtml(packingUrl)}" target="_blank" rel="noreferrer">${escapeHtml(t(/\.pdf$/i.test(product.packingList)?'pdfSource':'excelSource'))} ↗</a>`:''}</span>
     </div>`;
   }).join('');
   auditRows.querySelectorAll('.audit-row').forEach(row=>{
@@ -468,7 +594,7 @@ function setAuditFilter(value){
   auditFilter=value;
   auditFilterSelect.value=value;
   setAuditOpen(true);
-  requestAnimationFrame(()=>auditSection.scrollIntoView({behavior:'smooth',block:'nearest'}));
+  requestAnimationFrame(()=>auditSection.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'nearest'}));
 }
 
 function salesQuickFilterMatches(product,filter=salesQuickFilter){
@@ -481,7 +607,7 @@ function salesSortProducts(records){
     if(salesSort==='slabs')return (Number(b.pcs)||0)-(Number(a.pcs)||0)||a.name.localeCompare(b.name);
     if(salesSort==='area')return (Number(b.sqm)||0)-(Number(a.sqm)||0)||a.name.localeCompare(b.name);
     if(salesSort==='packing')return Number(Boolean(a.packingList))-Number(Boolean(b.packingList))||a.name.localeCompare(b.name);
-    if(salesSort==='status')return Number(Boolean(a.reserved))-Number(Boolean(b.reserved))||a.name.localeCompare(b.name);
+    if(salesSort==='status')return lotStatus(a).localeCompare(lotStatus(b))||a.name.localeCompare(b.name);
     return a.name.localeCompare(b.name)||String(a.code||'').localeCompare(String(b.code||''));
   });
 }
@@ -494,6 +620,8 @@ function salesVisibleProducts(visible){
 }
 function renderSalesDashboard(visible){
   renderCatalogueFreshness();
+  // Staff rows, counts and audit details are rebuilt on entry to Sales.
+  if(!document.body.classList.contains('sales-mode'))return;
   renderLatestSync();
   const hiddenPacking=visible.filter(product=>!product.packingList).length;
   const packingVisible=showMissingPackingValue?visible:visible.filter(product=>product.packingList);
@@ -516,9 +644,10 @@ function renderSalesDashboard(visible){
   exportVisibleButton.disabled=dashboardVisible.length===0;
   salesKpis.innerHTML=[
     [t('shownBundles'),dashboardVisible.length],
-    [t('available'),dashboardVisible.filter(product=>!product.reserved).length],
+    [t('available'),dashboardVisible.filter(availableLot).length],
     [t('reserved'),dashboardVisible.filter(product=>product.reserved).length],
-    [t('slabs'),totalSlabs||'—'],
+    ...(!productionFilter.hidden ? [[t('production'),dashboardVisible.filter(product=>product.inProduction).length]] : []),
+    [t(dashboardVisible.some(p=>p.pcs==null)?'knownSlabs':'slabs'),totalSlabs||'—'],
     [t('knownArea'),knownArea.length?`${totalArea.toFixed(2)} m²`:'—'],
     [t('packingData'),`${connected}/${dashboardVisible.length}`],
   ].map(([label,value])=>`<div class="sales-kpi"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
@@ -536,7 +665,7 @@ function renderSalesDashboard(visible){
     const blockLabel=productBlockLabel(product);
     return `<div class="sales-row " role="row" tabindex="0" aria-label="${escapeHtml(`${t('openGallery')}: ${product.name}${blockLabel?` · ${blockLabel}`:''}`)}" aria-keyshortcuts="Enter Space" data-product-id="${escapeHtml(productKey(product))}">
       <span class="sales-product" data-label="${escapeHtml(t('productSelect'))}" role="cell"><span class="sales-product-line"><input class="shortlist-toggle" type="checkbox" ${shortlist.has(productKey(product))?'checked':''} aria-label="Add ${escapeHtml(product.name)} ${escapeHtml(product.code)} to shortlist"><strong>${escapeHtml(product.name)}</strong>${freshnessBadgeMarkup(product,true)}</span><small>${escapeHtml(product.code)}</small></span>
-      <span data-label="${escapeHtml(t('status'))}" role="cell"><b class="sales-status ${product.reserved?'reserved':''}">${escapeHtml(product.reserved?t('reserved'):t('available'))}</b></span>
+      <span data-label="${escapeHtml(t('status'))}" role="cell"><b class="sales-status ${lotStatus(product)}">${escapeHtml(statusLabel(product))}</b></span>
       <span data-label="${escapeHtml(t('stock'))}" role="cell">${escapeHtml(productStock(product))}</span>
       <span class="sales-dimensions" data-label="${escapeHtml(t('sizes'))}" role="cell">${escapeHtml(productDimensions(product))}</span>
       <span class="sales-packing ${packing.className}" data-label="${escapeHtml(t('packingList'))}" role="cell"><b>${escapeHtml(packing.label)}</b><small>${escapeHtml(packing.detail)}</small><small class="sales-surface">${escapeHtml(t('surfaceType'))}: ${escapeHtml(surface)}</small></span>
@@ -588,15 +717,50 @@ function selectedProducts(){return products.filter(product=>shortlist.has(produc
 function selectedPresentationProducts(){return products.filter(product=>presentationSelection.has(productKey(product)))}
 function savePresentationSelection(){try{localStorage.setItem('lucraCustomerCollection',JSON.stringify([...presentationSelection]))}catch(error){}}
 function prunePresentationSelection(){const valid=new Set(products.map(product=>productKey(product)));let changed=false;presentationSelection.forEach(key=>{if(!valid.has(key)){presentationSelection.delete(key);changed=true}});if(changed)savePresentationSelection()}
-function togglePresentationSelection(id,selected){if(!hasLoadedInventory)return;if(selected)presentationSelection.add(id);else presentationSelection.delete(id);savePresentationSelection();render()}
-function commitCustomerCollectionTitle(){customerCollectionTitle=customerCollectionTitle.trim();presentationCollectionName.value=customerCollectionTitle;try{localStorage.setItem('lucraCustomerCollectionTitle',customerCollectionTitle)}catch(error){}renderPresentationCollection();return customerCollectionTitle}
+function refreshPresentationSelection(changedId){
+  renderPresentationCollection();
+  updateGallerySave();
+  const keys=changedId?[changedId]:catalogCards.keys();
+  for(const key of keys){
+    const card=catalogCards.get(key);
+    const toggle=card?.querySelector('.card-collection-toggle');
+    const selected=presentationSelection.has(key);
+    if(!toggle||toggle.classList.contains('selected')===selected)continue;
+    const product=cardProducts.get(card);
+    const block=productBlockLabel(product);
+    const action=t(selected?'removeFromCollection':'addToCollection');
+    toggle.classList.toggle('selected',selected);
+    toggle.setAttribute('aria-pressed',String(selected));
+    toggle.setAttribute('aria-label',action+' '+product.name+(block?' · '+block:''));
+    toggle.lastElementChild.textContent=action;
+    if(!toggle.firstElementChild.childElementCount)toggle.firstElementChild.textContent=selected?'✓':'+';
+    else toggle.title=selected?'Saved to My List · Remove':'Add to My List';
+  }
+}
+function togglePresentationSelection(id,selected){
+  if(!hasLoadedInventory)return;
+  if(selected)presentationSelection.add(id);
+  else presentationSelection.delete(id);
+  savePresentationSelection();
+  refreshPresentationSelection(id);
+}
+function persistCustomerCollectionTitle(){
+  customerCollectionTitle=customerCollectionTitle.trim();
+  presentationCollectionName.value=customerCollectionTitle;
+  try{localStorage.setItem('lucraCustomerCollectionTitle',customerCollectionTitle)}catch(error){}
+}
+function commitCustomerCollectionTitle(){
+  persistCustomerCollectionTitle();
+  renderPresentationCollection();
+  return customerCollectionTitle;
+}
 function renderPresentationCollection(){
   const selected=selectedPresentationProducts();
   presentationCollection.hidden=document.body.classList.contains('sales-mode')||selected.length===0;
   presentationCollectionName.value=customerCollectionTitle;
   presentationCollectionTitle.textContent=customerCollectionTitle||`${selected.length} ${t('selectedBundles')}`;
   presentationCollectionSummary.textContent=[collectionStats(selected),collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
-  presentationCollectionItems.innerHTML=selected.map(product=>`<span><span class="collection-review-copy"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code&&product.code!=='—'?product.code:t('bundle'))} · ${escapeHtml(product.reserved?t('reserved'):t('available'))}</small></span><button class="collection-review-remove" type="button" data-product-id="${escapeHtml(productKey(product))}" aria-label="${escapeHtml(t('removeFromCollection'))} ${escapeHtml(product.name)}" title="${escapeHtml(t('removeFromCollection'))}">×</button></span>`).join('');
+  presentationCollectionItems.innerHTML=selected.map(product=>`<span><span class="collection-review-copy"><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code&&product.code!=='—'?product.code:t('bundle'))} · ${escapeHtml(statusLabel(product))}</small></span><button class="collection-review-remove" type="button" data-product-id="${escapeHtml(productKey(product))}" aria-label="${escapeHtml(t('removeFromCollection'))} ${escapeHtml(product.name)}" title="${escapeHtml(t('removeFromCollection'))}">×</button></span>`).join('');
   presentationCollectionItems.querySelectorAll('.collection-review-remove').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();togglePresentationSelection(button.dataset.productId,false)}));
   sharePresentationCollectionButton.disabled=selected.length===0;
   openPresentationCollectionButton.disabled=selected.length===0;
@@ -612,7 +776,7 @@ function pruneShortlist(){
   shortlist.forEach(key=>{if(!valid.has(key)){shortlist.delete(key);changed=true}});
   if(changed)saveShortlist();
 }
-function clearPresentationList(){presentationSelection.clear();savePresentationSelection();render()}
+function clearPresentationList(){presentationSelection.clear();savePresentationSelection();refreshPresentationSelection()}
 function clearSalesShortlist(){shortlist.clear();saveShortlist();render()}
 function toggleShortlist(id,selected){if(selected)shortlist.add(id);else shortlist.delete(id);saveShortlist();render()}
 function updateShortlistControls(){
@@ -635,8 +799,14 @@ function publicCustomerProductUrl(product){return `${publicBasePageUrl()}#bundle
 function publicCustomerCollectionUrl(records,title=''){const url=setCollectionParams(new URL(publicBasePageUrl()),records);if(title.trim())url.searchParams.set('title',title.trim());return url.toString()}
 function publicSharedCollectionUrl(){const url=new URL(publicBasePageUrl());sharedCollectionKeys.forEach(key=>url.searchParams.append('collection',key));if(sharedCollectionTitle.trim())url.searchParams.set('title',sharedCollectionTitle.trim());return url.toString()}
 function collectionStats(records){
-  const slabs=records.reduce((sum,product)=>sum+(Number(product.pcs)||0),0),areas=records.filter(product=>product.sqm!=null&&Number.isFinite(Number(product.sqm))).reduce((sum,product)=>sum+Number(product.sqm),0);
-  return [countLabel(records.length,'bundleSingular','bundles'),slabs?countLabel(slabs,'slab','slabs'):'',areas?`${areas.toFixed(2)} m²`:'',areas?`${t('approxWeight')}: ${Math.round(areas*58)} kg`:'' ].filter(Boolean).join(' · ');
+  const {bundles,slabs,area,missingSlabs,missingArea}=window.LucraSizing.totals(records);
+  const parts=[countLabel(bundles,'bundleSingular','bundles')];
+  if(missingSlabs<bundles)parts.push(missingSlabs?`${t('knownSlabs')}: ${slabs}`:countLabel(slabs,'slab','slabs'));
+  if(missingArea<bundles){
+    parts.push(`${missingArea?t('knownListedArea')+': ':''}${area.toFixed(2)} m²`);
+    if(!missingArea)parts.push(`${t('approxWeight')}: ${Math.round(area*56)} kg`);
+  }
+  return parts.join(' · ');
 }
 function collectionUpdatedLabel(){return syncedAt?`${t('lastUpdated')}: ${syncDateLabel(syncedAt)}`:''}
 function catalogueFreshnessMessage(){
@@ -707,13 +877,13 @@ function qrCodeMarkup(url,label=t('scanToView'),className=''){
 }
 function renderCollectionBanner(){
   if(!sharedCollectionActive){collectionBanner.hidden=true;if(collectionQr)collectionQr.innerHTML='';if(collectionUpdated)collectionUpdated.textContent='';return}
-  const available=products.filter(product=>sharedCollectionKeys.has(productKey(product)));
-  const requested=sharedCollectionKeys.size,missing=Math.max(0,requested-available.length);
+  const found=products.filter(product=>sharedCollectionKeys.has(productKey(product)));
+  const requested=sharedCollectionKeys.size,missing=Math.max(0,requested-found.length);
   const freshnessMessage=catalogueFreshnessMessage();
   collectionBanner.hidden=false;
   collectionBanner.classList.toggle('partial',missing>0);collectionBanner.classList.toggle('stale',Boolean(freshnessMessage));
-  collectionTitle.textContent=sharedCollectionTitle||(available.length?collectionStats(available):t('sharedCollectionEmpty'));
-  collectionSummary.textContent=[message('sharedListStatus',{available:available.length,requested,requestedUnit:requested===1?t('bundleSingular'):t('bundles')}),missing?message('sharedListMissing',{missingLabel:countLabel(missing,'bundleSingular','bundles')}):'',available.length?collectionStats(available):'',freshnessMessage,t('sharedSelectionHint'),t('availabilityNote')].filter(Boolean).join(' · ');
+  collectionTitle.textContent=sharedCollectionTitle||(found.length?collectionStats(found):t('sharedCollectionEmpty'));
+  collectionSummary.textContent=[message('sharedListStatus',{found:found.length,requested,requestedUnit:requested===1?t('bundleSingular'):t('bundles')}),missing?message('sharedListMissing',{missingLabel:countLabel(missing,'bundleSingular','bundles')}):'',found.length?collectionStats(found):'',freshnessMessage,t('sharedSelectionHint'),t('availabilityNote')].filter(Boolean).join(' · ');
   if(collectionQr){collectionQr.setAttribute('aria-label',t('scanSharedList'));collectionQr.innerHTML=qrCodeMarkup(publicSharedCollectionUrl(),t('scanSharedList'),'collection-qr')}
   if(collectionUpdated){
     const date=syncedAt?new Date(syncedAt):null,validDate=date&&!Number.isNaN(date.getTime());
@@ -722,6 +892,8 @@ function renderCollectionBanner(){
 }
 function clearSharedCollection(){
   sharedCollectionActive=false;sharedCollectionTitle='';sharedCollectionKeys.clear();document.body.classList.remove('shared-collection-mode');
+  if(sortSelect.value==='shared-order')sortSelect.value=defaultCatalogSort;
+  sortSelect.querySelector('option[value="shared-order"]')?.remove();
   const url=new URL(location.href);url.searchParams.delete('collection');url.searchParams.delete('title');history.replaceState(null,'',`${url.pathname}${url.search}${url.hash}`);updateShareMetadata();render();
 }
 const surfaceLabelTranslations={cilali:'Polished',polished:'Polished',polish:'Polished',honlu:'Honed',honed:'Honed',deri:'Leather',leather:'Leather','leather finish':'Leather',ham:'Raw',raw:'Raw',islenmemis:'Raw',mat:'Matte',matte:'Matte',fircali:'Brushed',brushed:'Brushed',kumlu:'Sandblasted',kumlanmis:'Sandblasted',sandblasted:'Sandblasted',bookmatch:'Bookmatched',bookmatched:'Bookmatched',htl:'HTL',patina:'Patinato',patinali:'Patinato',patinato:'Patinato',natural:'Natural'};
@@ -746,14 +918,57 @@ function productSurfaceTypes(product){
   const excluded=surfaceExclusionsByCode[String(product?.code||'').toUpperCase()]||new Set();
   return [...new Set(values.map(normalizeSurfaceLabel).filter(Boolean).map(surface=>surface.split(' · ').filter(part=>!excluded.has(part)).join(' · ')).filter(Boolean))];
 }
-function surfaceFilterValues(){
-  return [...new Set(products.flatMap(product=>productSurfaceTypes(product).flatMap(surface=>surface.split(' · ').map(value=>value.trim()).filter(Boolean))))].sort((a,b)=>a.localeCompare(b));
+const verifiedSurfaceFinishes=new Set([...Object.values(surfaceLabelTranslations)
+  .filter(label=>label!=='Bookmatched'&&label!=='HTL'),'Filled','Unfilled']);
+function verifiedThicknessMm(product){
+  const value=product.thicknessMm;
+  return typeof value==='number'&&Number.isFinite(value)&&value>0?value:null;
 }
+function catalogueFacets(product){
+  const values=productSurfaceTypes(product).flatMap(value=>value.split(' · '));
+  const thickness=verifiedThicknessMm(product);
+  const colours=Array.isArray(product.colourTags)?product.colourTags.filter(value=>typeof value==='string'&&value.trim()).map(value=>value.trim()):[];
+  return {
+    surfaceFilter:values.filter(value=>verifiedSurfaceFinishes.has(value)),
+    bookmatchFilter:values.includes('Bookmatched')?['bookmatched']:[],
+    thicknessFilter:thickness!==null?[String(thickness)]:[],
+    colourFilter:colours,
+    patternFilter:product.patternTags||[],
+    intensityFilter:product.visualIntensity?[product.visualIntensity]:[],
+  };
+}
+function matchesCatalogueFacets(product){
+  const enabled=Object.entries(catalogueFacetFields).filter(([,field])=>field.value!=='all');
+  if(!enabled.length)return true;
+  const facets=catalogueFacets(product);
+  return enabled.every(([id,field])=>facets[id].includes(field.value));
+}
+let facetInventory;
 function populateSurfaceFilter(){
-  if(!surfaceFilter)return;
-  const selected=surfaceFilter.value,values=surfaceFilterValues();
-  surfaceFilter.innerHTML=`<option value="all">${escapeHtml(t('allSurfaces'))}</option>${values.map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')}`;
-  surfaceFilter.value=values.includes(selected)?selected:'all';
+  if(facetInventory===products)return;
+  facetInventory=products;
+  productionFilter.hidden=!products.some(product=>product.inProduction);
+  if(productionFilter.hidden&&currentFilter==='production')setCatalogStatusFilter('all');
+  const records=products.map(catalogueFacets);
+  for(const [id,field] of Object.entries(catalogueFacetFields)){
+    const selected=field.value;
+    const values=[...new Set(records.flatMap(record=>record[id]))];
+    if(id!=='bookmatchFilter'){
+      if(id==='intensityFilter'){
+        const order=window.LucraLotMetadata.intensities;
+        values.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+      }else values.sort(id==='thicknessFilter'?(a,b)=>Number(a)-Number(b):(a,b)=>a.localeCompare(b));
+      for(const option of [...field.options].slice(1))option.remove();
+      for(const value of values)field.add(new Option(id==='thicknessFilter'?`${value} mm`:visualTagLabel(value),value));
+    }
+    field.value=values.includes(selected)?selected:'all';
+    if(id!=='surfaceFilter')field.closest('label').hidden=values.length===0;
+  }
+}
+function restoredCatalogFilterValue(id,fields){
+  if(id==='surfaceFilter'&&fields?.surfaceFilter==='Bookmatched')return 'all';
+  if(id==='bookmatchFilter'&&!fields?.bookmatchFilter&&fields?.surfaceFilter==='Bookmatched')return 'bookmatched';
+  return fields?.[id]??(id in catalogueFacetFields?'all':undefined);
 }
 function productSurfaceLabel(product){
   const surfaces=productSurfaceTypes(product);
@@ -761,7 +976,7 @@ function productSurfaceLabel(product){
 }
 function productSummary(product){
   const packing=packingListSummary(product),media=productMediaSummary(product);
-  return `${product.name} ${product.code} — ${product.reserved?'Reserved':'Available'}\nStock: ${productStock(product)}\nApprox. weight: ${productWeightLabel(product)}\nWeight basis: ${productWeightAssumption(product)}\nSurface: ${productSurfaceLabel(product)}\nSizes: ${productDimensions(product)}\nPacking list: ${packing.label} (${packing.detail})\nMedia: ${media.label} (${media.detail})\nDrive: ${productDriveUrl(product)}`;
+  return `${product.name} ${product.code} — ${statusEnglish(product)}\nStock: ${productStock(product)}\nApprox. weight: ${productWeightLabel(product)}\nWeight basis: ${productWeightAssumption(product)}\nSurface: ${productSurfaceLabel(product)}\nSizes: ${productDimensions(product)}\nPacking list: ${packing.label} (${packing.detail})\nMedia: ${media.label} (${media.detail})\nDrive: ${productDriveUrl(product)}`;
 }
 function shortlistSummary(title='Lucra Marble shortlist'){
   return [title,...selectedProducts().map((product,index)=>`${index+1}. ${productSummary(product)}`)].join('\n\n');
@@ -773,7 +988,7 @@ function customerProductSummary(product,usePublicLink=false,includeDrive=false){
   const dimensions=`Sizes: ${productDimensions(product)}`;
   return [
     `Lucra Marble · ${product.name}${code}`,
-    product.reserved?'Currently reserved':'Available',
+    product.reserved?'Currently reserved':statusEnglish(product),
     `Stock: ${stock}${area}`,
     `Approx. weight: ${productWeightLabel(product)}`,
     `Weight basis: ${productWeightAssumption(product)}`,
@@ -783,17 +998,6 @@ function customerProductSummary(product,usePublicLink=false,includeDrive=false){
     `Photos & details: ${usePublicLink?publicCustomerProductUrl(product):customerProductUrl(product)}`,
     includeDrive?`Google Drive folder: ${productDriveUrl(product)}`:'',
   ].filter(Boolean).join('\n');
-}
-function customerQuoteRequest(product){
-  const code=product.code&&product.code!=='—'?` (${product.code})`:'';
-  return [
-    `Hello Lucra Marble,`,
-    `I would like to request a quote for ${product.name}${code}.`,
-    '',
-    customerProductSummary(product,true),
-    '',
-    'Please confirm current price, availability, and delivery information.',
-  ].join('\n');
 }
 function customerCollectionSummary(records,title=''){
   return [
@@ -817,93 +1021,195 @@ function customerShortlistSummary(){
     'Please contact us for pricing, availability confirmation, and delivery information.',
   ].join('\n\n');
 }
-function renderShortlistQuoteItems(records=quoteRequestRecords){
-  shortlistQuoteItems.innerHTML=records.map((product,index)=>{
-    const code=product.code&&product.code!=='—'?` · ${product.code}`:'';
-    return `<div class="quote-item"><div><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(`${productStock(product)}${code}`)}</small></div><label><span>${escapeHtml(t('quantity'))}</span><input type="number" min="1" step="1" value="1" inputmode="numeric" required data-quote-quantity="${escapeHtml(productKey(product))}" aria-describedby="quoteStockWarning-${index}" aria-label="${escapeHtml(`${t('quantity')} · ${product.name}`)}"></label><small id="quoteStockWarning-${index}" class="quote-stock-warning" role="status" aria-live="polite" hidden></small></div>`;
+let quoteContext = {};
+let quoteLots = [];
+
+function quoteQuantityLabel(item) {
+  if (item.mode === 'slabs') return countLabel(item.quantity,'slab','slabs');
+  if (item.mode === 'bundles') return `${t('quoteBundles')} · ${item.quantity}`;
+  if (item.mode === 'entire') {
+    const stock = Number(item.product.pcs);
+    return t('quoteEntire') + (item.product.pcs != null && item.product.pcs !== '' && Number.isSafeInteger(stock) && stock > 0
+      ? ` · ${countLabel(stock,'slab','slabs')}` : '');
+  }
+  return t('quoteUndecided');
+}
+
+function renderShortlistQuoteItems() {
+  const planItems = quoteContext.plan?.items;
+  shortlistQuoteItems.innerHTML = quoteLots.map(({ product, bundles }, index) => {
+    const id = escapeHtml(productKey(product));
+    const name = escapeHtml([product.name,productBlockLabel(product)].filter(Boolean).join(' · '));
+    const modes = { entire:'quoteEntire', slabs:'quoteSlabs', ...(bundles ? { bundles:'quoteBundles' } : {}), undecided:'quoteUndecided' };
+    const planItem = planItems?.get(productKey(product));
+    return `<div class="quote-item"><div><strong>${name}</strong>
+      <small>${escapeHtml(product.inProduction?t('productionNote'):`${t('quoteListed')} · ${productStock(product)}`)}</small>
+      ${product.reserved ? `<small class="quote-reserved">${escapeHtml(t('quoteReserved'))}</small>` : ''}</div>
+      ${planItem ? `<p class="quote-plan-quantity">${escapeHtml(planItem)}</p>` : `<div class="quote-item-controls">
+        <label><span>${escapeHtml(t('quoteMode'))}</span><select required data-quote-mode="${id}" aria-label="${escapeHtml(t('quoteMode'))} · ${name}">
+          <option value="">${escapeHtml(t('quoteChoose'))}</option>
+          ${Object.entries(modes).map(([mode,label])=>`<option value="${mode}">${escapeHtml(t(label))}${mode === 'bundles' ? ` (${bundles} est.)` : ''}</option>`).join('')}
+        </select></label>
+        <label data-quote-amount hidden><span>${escapeHtml(t('quoteAmount'))}</span>
+          <input type="number" min="1" step="1" max="99999" inputmode="numeric" disabled data-quote-quantity="${id}" aria-label="${escapeHtml(t('quoteAmount'))} · ${name}" aria-describedby="quoteStockWarning-${index}">
+        </label></div>
+        <small id="quoteStockWarning-${index}" class="quote-stock-warning" role="status" hidden></small>`}
+    </div>`;
   }).join('');
   updateQuoteStockWarnings();
 }
+
 function quoteStockWarning(quantity,stock){
   if(stock==null||stock===''||!Number.isInteger(Number(stock))||Number(stock)<0||!Number.isInteger(Number(quantity))||Number(quantity)<=Number(stock))return '';
   const count=new Intl.NumberFormat(language==='tr'?'tr-TR':'en-GB').format(Number(stock));
   return language==='tr'?`Şu anda yalnızca ${count} plaka listeleniyor. Bu miktar için Lucra’dan teyit isteyin.`:`Only ${count} ${Number(stock)===1?'slab is':'slabs are'} currently listed. Ask Lucra to confirm this quantity.`;
 }
-function updateQuoteStockWarnings(){
-  for(const input of shortlistQuoteItems.querySelectorAll('[data-quote-quantity]')){
-    const product=quoteRequestRecords.find(product=>productKey(product)===input.dataset.quoteQuantity);
-    const note=document.getElementById(input.getAttribute('aria-describedby'));
-    const message=quoteStockWarning(input.value,product?.pcs);
-    if(note.textContent!==message)note.textContent=message;
-    note.hidden=!message;
-  }
+function quoteItemsFromForm() {
+  return [...shortlistQuoteItems.querySelectorAll('.quote-item')].map((row,index)=>{
+    const {product,bundles}=quoteLots[index];
+    const mode=row.querySelector('[data-quote-mode]')?.value;
+    const input=row.querySelector('[data-quote-quantity]');
+    return {product,bundles,mode,input,quantity:Number(input?.value),row};
+  });
 }
-shortlistQuoteItems.addEventListener('input',event=>{if(event.target.closest('[data-quote-quantity]'))updateQuoteStockWarnings()});
-function openShortlistQuoteDialog(records=selectedPresentationProducts()){
-  const selected=records;
-  if(!selected.length)return;
-  quoteRequestRecords=selected;
-  renderShortlistQuoteItems(selected);
+
+function updateQuoteStockWarnings(){
+  const summary=document.querySelector('#shortlistQuoteQuantitySummary');
+  if(quoteContext.plan){
+    summary.textContent=quoteContext.plan.summary;
+    return;
+  }
+  const items=quoteItemsFromForm();
+  for(const {mode,input,quantity,row,product,bundles} of items){
+    const hasAmount=mode==='slabs'||mode==='bundles';
+    input.disabled=!hasAmount;
+    input.required=hasAmount;
+    input.closest('[data-quote-amount]').hidden=!hasAmount;
+    const note=row.querySelector('.quote-stock-warning');
+    const copy=mode==='slabs'?quoteStockWarning(quantity,product.inProduction?null:product.pcs):
+      mode==='bundles'?`${t('quoteEstimatedStock')} · ${bundles}`:'';
+    if(note.textContent!==copy)note.textContent=copy;
+    note.hidden=!copy;
+  }
+  const ready=items.filter(item=>item.mode&&(!item.input.required||item.input.validity.valid));
+  const slabs=ready.filter(item=>item.mode==='slabs').reduce((sum,item)=>sum+item.quantity,0);
+  const bundles=ready.filter(item=>item.mode==='bundles').reduce((sum,item)=>sum+item.quantity,0);
+  const other=ready.filter(item=>item.mode==='entire'||item.mode==='undecided');
+  const parts=[
+    slabs?countLabel(slabs,'slab','slabs'):'',
+    bundles?`${t('quoteBundles')} · ${bundles}`:'',
+    ...['entire','undecided'].flatMap(mode=>{
+      const count=other.filter(item=>item.mode===mode).length;
+      return count?[`${t(mode==='entire'?'quoteEntire':'quoteUndecided')} · ${countLabel(count,'bundleSingular','bundles')}`]:[];
+    }),
+  ].filter(Boolean);
+  const copy=[parts.length?`${t('quoteRequested')} · ${parts.join(' / ')}`:'',ready.length<items.length?t('quotePending'):''].filter(Boolean).join(' · ');
+  if(summary.textContent!==copy)summary.textContent=copy;
+}
+shortlistQuoteItems.addEventListener('input',event=>{
+  if(event.target.matches('[data-quote-mode]'))event.target.closest('.quote-item').querySelector('[data-quote-quantity]').value='';
+  updateQuoteStockWarnings();
+});
+shortlistQuoteForm.addEventListener('input',event=>{
+  event.target.setCustomValidity?.('');
+  for(const id of ['quoteEmail','quotePhone'])document.getElementById(id).setCustomValidity('');
+  shortlistQuoteError.textContent='';
+});
+
+function openShortlistQuoteDialog(records=selectedPresentationProducts(), options={}){
+  if(!records.length||shortlistQuoteDialog.open)return;
+  quoteRequestRecords=records;
+  quoteContext=options;
+  quoteLots=records.map(product=>({product,bundles:options.plan?0:window.LucraContainerCore.bundlePlan(product).length}));
+  shortlistQuoteForm.reset();
+  for(const field of shortlistQuoteForm.elements)field.setCustomValidity?.('');
+  const destination=document.querySelector('#quoteDelivery');
+  destination.required=Boolean(options.plan);
+  destination.value=options.plan?.destination||'';
+  document.querySelector('#quoteDeliveryLabel').textContent=t(options.plan?'quoteDestination':'quoteDestinationOptional');
+  document.querySelector('#shortlistQuoteTitle').textContent=t(options.plan?'quotePlan':'shortlistQuoteTitle');
+  document.querySelector('#selectedQuoteBundlesTitle').textContent=t(options.plan?'quotePlanQuantities':'selectedQuoteBundles');
+  document.querySelector('#quoteOptional').open=false;
+  for(const [id,channel] of [['emailShortlistQuote','email'],['whatsappShortlistQuote','whatsapp']]){
+    const preferred=channel===(options.channel||'email');
+    const button=document.getElementById(id);
+    button.className=preferred?'primary':'secondary';
+    if(preferred)button.parentElement.prepend(button);
+  }
+  renderShortlistQuoteItems();
   shortlistQuoteError.textContent='';
   shortlistQuoteDialog.showModal();
-  requestAnimationFrame(()=>shortlistQuoteForm.querySelector('input')?.focus());
+  document.querySelector('#shortlistQuoteTitle').focus();
 }
+
+function quoteFormError(field,copy){
+  shortlistQuoteError.textContent=copy;
+  field.focus();
+  if(field.validity.valid)field.setCustomValidity(copy);
+  field.reportValidity();
+  field.setCustomValidity('');
+  return null;
+}
+
 function collectShortlistQuoteRequest(){
-  const selected=quoteRequestRecords.length?quoteRequestRecords:selectedPresentationProducts();
-  if(!selected.length){shortlistQuoteError.textContent=t('quoteRequestMissingSelection');return null}
-  const quantityInputs=[...shortlistQuoteItems.querySelectorAll('[data-quote-quantity]')];
-  const items=selected.map(product=>{
-    const input=quantityInputs.find(item=>item.dataset.quoteQuantity===productKey(product));
-    return {product,quantity:Number(input?.value)};
-  });
-  if(items.some(item=>!Number.isInteger(item.quantity)||item.quantity<1)){
-    shortlistQuoteError.textContent=t('quoteRequestMissingQuantity');
-    return null;
+  const plan=quoteContext.plan;
+  const items=plan?quoteRequestRecords.map(product=>({product,label:plan.items.get(productKey(product))})):quoteItemsFromForm();
+  if(!plan){
+    for(const item of items){
+      if(!item.mode)return quoteFormError(item.row.querySelector('select'),t('quotePending'));
+      if(item.input.required&&!item.input.validity.valid)return quoteFormError(item.input,t('quoteAmountMissing'));
+    }
   }
-  if(!shortlistQuoteForm.checkValidity()){
-    shortlistQuoteError.textContent=t('quoteRequestMissingFields');
-    shortlistQuoteForm.reportValidity();
-    return null;
-  }
-  const formData=new FormData(shortlistQuoteForm);
-  return {selected,items,contactName:String(formData.get('contactName')||'').trim(),company:String(formData.get('company')||'').trim(),email:String(formData.get('email')||'').trim(),phone:String(formData.get('phone')||'').trim(),delivery:String(formData.get('delivery')||'').trim(),notes:String(formData.get('notes')||'').trim()};
+  const values=Object.fromEntries([...new FormData(shortlistQuoteForm)].map(([key,value])=>[key,String(value).trim()]));
+  const field=id=>document.getElementById(id);
+  if(!values.contactName)return quoteFormError(field('quoteContactName'),t('quoteNameMissing'));
+  if(plan&&!values.delivery)return quoteFormError(field('quoteDelivery'),t('quoteDestinationMissing'));
+  if(!values.email&&!values.phone)return quoteFormError(field('quoteEmail'),t('quoteContactMissing'));
+  if(!field('quoteEmail').validity.valid)return quoteFormError(field('quoteEmail'),field('quoteEmail').validationMessage);
+  if(values.phone&&!validQuotePhone(values.phone))return quoteFormError(field('quotePhone'),t('quotePhoneInvalid'));
+  return {...values,items,plan,selected:quoteRequestRecords};
 }
+
+function validQuotePhone(phone){
+  return /^\+?[\d(). -]+$/.test(phone) && /^\d{7,15}$/.test(phone.replace(/\D/g,''));
+}
+
 function shortlistQuoteRequestMessage(request){
   return [
     'Hello Lucra Marble,',
-    '',
-    'I would like to request a quote for the following lots:',
-    ...request.items.map((item,index)=>{
-      const code=item.product.code&&item.product.code!=='—'?` (${item.product.code})`:'';
-      return `${index+1}. Number of slabs: ${item.quantity} · ${item.product.name}${code}\n   Stock reference: ${productStock(item.product)}\n   Product page: ${publicCustomerProductUrl(item.product)}`;
-    }),
-    '',
-    'Customer details:',
+    request.plan?'I would like a quote for this container plan.':'I would like a quote for these lots.',
+    request.plan?.summary,
+    ...request.items.map((item,index)=>[
+      `${index+1}. ${item.product.name}${productBlockLabel(item.product)?` · ${productBlockLabel(item.product)}`:''}`,
+      `   Requested: ${item.label||quoteQuantityLabel(item)}`,
+      item.product.inProduction ? '   In production. Please confirm quantity and expected availability.' : `   Stock reference: ${productStock(item.product)}${item.product.reserved?' · reserved, availability to be confirmed':''}`,
+      `   Product page: ${publicCustomerProductUrl(item.product)}`,
+    ].join('\n')),
     `Name: ${request.contactName}`,
+    request.email?`Email: ${request.email}`:'',
+    request.phone?`Phone / WhatsApp: ${request.phone}`:'',
+    request.delivery?`Delivery destination: ${request.delivery}`:'',
     request.company?`Company: ${request.company}`:'',
-    `Email: ${request.email}`,
-    `Phone / WhatsApp: ${request.phone}`,
-    `Delivery destination: ${request.delivery}`,
+    request.address?`Detailed delivery address: ${request.address}`:'',
+    request.project?`Project information: ${request.project}`:'',
     request.notes?`Additional notes: ${request.notes}`:'',
-    '',
-    `Shared list reference: ${publicCustomerCollectionUrl(request.selected)}`,
-    '',
-    'Please confirm current pricing, availability, and delivery information.',
+    request.plan?`Open container plan: ${request.plan.link(request.delivery)}`:
+      request.selected.length>1?`My List reference: ${publicCustomerCollectionUrl(request.selected)}`:'',
+    'Please confirm prices, availability, and delivery options.',
   ].filter(Boolean).join('\n');
 }
+
 function submitShortlistQuoteRequest(event){
   event.preventDefault();
-  const request=collectShortlistQuoteRequest();
+  const channel=event.submitter?.id==='whatsappShortlistQuote'?'whatsapp':'email';
+  const request=collectShortlistQuoteRequest(channel);
   if(!request)return;
-  const subject=`${t('quoteRequestSubject')} · ${request.items.length} ${t('bundles')} · Lucra Marble`;
-  shortlistQuoteDialog.close();
-  window.location.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shortlistQuoteRequestMessage(request))}`;
-}
-function sendShortlistQuoteViaWhatsApp(){
-  const request=collectShortlistQuoteRequest();
-  if(!request)return;
-  shortlistQuoteDialog.close();
-  openWhatsApp(shortlistQuoteRequestMessage(request));
+  const body=shortlistQuoteRequestMessage(request);
+  if(channel==='whatsapp'){openWhatsApp(body);return}
+  const subject=`${t(request.plan?'quotePlan':'quoteRequestSubject')} · Lucra Marble`;
+  const link=document.createElement('a');
+  link.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  link.click();
 }
 async function copyText(text,button,successText){
   const original=button.textContent;
@@ -918,14 +1224,14 @@ function renderCompare(){
   const selected=selectedProducts();
   compareContent.innerHTML=`<div class="compare-table-wrap"><table class="compare-table"><thead><tr><th>${escapeHtml(t('bundle'))}</th><th>${escapeHtml(t('status'))}</th><th>${escapeHtml(t('stock'))}</th><th>${escapeHtml(t('sizes'))}</th><th>${escapeHtml(t('surfaceType'))}</th><th>${escapeHtml(t('packingList'))}</th><th>${escapeHtml(t('media'))}</th></tr></thead><tbody>${selected.map(product=>{
     const packing=packingListSummary(product),media=productMediaSummary(product);
-    return `<tr><th><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code)}</small></th><td><b class="sales-status ${product.reserved?'reserved':''}">${escapeHtml(product.reserved?t('reserved'):t('available'))}</b></td><td>${escapeHtml(productStock(product))}</td><td>${escapeHtml(productDimensions(product))}</td><td>${escapeHtml(productSurfaceLabel(product))}</td><td><b class="compare-status ${packing.className}">${escapeHtml(packing.label)}</b><small>${escapeHtml(packing.detail)}</small></td><td><b class="compare-status ${media.className}">${escapeHtml(media.label)}</b><small>${escapeHtml(media.detail)}</small></td></tr>`;
+    return `<tr><th><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code)}</small></th><td><b class="sales-status ${lotStatus(product)}">${escapeHtml(statusLabel(product))}</b></td><td>${escapeHtml(productStock(product))}</td><td>${escapeHtml(productDimensions(product))}</td><td>${escapeHtml(productSurfaceLabel(product))}</td><td><b class="compare-status ${packing.className}">${escapeHtml(packing.label)}</b><small>${escapeHtml(packing.detail)}</small></td><td><b class="compare-status ${media.className}">${escapeHtml(media.label)}</b><small>${escapeHtml(media.detail)}</small></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 function csvCell(value){return `"${String(value??'').replace(/"/g,'""')}"`}
 function downloadProducts(records,filePrefix){
   const rows=[['Product','Code','Status','Stock','Approx. weight','Surface','Dimensions','Packing list','Packing detail','Media','Media detail','Drive URL'],...records.map(product=>{
     const packing=packingListSummary(product),media=productMediaSummary(product);
-    return [product.name,product.code,product.reserved?'Reserved':'Available',productStock(product),productWeightLabel(product),productSurfaceLabel(product),productDimensions(product),packing.label,packing.detail,media.label,media.detail,productDriveUrl(product)];
+    return [product.name,product.code,statusEnglish(product),productStock(product),productWeightLabel(product),productSurfaceLabel(product),productDimensions(product),packing.label,packing.detail,media.label,media.detail,productDriveUrl(product)];
   })];
   const csv=`\ufeff${rows.map(row=>row.map(csvCell).join(',')).join('\n')}`;
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
@@ -954,11 +1260,7 @@ async function shareCustomerProduct(){
   await copyText(summary,shareProductButton,t('copied'));
 }
 function requestProductQuote(){
-  if(!currentProduct)return;
-  const code=currentProduct.code&&currentProduct.code!=='—'?` · ${currentProduct.code}`:'';
-  const subject=`${t('quoteRequestSubject')} · Lucra Marble · ${currentProduct.name}${code}`;
-  const body=customerQuoteRequest(currentProduct);
-  window.location.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  if(currentProduct)openShortlistQuoteDialog([currentProduct]);
 }
 async function shareCustomerCollection(){
   const selected=selectedProducts();if(!selected.length)return;
@@ -972,7 +1274,7 @@ function printSheetMarkup(product){
   const thumbnail=productThumbnailImage(product),images=(product.images||[]).slice(0,6),onlineUrl=publicCustomerProductUrl(product),driveUrl=productDriveUrl(product);
   const imageGrid=images.length?`<section class="print-sheet-views"><h2>${escapeHtml(t('selectedViews'))}</h2><div class="print-sheet-image-grid">${images.map((image,index)=>`<figure><img src="${escapeHtml(image.src)}" alt="${escapeHtml(product.name)} ${escapeHtml(image.type==='slab'?`slab ${image.label}`:image.label)}"><figcaption>${escapeHtml(image.type==='slab'?`Slab ${image.label}`:image.label||`${t('selectedViews')} ${index+1}`)}</figcaption></figure>`).join('')}</div>${product.images.length>images.length?`<p class="print-sheet-muted">${escapeHtml(`${product.images.length-images.length} ${t('views')} · `)}<a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('fullGallery'))}</a></p>`:''}</section>`:'<p class="print-sheet-muted">No images found</p>';
   const dimensions=product.dimensions?.length?productDimensions(product):t('sizeDetailsNotListed');
-  return `<div class="print-sheet-page"><header class="print-sheet-header"><div><div class="print-sheet-brand">LUCRA MARBLE · DENİZLİ, TÜRKİYE</div><h1>${escapeHtml(product.name)}</h1><p>${escapeHtml(product.code)} · <span class="print-sheet-status ${product.reserved?'reserved':''}">${escapeHtml(product.reserved?t('reserved'):t('available'))}</span></p></div><div class="print-sheet-header-side"><div class="print-sheet-label">${escapeHtml(t('bundleSheet'))}</div>${qrCodeMarkup(onlineUrl)}</div></header>${thumbnail?.src?`<img class="print-sheet-hero" src="${escapeHtml(thumbnail.src)}" alt="${escapeHtml(product.name)}">`:''}<dl class="print-sheet-specs"><div><dt>${escapeHtml(t('totalSlabs'))}</dt><dd>${escapeHtml(product.pcs!=null?String(product.pcs):t('countUnavailable'))}</dd></div><div><dt>${escapeHtml(t('totalArea'))}</dt><dd>${escapeHtml(product.sqm!=null?`${Number(product.sqm).toFixed(2)} m²`:'—')}</dd></div><div><dt>${escapeHtml(t('approxWeight'))}</dt><dd>${escapeHtml(productWeightLabel(product))}</dd></div><div><dt>${escapeHtml(t('dimensions'))}</dt><dd>${escapeHtml(dimensions)}</dd></div><div><dt>${escapeHtml(t('surfaceType'))}</dt><dd>${escapeHtml(productSurfaceLabel(product))}</dd></div><div><dt>${escapeHtml(t('location'))}</dt><dd>Denizli, Türkiye</dd></div></dl>${imageGrid}<div class="print-sheet-links"><a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('fullGallery'))} ↗</a><a href="${escapeHtml(driveUrl)}">${escapeHtml(t('openDrive'))} ↗</a></div><p class="print-sheet-footer">${escapeHtml(t('contactForPricing'))}</p></div>`;
+  return `<div class="print-sheet-page"><header class="print-sheet-header"><div><div class="print-sheet-brand">LUCRA MARBLE · DENİZLİ, TÜRKİYE</div><h1>${escapeHtml(product.name)}</h1><p>${escapeHtml(product.code)} · <span class="print-sheet-status ${lotStatus(product)}">${escapeHtml(statusLabel(product))}</span></p></div><div class="print-sheet-header-side"><div class="print-sheet-label">${escapeHtml(t('bundleSheet'))}</div>${qrCodeMarkup(onlineUrl)}</div></header>${thumbnail?.src?`<img class="print-sheet-hero" src="${escapeHtml(thumbnail.src)}" alt="${escapeHtml(product.name)}">`:''}<dl class="print-sheet-specs"><div><dt>${escapeHtml(t('totalSlabs'))}</dt><dd>${escapeHtml(product.pcs!=null?String(product.pcs):t('countUnavailable'))}</dd></div><div><dt>${escapeHtml(t('totalArea'))}</dt><dd>${escapeHtml(product.sqm!=null?`${Number(product.sqm).toFixed(2)} m²`:'—')}</dd></div><div><dt>${escapeHtml(t('approxWeight'))}</dt><dd>${escapeHtml(productWeightLabel(product))}</dd></div><div><dt>${escapeHtml(t('dimensions'))}</dt><dd>${escapeHtml(dimensions)}</dd></div><div><dt>${escapeHtml(t('surfaceType'))}</dt><dd>${escapeHtml(productSurfaceLabel(product))}</dd></div><div><dt>${escapeHtml(t('location'))}</dt><dd>Denizli, Türkiye</dd></div></dl>${imageGrid}<div class="print-sheet-links"><a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('fullGallery'))} ↗</a><a href="${escapeHtml(driveUrl)}">${escapeHtml(t('openDrive'))} ↗</a></div><p class="print-sheet-footer">${escapeHtml(t('contactForPricing'))}</p></div>`;
 }
 
 function printProductSheet(){
@@ -996,7 +1298,7 @@ function printCollectionMarkup(records){
     const weight=productApproxWeight(product)!=null?` · ${t('approxWeight')}: ${Math.round(productApproxWeight(product))} kg`:'';
     const dimensions=product.dimensions?.length?productDimensions(product):t('sizeDetailsNotListed');
     const onlineUrl=publicCustomerProductUrl(product),driveUrl=productDriveUrl(product);
-    return `<article class="print-collection-card"><div class="print-collection-card-head"><div><h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(code.replace(/^ · /,''))}</p></div><span class="print-sheet-status ${product.reserved?'reserved':''}">${escapeHtml(product.reserved?t('reserved'):t('available'))}</span></div>${image?.src?`<img class="print-collection-image" src="${escapeHtml(image.src)}" alt="${escapeHtml(product.name)}">`:'<div class="print-collection-image print-collection-no-image">No image</div>'}<dl class="print-collection-specs"><div><dt>${escapeHtml(t('stock'))}</dt><dd>${escapeHtml(`${stock}${area}${weight}`)}</dd></div><div><dt>${escapeHtml(t('dimensions'))}</dt><dd>${escapeHtml(dimensions)}</dd></div><div><dt>${escapeHtml(t('surfaceType'))}</dt><dd>${escapeHtml(productSurfaceLabel(product))}</dd></div><div><dt>${escapeHtml(t('location'))}</dt><dd>Denizli, Türkiye</dd></div></dl><div class="print-collection-links"><a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('onlineGallery'))} ↗</a><a href="${escapeHtml(driveUrl)}">${escapeHtml(t('openDrive'))} ↗</a></div>${qrCodeMarkup(onlineUrl,t('scanToView'),'print-collection-qr')}</article>`;
+    return `<article class="print-collection-card"><div class="print-collection-card-head"><div><h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(code.replace(/^ · /,''))}</p></div><span class="print-sheet-status ${lotStatus(product)}">${escapeHtml(statusLabel(product))}</span></div>${image?.src?`<img class="print-collection-image" src="${escapeHtml(image.src)}" alt="${escapeHtml(product.name)}">`:'<div class="print-collection-image print-collection-no-image">No image</div>'}<dl class="print-collection-specs"><div><dt>${escapeHtml(t('stock'))}</dt><dd>${escapeHtml(`${stock}${area}${weight}`)}</dd></div><div><dt>${escapeHtml(t('dimensions'))}</dt><dd>${escapeHtml(dimensions)}</dd></div><div><dt>${escapeHtml(t('surfaceType'))}</dt><dd>${escapeHtml(productSurfaceLabel(product))}</dd></div><div><dt>${escapeHtml(t('location'))}</dt><dd>Denizli, Türkiye</dd></div></dl><div class="print-collection-links"><a href="${escapeHtml(onlineUrl)}">${escapeHtml(t('onlineGallery'))} ↗</a><a href="${escapeHtml(driveUrl)}">${escapeHtml(t('openDrive'))} ↗</a></div>${qrCodeMarkup(onlineUrl,t('scanToView'),'print-collection-qr')}</article>`;
   }).join('');
   return `<div class="print-collection-page"><header class="print-collection-header"><div><div class="print-sheet-brand">LUCRA MARBLE · DENİZLİ, TÜRKİYE</div><h1>${escapeHtml(customerCollectionTitle||t('collectionSheet'))}</h1><p>${escapeHtml(t('collectionIntro'))}</p></div><div class="print-collection-header-side"><div class="print-sheet-label">${escapeHtml(`${records.length} ${t('selectedBundles')}`)}</div>${qrCodeMarkup(collectionUrl)}</div></header><section class="print-collection-grid">${cards}</section><p class="print-collection-footer">${escapeHtml(`${t('availabilityNote')} ${t('contactForPricing')}`)}</p></div>`;
 }
@@ -1034,8 +1336,8 @@ function catalogImageIndex(product,images){
   const preferredIndex=preferred?.type==='slab'?images.findIndex(image=>image.fileId===preferred.fileId):-1;
   return preferredIndex>=0?preferredIndex:0;
 }
-function catalogCardImage(product){
-  const slabImages=catalogSlabImages(product),catalogIndex=catalogImageIndex(product,slabImages),preferred=productThumbnailImage(product);
+function catalogCardImage(product,slabImages=catalogSlabImages(product),catalogIndex=catalogImageIndex(product,slabImages)){
+  const preferred=productThumbnailImage(product);
   return catalogImageIndexes.has(productKey(product))?(slabImages[catalogIndex]||preferred||product.images?.[0]):(preferred||slabImages[catalogIndex]||product.images?.[0]);
 }
 function catalogImagePosition(image,index,total){return image?.type==='slab'?`Slab ${image?.label||index+1} · ${index+1} / ${total}`:(image?.label||image?.name||'Thumbnail')}
@@ -1044,11 +1346,14 @@ function updateCatalogCardImage(card,product,direction){
   if(images.length<2)return;
   const current=catalogImageIndex(product,images),next=(current+direction+images.length)%images.length,image=images[next];
   catalogImageIndexes.set(productKey(product),next);
+  card.dataset.photoIndex=String(next);
   const imageElement=card.querySelector('img[data-catalog-image]'),container=card.querySelector('.card-image');
   if(!imageElement||!container)return;
   container.classList.remove('image-error','image-contained');
   container.classList.toggle('is-loading',Boolean(image.src));
-  imageElement.classList.remove('loaded');
+  imageElement.classList.remove('loaded','image-failed');
+  const retry=container.querySelector('.preview-photo-retry');
+  if(retry)retry.hidden=true;
   imageElement.dataset.photoFileId=image.fileId||'';
   if(image.thumbSrc)imageElement.srcset=`${image.thumbSrc} 700w, ${image.src} 1400w`;
   else imageElement.removeAttribute('srcset');
@@ -1056,9 +1361,11 @@ function updateCatalogCardImage(card,product,direction){
   imageElement.alt=`${product.name} slab ${image.label||next+1}`;
   const position=card.querySelector('.catalog-image-position');
   if(position)position.textContent=catalogImagePosition(image,next,images.length);
+  grid.dispatchEvent(new CustomEvent('catalogue-photo',{detail:card}));
 }
 
 function setCatalogStatusFilter(value){
+  if(!['all','available','reserved','production','recent'].includes(value) || (value==='production'&&productionFilter.hidden))value='all';
   currentFilter=value;
   document.querySelectorAll('.filter').forEach(filter=>{
     const active=filter.dataset.filter===value;
@@ -1073,10 +1380,12 @@ function activeFilterEntries(){
     const button=document.querySelector(`.filter[data-filter="${currentFilter}"]`);
     entries.push({key:'status',label:`${t('statusFilter')}: ${button?.textContent.trim()||currentFilter}`});
   }
-  if(sortSelect.value!=='name')entries.push({key:'sort',label:`${t('sortFilter')}: ${sortSelect.options[sortSelect.selectedIndex]?.textContent||sortSelect.value}`});
+  if(sortSelect.value!==defaultCatalogSort&&sortSelect.value!=='shared-order')entries.push({key:'sort',label:`${t('sortFilter')}: ${sortSelect.options[sortSelect.selectedIndex]?.textContent||sortSelect.value}`});
   [[minArea,'minAreaFilter'],[maxArea,'maxAreaFilter'],[minSlabs,'minSlabsFilter'],[maxSlabs,'maxSlabsFilter']].forEach(([input,key])=>{if(input.value.trim())entries.push({key:input.id,label:`${t(key)}: ${input.value.trim()}`})});
   if(dimensionFilter.value.trim())entries.push({key:'dimension',label:`${t('sizeFilter')}: ${dimensionFilter.value.trim()}`});
-  if(surfaceFilter.value!=='all')entries.push({key:'surface',label:`${t('surfaceFilter')}: ${surfaceFilter.options[surfaceFilter.selectedIndex]?.textContent||surfaceFilter.value}`});
+  for(const [id,field] of Object.entries(catalogueFacetFields)){
+    if(field.value!=='all')entries.push({key:id,label:`${t(id)}: ${field.selectedOptions[0]?.textContent||field.value}`});
+  }
   if(packingFilter.value!=='all')entries.push({key:'packing',label:`${t('packingFilter')}: ${packingFilter.options[packingFilter.selectedIndex]?.textContent||packingFilter.value}`});
   if(mediaFilter.value!=='all')entries.push({key:'media',label:`${t('photosFilter')}: ${mediaFilter.options[mediaFilter.selectedIndex]?.textContent||mediaFilter.value}`});
   return entries;
@@ -1090,20 +1399,20 @@ function renderActiveFilterChips(){
 function clearSingleFilter(key){
   if(key==='search')search.value='';
   else if(key==='status')setCatalogStatusFilter('all');
-  else if(key==='sort')sortSelect.value='name';
+  else if(key==='sort')sortSelect.value=defaultCatalogSort;
   else{
-    const controls={minArea,maxArea,minSlabs,maxSlabs,dimension:dimensionFilter,surface:surfaceFilter,packing:packingFilter,media:mediaFilter};
+    const controls={minArea,maxArea,minSlabs,maxSlabs,dimension:dimensionFilter,packing:packingFilter,media:mediaFilter,...catalogueFacetFields};
     const control=controls[key];
-    if(control)control.value=['surface','packing','media'].includes(key)?'all':'';
+    if(control)control.value=control.tagName==='SELECT'?'all':'';
   }
   render();
 }
-function resetAllFilters(){
-  search.value='';
+function resetAllFilters({keepSearch=false}={}){
+  if(!keepSearch)search.value='';
   setCatalogStatusFilter('all');
-  sortSelect.value='name';
+  sortSelect.value=sharedCollectionActive&&sortSelect.querySelector('[value=shared-order]')?'shared-order':defaultCatalogSort;
   [minArea,maxArea,minSlabs,maxSlabs,dimensionFilter].forEach(input=>input.value='');
-  surfaceFilter.value='all';
+  for(const field of Object.values(catalogueFacetFields))field.value='all';
   packingFilter.value='all';
   mediaFilter.value='all';
   document.body.classList.remove('filters-open');
@@ -1112,6 +1421,63 @@ function resetAllFilters(){
   if(label)label.textContent=t('moreFilters');
   advancedFiltersToggle.lastElementChild.textContent='⌄';
   render();
+}
+
+const emptyTitle=document.querySelector('#emptySearchTitle');
+const emptyDetail=document.querySelector('#emptySearchDetail');
+const relatedMaterials=document.querySelector('#relatedMaterials');
+const emptyClearFilters=document.querySelector('#emptyClearFilters');
+const emptySearchHelp=document.querySelector('#emptySearchHelp');
+const emptyContactSales=document.querySelector('#emptyContactSales');
+emptyContactSales.href=document.querySelector('#inventoryContactSales').href=`mailto:${lucraQuoteEmail}`;
+const inventoryContactHelp=document.querySelector('#inventoryContactHelp');
+emptyClearFilters.addEventListener('click',()=>{
+  const keepSearch=Boolean(search.value.trim()&&activeFilterEntries().some(entry=>!['search','sort'].includes(entry.key)));
+  resetAllFilters({keepSearch});
+  search.focus({preventScroll:true});
+});
+function renderEmptySearch(visible){
+  empty.hidden=visible.length>0;
+  inventoryContactHelp.hidden=!empty.hidden;
+  if(empty.hidden)return;
+  const query=search.value.trim();
+  const match=catalogueSearch().match(query);
+  const hasMatches=query&&match.products.some(product=>!sharedCollectionActive||sharedCollectionKeys.has(productKey(product)));
+  const names=query&&!hasMatches&&!match.ambiguousCode?catalogueSearch().related(query,filteredProducts('')):[];
+  emptyTitle.textContent=query&&!hasMatches?message('noExactMatches',{query}):t('noMatchingBundles');
+  emptyDetail.textContent=match.ambiguousCode?t('ambiguousBlock'):hasMatches?t('matchingLotsFiltered'):query?t('noSearchMatchHint'):t('tryAnother');
+  emptyClearFilters.hidden=activeFilterEntries().length===0;
+  emptySearchHelp.hidden=!query;
+  if(query){
+    const subject=language==='tr'?'Malzeme arama desteği':'Help finding a material';
+    const body=language==='tr'?`Merhaba, “${query}” için uygun stok bulmama yardımcı olabilir misiniz?`:`Hello, could you help me find stock for “${query}”?`;
+    emptySearchHelp.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+  relatedMaterials.hidden=names.length===0;
+  relatedMaterials.replaceChildren();
+  if(!names.length)return;
+  const heading=document.createElement('p');
+  heading.textContent=t('relatedMaterials');
+  relatedMaterials.append(heading);
+  for(const name of names){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='secondary';
+    button.textContent=name;
+    button.addEventListener('click',()=>{
+      search.value=name;
+      search.dispatchEvent(new Event('input',{bubbles:true}));
+      search.focus({preventScroll:true});
+    });
+    relatedMaterials.append(button);
+  }
+}
+function cardSpecifications(product){
+  const average=window.LucraSizing.averageSize(product);
+  const size=average?message(average.partial?'cardPartialAverageSize':'cardAverageSize',{size:`${Math.round(average.height)} × ${Math.round(average.width)} cm`}):'';
+  const surfaces=[...new Set(productSurfaceTypes(product).flatMap(value=>value.split(' · ')))];
+  const thickness=verifiedThicknessMm(product);
+  return [size,...surfaces,thickness===null?'':`${thickness} mm`].filter(Boolean).join(' · ');
 }
 
 function render(){
@@ -1125,41 +1491,134 @@ function render(){
     return;
   }
   populateSurfaceFilter();
+  grid.dispatchEvent(new Event('catalogue-ready'));
   renderCollectionBanner();
   renderPresentationCollection();
+  updateGallerySave();
+  window.LucraContainerCart?.setInventory(products);
   const visible=filteredProducts();
-  count.textContent=`${visible.length} ${visible.length===1?t('bundleSingular'):t('bundles')}`;
-  empty.hidden=visible.length>0;
+  const lotCount=countLabel(visible.length,'bundleSingular','bundles');
+  const isFiltered=sharedCollectionActive||activeFilterEntries().some(entry=>entry.key!=='sort');
+  const resultLabel=catalogueSearch().match(search.value).groupOnly?'matchingMaterialGroup':'filteredResults';
+  const availableCount=visible.filter(availableLot).length;
+  const producing=visible.filter(lot=>lot.inProduction).length;
+  const statusCounts=[
+    availableCount || !producing ? `${availableCount} ${t('available').toLocaleLowerCase(language)}` : '',
+    producing ? `${producing} ${t('production').toLocaleLowerCase(language)}` : '',
+  ].filter(Boolean);
+  count.textContent=isFiltered?[t(resultLabel),lotCount,...statusCounts].join(' · '):lotCount;
+  count.dataset.lotCount=lotCount;
+  count.classList.toggle('is-filtered',isFiltered);
+  renderEmptySearch(visible);
   renderSalesDashboard(visible);
   renderActiveFilterChips();
-  grid.innerHTML=visible.map((p,index)=>{const selected=presentationSelection.has(productKey(p)),slabImages=catalogSlabImages(p),catalogIndex=catalogImageIndex(p,slabImages),preferredImage=productThumbnailImage(p),image=catalogImageIndexes.has(productKey(p))?(slabImages[catalogIndex]||preferredImage||p.images[0]):(preferredImage||slabImages[catalogIndex]||p.images[0]),cardSrc=image?.thumbSrc||image?.src,hasCatalogNav=slabImages.length>1,blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${blockLabel}`:'';return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
-    <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" src="${escapeHtml(cardSrc)}" ${image.thumbSrc?`srcset="${escapeHtml(image.thumbSrc)} 700w, ${escapeHtml(image.src)} 1400w" sizes="(max-width:580px) calc(100vw - 40px), (max-width:900px) calc(50vw - 26px), calc(50vw - 26px)"`:''} alt="${escapeHtml(p.name)} slab ${escapeHtml(image.label||catalogIndex+1)}" loading="${index<2?'eager':'lazy'}" fetchpriority="${index<2?'high':'low'}" decoding="async" onload="this.classList.add('loaded');const container=this.closest('.card-image');container.classList.remove('is-loading');const ratio=this.naturalWidth/this.naturalHeight;container.classList.toggle('image-contained',ratio<1.38||ratio>1.78)" onerror="this.classList.add('image-failed');const container=this.closest('.card-image');container.classList.remove('is-loading');container.classList.add('image-error')"><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousSlab')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(image,catalogIndex,slabImages.length))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextSlab')} · ${p.name}`)}">›</button>`:''}
-      <span class="status-badge ${p.reserved?'reserved':''}">${escapeHtml(p.reserved?t('reserved'):t('available'))}</span>${freshnessBadgeMarkup(p)}${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${selected?'✓':'+'}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
-    <div class="card-info"><div><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}</a></h3><p class="card-meta">${escapeHtml(productStock(p))}</p>${p.media?`<p class="card-media-meta">${escapeHtml(p.media)}</p>`:''}</div><span class="card-code">${escapeHtml(blockLabel||t('notProvided'))}</span></div>
-  </article>`}).join('');
-  grid.querySelectorAll('img[data-photo-file-id]').forEach(image=>{
-    image.addEventListener('load',()=>markPhotoVerified(image.dataset.productId,image.dataset.photoFileId));
-    image.addEventListener('error',()=>markPhotoBroken(image.dataset.productId,image.dataset.photoFileId));
-    if(image.complete){if(image.naturalWidth)markPhotoVerified(image.dataset.productId,image.dataset.photoFileId);else markPhotoBroken(image.dataset.productId,image.dataset.photoFileId)}
-  });
-  grid.querySelectorAll('.catalog-image-nav').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const card=button.closest('.card'),product=products.find(item=>productKey(item)===card?.dataset.productId);if(product)updateCatalogCardImage(card,product,Number(button.dataset.catalogDirection))}));
-  grid.querySelectorAll('.card').forEach(card=>{
-    const toggle=card.querySelector('.card-collection-toggle');
-    toggle?.addEventListener('click',event=>{event.stopPropagation();togglePresentationSelection(card.dataset.productId,!presentationSelection.has(card.dataset.productId))});
-    card.addEventListener('click',event=>{
-      if(event.target.closest('button'))return;
-      // Keep normal browser link actions: new tab, middle click and copy address.
-      if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-      event.preventDefault();openProduct(card.dataset.productId);
-    });
-  });
+  if(!document.body.classList.contains('sales-mode')){
+    renderCatalogCards(visible);
+    grid.dispatchEvent(new Event('catalogue-rendered'));
+  }
 }
+
+// Keep only the currently visible lots. A new snapshot always supplies new product objects.
+let catalogCards=new Map(), cardLanguage, cardShared;
+const cardProducts=new WeakMap();
+function catalogCardMarkup(p,index,columns,sizes){
+  const selected=presentationSelection.has(productKey(p));
+  const slabImages=catalogSlabImages(p),catalogIndex=catalogImageIndex(p,slabImages);
+  const image=catalogCardImage(p,slabImages,catalogIndex),cardSrc=image?.thumbSrc||image?.src;
+  const hasCatalogNav=slabImages.length>1,specifications=cardSpecifications(p);
+  const blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${blockLabel}`:'';
+  return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
+    <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" src="${escapeHtml(cardSrc)}" ${image.thumbSrc?`srcset="${escapeHtml(image.thumbSrc)} 700w, ${escapeHtml(image.src)} 1400w" sizes="${index<columns?'':'auto, '}${sizes}"`:''} alt="${escapeHtml(p.name)} slab ${escapeHtml(image.label||catalogIndex+1)}" loading="${index<columns?'eager':'lazy'}" fetchpriority="${index<columns?'high':'low'}" decoding="async" onload="this.classList.add('loaded');const container=this.closest('.card-image');container.classList.remove('is-loading');const ratio=this.naturalWidth/this.naturalHeight;container.classList.toggle('image-contained',ratio<1.38||ratio>1.78)" onerror="this.classList.add('image-failed');const container=this.closest('.card-image');container.classList.remove('is-loading');container.classList.add('image-error')"><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousSlab')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(image,catalogIndex,slabImages.length))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextSlab')} · ${p.name}`)}">›</button>`:''}
+      ${window.LucraContainerCart?.photo(productKey(p)) || ''}<span class="status-badge ${lotStatus(p)}">${escapeHtml(statusLabel(p))}</span>${freshnessBadgeMarkup(p)}${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${selected?'✓':'+'}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
+    <div class="card-info">
+      <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}</a></h3><span class="card-code"${blockLabel?'':' hidden'}>${escapeHtml(blockLabel)}</span></div>
+      <p class="card-meta">${escapeHtml(p.inProduction ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
+      ${specifications?`<p class="card-specs">${escapeHtml(specifications)}</p>`:''}
+      <p class="card-media-meta">${escapeHtml(p.media||t('mediaNotListed'))}</p>
+      <div class="card-actions">${p.inProduction?`<button type="button" class="secondary production-enquiry">${escapeHtml(t('requestQuote'))}</button>`:p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:''}</div>
+    </div>
+  </article>`;
+}
+function renderCatalogCards(visible){
+  const columns=Number(document.body.dataset.previewColumns)||2;
+  const sizes=document.body.dataset.previewColumns
+    ? `calc(${100/columns}vw - ${columns===1?40:28}px)`
+    : '(max-width:720px) calc(100vw - 40px), (max-width:1024px) calc(50vw - 32px), calc(45vw - 32px)';
+  const next=new Map();
+  const reusable=cardLanguage===language&&cardShared===sharedCollectionActive;
+  const template=document.createElement('template');
+  const added=[];
+  visible.forEach((product,index)=>{
+    const key=productKey(product);
+    const freshness=bundleFreshness(product)?.className||'';
+    const photoIndex=String(catalogImageIndexes.get(key)??'');
+    let card=catalogCards.get(key);
+    if(!reusable||!card||cardProducts.get(card)!==product||
+       card.dataset.photoIndex!==photoIndex||card.dataset.freshness!==freshness){
+      template.innerHTML=catalogCardMarkup(product,index,columns,sizes);
+      card=template.content.firstElementChild;
+      card.dataset.photoIndex=photoIndex;
+      card.dataset.freshness=freshness;
+      cardProducts.set(card,product);
+      added.push(card);
+    }
+    next.set(key,card);
+  });
+  // Remove filtered results before ordering the survivors so narrowing a search
+  // never detaches the matching photos or their focused controls.
+  for(const child of [...grid.children]){
+    if(next.get(child.dataset.productId)!==child)child.remove();
+  }
+  let cursor=grid.firstElementChild;
+  for(const card of next.values()){
+    if(card===cursor)cursor=cursor.nextElementSibling;
+    else grid.insertBefore(card,cursor);
+  }
+  catalogCards=next;
+  cardLanguage=language;
+  cardShared=sharedCollectionActive;
+  if(added.length)grid.dispatchEvent(new CustomEvent('catalogue-cards',{detail:added}));
+}
+
+for(const type of ['load','error']){
+  grid.addEventListener(type,event=>{
+    const image=event.target;
+    if(!image.matches?.('img[data-photo-file-id]'))return;
+    const mark=type==='load'?markPhotoVerified:markPhotoBroken;
+    mark(image.dataset.productId,image.dataset.photoFileId);
+  },true);
+}
+grid.addEventListener('click',event=>{
+  const card=event.target.closest('.card');
+  const product=cardProducts.get(card);
+  if(!product)return;
+  const button=event.target.closest('button');
+  if(!button){
+    // Preserve native link actions, including open in new tab and copy address.
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    openProduct(card.dataset.productId);
+  }else if(button.matches('.catalog-image-nav')){
+    event.preventDefault();
+    event.stopPropagation();
+    updateCatalogCardImage(card,product,Number(button.dataset.catalogDirection));
+  }else if(button.matches('.card-collection-toggle')){
+    event.stopPropagation();
+    togglePresentationSelection(card.dataset.productId,!presentationSelection.has(card.dataset.productId));
+  }else if(button.matches('.production-enquiry')){
+    openShortlistQuoteDialog([product]);
+  }else if(button.matches('.similar-stock')){
+    openWhatsApp(language==='tr'
+      ? `Merhaba, ${product.name}${productBlockLabel(product)?` (${productBlockLabel(product)})`:''} lotuna benzer mevcut stoklar hakkında bilgi alabilir miyim?`
+      : `Hello, could you tell me about available stock similar to ${product.name}${productBlockLabel(product)?` (${productBlockLabel(product)})`:''}?`);
+  }
+});
 
 document.querySelectorAll('.filter').forEach(btn=>btn.addEventListener('click',()=>{setCatalogStatusFilter(btn.dataset.filter);render()}));
 catalogViewButtons.forEach(button=>button.addEventListener('click',()=>setCatalogColumns(button.dataset.columns)));
 search.addEventListener('input',render);
 sortSelect.addEventListener('change',render);
-[minArea,maxArea,minSlabs,maxSlabs,dimensionFilter,surfaceFilter,packingFilter,mediaFilter].forEach(input=>input.addEventListener(input.tagName==='SELECT'?'change':'input',render));
+[minArea,maxArea,minSlabs,maxSlabs,dimensionFilter,...Object.values(catalogueFacetFields),packingFilter,mediaFilter].forEach(input=>input.addEventListener(input.tagName==='SELECT'?'change':'input',render));
 clearFiltersButton.addEventListener('click',resetAllFilters);
 activeFilterChips?.addEventListener('click',event=>{const chip=event.target.closest('[data-clear-filter]');if(chip)clearSingleFilter(chip.dataset.clearFilter)});
 clearCollectionButton.addEventListener('click',clearSharedCollection);
@@ -1221,27 +1680,120 @@ copyShortlistButton.addEventListener('click',()=>copyText(shortlistSummary(),cop
 exportVisibleButton.addEventListener('click',downloadVisible);
 clearShortlistButton.addEventListener('click',()=>clearSalesShortlist());
 shortlistQuoteForm.addEventListener('submit',submitShortlistQuoteRequest);
-whatsappShortlistQuoteButton.addEventListener('click',sendShortlistQuoteViaWhatsApp);
 closeShortlistQuoteButton.addEventListener('click',()=>shortlistQuoteDialog.close());
 shortlistQuoteCloseButton.addEventListener('click',()=>shortlistQuoteDialog.close());
 
 const dialog=document.querySelector('#productDialog');
-const gallerySurface=document.querySelector('.gallery'), galleryImage=document.querySelector('#dialogImage'), galleryHint=document.querySelector('#galleryHint'), galleryLoadingLabel=document.querySelector('#galleryLoadingLabel'), galleryRetryButton=document.querySelector('#galleryRetry'), galleryZoomButton=document.querySelector('#galleryZoom'), galleryExpandButton=document.querySelector('#galleryExpand'), dialogCloseButton=document.querySelector('#dialogClose'), customerCta=document.querySelector('.customer-cta');
+const gallerySurface=document.querySelector('.gallery'), galleryImage=document.querySelector('#dialogImage'), galleryHint=document.querySelector('#galleryHint'), galleryLoadingLabel=document.querySelector('#galleryLoadingLabel'), galleryRetryButton=document.querySelector('#galleryRetry'), galleryZoomButton=document.querySelector('#galleryZoom'), galleryExpandButton=document.querySelector('#galleryExpand'), dialogCloseButton=document.querySelector('#dialogClose');
 const bundleQrPanel=document.querySelector('#bundleQrPanel');
 let galleryPanX=0, galleryPanY=0, galleryPanning=false, galleryPanStart=null, gallerySwipeStart=null, galleryZoomScale=1.55, galleryPointers=new Map(), galleryPinchStart=null, galleryPreloadCache=new Map(), dialogReturnFocus=null;
+const galleryMedia=document.querySelector('#galleryMedia');
+const gallerySections=document.querySelector('#gallerySections');
+const galleryJump=document.querySelector('#galleryJump');
+const galleryJumpLabel=document.querySelector('#galleryJumpLabel');
+const galleryJumpText=document.querySelector('#galleryJumpText');
+const galleryVideos=document.querySelector('#galleryVideos');
+const galleryCount=document.querySelector('#galleryCount');
+const gallerySave=document.querySelector('#gallerySave');
+const galleryPrevious=document.querySelector('#prevImage');
+const galleryNext=document.querySelector('#nextImage');
+const galleryGroupLabels={slab:'gallerySlabs',extra:'galleryExtra',video:'galleryVideos'};
+let galleryIndexes={slab:[],extra:[]}, lastGalleryImage={}, jumpSection=null, showingGalleryVideos=false;
+
+function updateGallerySave(){
+  const selected=Boolean(currentProduct&&presentationSelection.has(productKey(currentProduct)));
+  gallerySave.hidden=!currentProduct||sharedCollectionActive||document.body.classList.contains('sales-mode');
+  gallerySave.setAttribute('aria-pressed',String(selected));
+  gallerySave.textContent=t(selected?'savedToMyList':'saveToMyList');
+  gallerySave.title=selected?t('removeFromCollection'):t('saveToMyList');
+}
+gallerySave.addEventListener('click',()=>{
+  if(!currentProduct)return;
+  const key=productKey(currentProduct);
+  togglePresentationSelection(key,!presentationSelection.has(key));
+});
 function moveGalleryImage(direction){
-  if(!currentProduct?.images.length)return;
-  imageIndex=(imageIndex+direction+currentProduct.images.length)%currentProduct.images.length;
+  const group=currentProduct?.images[imageIndex]?.type;
+  const indexes=galleryIndexes[group];
+  if(showingGalleryVideos||!indexes||indexes.length<2)return;
+  const current=indexes.indexOf(imageIndex);
+  imageIndex=indexes[(current+direction+indexes.length)%indexes.length];
   updateGallery();
-  requestAnimationFrame(()=>document.querySelector(direction<0?'#prevImage':'#nextImage')?.focus());
 }
-function compactGalleryLabel(label){
-  return String(label??'').replace(/\bclose(?:[- ]?up)?\b/ig,'C').replace(/\bbookmatch(?:ed)?\b/ig,'BM').replace(/\blight\b/ig,'L').replace(/\bzoom\b/ig,'Z').replace(/[()]/g,'').replace(/\s+/g,' ').trim();
+function galleryImageLabel(image){
+  if(image.type==='slab')return image.slabNumber?message('gallerySlab',{number:image.slabNumber}):'';
+  return image.label||'';
 }
-function updateGalleryJumpLabels(){
-  const compact=dialog.classList.contains('gallery-focus');
-  document.querySelectorAll('#slabNumbers .slab-number').forEach(button=>{button.textContent=compact?compactGalleryLabel(button.dataset.fullLabel):button.dataset.fullLabel});
+function galleryPhotoPosition(position,total){
+  return `${t('photo')} ${position} ${t('of')} ${total}`;
 }
+function prepareGalleryMedia(){
+  galleryIndexes={slab:[],extra:[]};
+  currentProduct.images.forEach((image,index)=>galleryIndexes[image.type]?.push(index));
+  lastGalleryImage={};
+  jumpSection=null;
+  const videos=(currentProduct.videos||[]).filter(item=>/^[a-z0-9_-]+$/i.test(item.fileId||''));
+  showingGalleryVideos=!currentProduct.images.length&&videos.length>0;
+  const counts={slab:galleryIndexes.slab.length,extra:galleryIndexes.extra.length,video:videos.length};
+  galleryMedia.hidden=!Object.values(counts).some(Boolean);
+  gallerySections.replaceChildren();
+  for(const [type,total] of Object.entries(counts)){
+    if(!total)continue;
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.gallerySection=type;
+    button.textContent=`${t(galleryGroupLabels[type])} (${total})`;
+    button.addEventListener('click',()=>{
+      if(type==='video'){
+        showingGalleryVideos=true;
+      }else{
+        if(!showingGalleryVideos&&currentProduct.images[imageIndex]?.type===type)return;
+        showingGalleryVideos=false;
+        imageIndex=lastGalleryImage[type]??galleryIndexes[type][0];
+      }
+      updateGallery();
+    });
+    gallerySections.append(button);
+  }
+  galleryVideos.replaceChildren();
+  if(videos.length){
+    const list=document.createElement('ul');
+    videos.forEach((video,index)=>{
+      const item=document.createElement('li'), link=document.createElement('a');
+      link.href=`https://drive.google.com/file/d/${encodeURIComponent(video.fileId)}/view`;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      const title=video.label||video.name||`${t('video')} ${index+1}`;
+      link.textContent=`${title} · ${t('galleryVideoInDrive')}`;
+      item.append(link);
+      list.append(item);
+    });
+    galleryVideos.append(list);
+  }
+}
+function updateGalleryNavigation(section){
+  for(const button of gallerySections.children){
+    button.setAttribute('aria-pressed',String(button.dataset.gallerySection===section));
+  }
+  const indexes=galleryIndexes[section]||[];
+  galleryJumpLabel.hidden=indexes.length<2;
+  if(jumpSection!==section){
+    jumpSection=section;
+    galleryJumpText.textContent=t(section==='slab'?(indexes.some(index=>currentProduct.images[index].slabNumber)?'jumpToSlab':'galleryJumpPhoto'):'galleryJumpView');
+    galleryJump.replaceChildren(...indexes.map((index,position)=>{
+      const label=galleryImageLabel(currentProduct.images[index]);
+      const photo=galleryPhotoPosition(position+1,indexes.length);
+      return new Option([label,photo].filter(Boolean).join(' · '),String(index));
+    }));
+  }
+  galleryJump.value=String(imageIndex);
+  galleryPrevious.hidden=indexes.length<2;
+  galleryNext.hidden=indexes.length<2;
+}
+galleryJump.addEventListener('change',()=>{
+  imageIndex=Number(galleryJump.value);
+  updateGallery();
+});
 function updateGalleryZoomControl(){
   const zoomed=galleryImage.classList.contains('zoomed');
   galleryZoomButton.textContent=zoomed?'↺':dialog.classList.contains('gallery-focus')?'Z':'＋ Zoom';
@@ -1253,14 +1805,27 @@ function setGalleryLoading(active,label=t('imageLoading')){
   if(active){galleryLoadingLabel.textContent=label;galleryLoadingLabel.setAttribute('aria-label',label)}
 }
 function preloadGalleryNeighbors(){
+  if(navigator.connection?.saveData||/(^|-)2g$/.test(navigator.connection?.effectiveType||''))return;
   const images=currentProduct?.images||[];
-  if(images.length<2)return;
-  [1,-1].forEach(offset=>{
-    const image=images[(imageIndex+offset+images.length)%images.length];
-    if(!image?.src)return;
-    if(galleryPreloadCache.has(image.src))return;
-    const preloader=new Image();preloader.decoding='async';preloader.fetchPriority='low';preloader.addEventListener('load',()=>markPhotoVerified(productKey(currentProduct),image.fileId||image.src),{once:true});preloader.addEventListener('error',()=>markPhotoBroken(productKey(currentProduct),image.fileId||image.src),{once:true});preloader.src=image.src;galleryPreloadCache.set(image.src,preloader);
-  });
+  const indexes=galleryIndexes[images[imageIndex]?.type]||[];
+  if(indexes.length<2)return;
+  const current=indexes.indexOf(imageIndex);
+  const lot=productKey(currentProduct);
+  for(const offset of [1,-1]){
+    const image=images[indexes[(current+offset+indexes.length)%indexes.length]];
+    if(!image?.src||galleryPreloadCache.has(image.src))continue;
+    const preloader=new Image();
+    preloader.decoding='async';
+    preloader.fetchPriority='low';
+    preloader.addEventListener('load',()=>markPhotoVerified(lot,image.fileId||image.src),{once:true});
+    preloader.addEventListener('error',()=>{
+      if(galleryPreloadCache.get(image.src)===preloader)galleryPreloadCache.delete(image.src);
+      markPhotoBroken(lot,image.fileId||image.src);
+    },{once:true});
+    preloader.src=image.src;
+    galleryPreloadCache.set(image.src,preloader);
+    if(galleryPreloadCache.size>4)galleryPreloadCache.delete(galleryPreloadCache.keys().next().value);
+  }
 }
 function openProduct(id){
   if(!hasLoadedInventory)return;
@@ -1268,65 +1833,140 @@ function openProduct(id){
   const candidate=products.find(p=>productKey(p)===id);
   const cardImage=candidate?catalogCardImage(candidate):null;
   const matchingImageIndex=candidate?.images?.findIndex(image=>Boolean(cardImage)&&((cardImage.fileId&&image.fileId===cardImage.fileId)||(!cardImage.fileId&&cardImage.src&&image.src===cardImage.src)))??-1;
-  currentProduct=candidate; imageIndex=matchingImageIndex>=0?matchingImageIndex:0;galleryPreloadCache.clear();
-  if(!currentProduct)return;
+  if(!candidate)return;
+  currentProduct=candidate;
+  imageIndex=matchingImageIndex>=0?matchingImageIndex:0;
+  galleryPreloadCache.clear();
+  prepareGalleryMedia();
+  updateGallerySave();
+  document.querySelector('#galleryMoreActions').open=false;
+  document.querySelector('#galleryWeightBasis').open=false;
   openProductLink.href=customerProductUrl(currentProduct);
   bundleQrPanel.hidden=false;bundleQrPanel.setAttribute('aria-label',`${t('scanToView')}: ${currentProduct.name}`);bundleQrPanel.innerHTML=qrCodeMarkup(publicCustomerProductUrl(currentProduct),t('scanToView'),'bundle-qr-code');
   updateShareMetadata(currentProduct);
   dialogCloseButton.setAttribute('aria-label',t('closeGallery'));gallerySurface.setAttribute('aria-label',`${t('galleryLabel')}: ${currentProduct.name}`);
   const blockNumber=document.querySelector('#dialogBlockNumber');
   blockNumber.hidden=!productBlockLabel(currentProduct);
+  const galleryContainer = document.querySelector('#addContainerLot');
+  if (galleryContainer) {
+    const key = productKey(currentProduct);
+    galleryContainer.innerHTML = currentProduct.reserved && !currentProduct.images?.length ? window.LucraContainerCart?.markup(key, { detail: true }) || '' : '';
+    document.getElementById('photoPicker').innerHTML = window.LucraContainerCart?.photo(key) || '';
+  }
   document.querySelector('#dialogCode').textContent=currentProduct.code;
   document.querySelector('#dialogName').textContent=currentProduct.name;
-  const hasPackingList=Boolean(currentProduct.packingList);
-  document.querySelector('#dialogPcs').textContent=currentProduct.pcs!=null?currentProduct.pcs:(hasPackingList?'Not listed':'No packing list');
-  document.querySelector('#dialogSqm').textContent=currentProduct.sqm!=null?`${Number(currentProduct.sqm).toFixed(2)} m² · ${(Number(currentProduct.sqm)*10.7639).toFixed(0)} ft²`:(hasPackingList?t('areaNotProvided'):t('noPackingList'));
-  document.querySelector('#dialogWeight').textContent=productWeightLabel(currentProduct);
-  document.querySelector('#dialogWeightNote').textContent=productWeightAssumption(currentProduct);
-  document.querySelector('#dialogSize').textContent=currentProduct.dimensions?.length?productDimensions(currentProduct):(hasPackingList?t('sizeNotProvided'):t('noPackingList'));
-  document.querySelector('#dialogSurface').textContent=productSurfaceLabel(currentProduct);
-  const status=document.querySelector('#dialogStatus');status.className=`status-badge ${currentProduct.reserved?'reserved':''}`;status.textContent=currentProduct.reserved?'Reserved':'Available';
+  const product=currentProduct;
+  document.querySelector('#productionDetails').hidden=!product.inProduction;
+  const stockCaption=document.querySelector('[data-i18n="galleryStockSlabs"]');
+  stockCaption.textContent=t(product.inProduction?'plannedSlabs':'galleryStockSlabs');
+  stockCaption.closest('.specs').hidden=product.inProduction && product.pcs==null && product.sqm==null &&
+    !product.dimensions?.length && !productSurfaceTypes(product).length && verifiedThicknessMm(product)===null;
+  document.querySelector('#dialogPcs').textContent=product.pcs!=null?String(product.pcs):t('countUnavailable');
+  const stockNumber=new Intl.NumberFormat(language==='tr'?'tr-TR':'en-GB');
+  const areaField=document.querySelector('#dialogSqm');
+  areaField.textContent=product.sqm!=null?`${Number(product.sqm).toFixed(2)} m²`:t('areaNotProvided');
+  if(product.sqm!=null){
+    const imperial=document.createElement('small');
+    imperial.className='spec-note';
+    imperial.textContent=`${stockNumber.format(Math.round(Number(product.sqm)*10.7639))} ft²`;
+    areaField.append(imperial);
+  }
+
+  const average=window.LucraSizing.averageSize(product);
+  const sizeField=document.querySelector('#dialogSize');
+  sizeField.textContent=average?`${Math.round(average.height)} × ${Math.round(average.width)} cm`:t('sizeNotProvided');
+  if(average?.partial){
+    const note=document.createElement('small');
+    note.className='spec-note';
+    note.textContent=message('sizeSample',{count:average.slabs});
+    sizeField.append(note);
+  }
+  const thickness=verifiedThicknessMm(product);
+  document.querySelector('#dialogThicknessRow').hidden=thickness===null;
+  document.querySelector('#dialogThickness').textContent=thickness===null?'':`${thickness} mm`;
+  document.querySelector('#dialogSurface').textContent=productSurfaceLabel(product);
+  const tags=document.querySelector('#dialogVisualTags');
+  const facets=catalogueFacets(product);
+  const labels=[...facets.colourFilter,...facets.patternFilter,...facets.intensityFilter];
+  tags.hidden=labels.length===0;
+  tags.replaceChildren(...labels.map(value=>{
+    const tag=document.createElement('li');
+    tag.textContent=visualTagLabel(value);
+    return tag;
+  }));
+  const weight=productApproxWeight(product);
+  document.querySelector('#dialogWeight').textContent=weight==null?t('weightNotAvailable'):`${stockNumber.format(Math.round(weight))} kg`;
+  document.querySelector('#galleryWeightBasis').hidden=weight==null;
+  document.querySelector('#dialogWeightNote').textContent=productWeightAssumption(product);
+  const coverage=document.querySelector('#galleryPhotoCoverage');
+  const photoCount=galleryIndexes.slab.length;
+  coverage.hidden=photoCount===0;
+  coverage.textContent=message(photoCount===1?'galleryOnePhotoAvailable':'galleryPhotosAvailable',{count:photoCount});
+  const status=document.querySelector('#dialogStatus');
+  status.className=`status-badge ${lotStatus(product)}`;
+  status.textContent=statusLabel(product);
   const packingSummary=packingListSummary(currentProduct);
   document.querySelector('#bundleLines').innerHTML=currentProduct.lines.length?currentProduct.lines.map(x=>typeof x==='string'?`<p><span>${escapeHtml(x.split(' · ')[0])}</span><span>${escapeHtml(x.split(' · ')[1])}</span><span>${escapeHtml(x.split(' · ')[2])}</span></p>`:`<p><span>${escapeHtml(x.block||'Additional size')}</span><span>${escapeHtml(`${x.pcs} pcs · ${x.widthCm??'—'} × ${x.heightCm??'—'} cm`)}</span><span>${escapeHtml(x.sqm!=null?`${Number(x.sqm).toFixed(2)} m²`:'—')}</span></p>`).join(''):`<p><span>Packing list</span><span>${escapeHtml(packingSummary.detail)}</span><span>${escapeHtml(packingSummary.label)}</span></p>`;
   if(currentProduct.packingList)document.querySelector('#bundleLines').insertAdjacentHTML('beforeend',`<div class="sales-note sales-only">Source: ${escapeHtml(currentProduct.packingList)}${syncedAt?` · Synced ${escapeHtml(new Date(syncedAt).toLocaleString())}`:''}</div>`);
   document.querySelector('#openDrive').href=productDriveUrl(currentProduct);
-  updateGallery(); dialog.showModal();
-  requestAnimationFrame(()=>dialogCloseButton.focus());
+  updateGallery();
+  if(!dialog.open)dialog.showModal();
+  requestAnimationFrame(()=>{if(dialog.open&&!shortlistQuoteDialog.open)dialogCloseButton.focus({preventScroll:true})});
 }
 function updateGallery(){
+  const selected=showingGalleryVideos?null:currentProduct.images[imageIndex];
+  const section=showingGalleryVideos?'video':selected?.type;
   const img=galleryImage;
-  const selected=currentProduct.images[imageIndex];
-  const slabLabel=selected?.label??'';
-  galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55;galleryPointers.clear();galleryPinchStart=null;gallerySwipeStart=null;img.classList.remove('zoomed','panning');img.style.transform='';updateGalleryZoomControl();
-  img.classList.remove('image-failed');galleryRetryButton.hidden=true;galleryRetryButton.textContent=t('retryImage');galleryRetryButton.setAttribute('aria-label',t('retryImage'));
-  galleryHint.hidden=currentProduct.images.length>0;galleryHint.textContent=currentProduct.images.length?'':t('noImageAvailable');setGalleryLoading(currentProduct.images.length>0);
-  if(currentProduct.images.length){img.dataset.productId=productKey(currentProduct);img.dataset.photoFileId=selected.fileId||'';img.loading='eager';img.fetchPriority='high';img.decoding='async';img.src=selected.src;img.alt=`${currentProduct.name} ${selected.type==='slab'?`slab ${selected.label}`:selected.label}`;img.style.background='';preloadGalleryNeighbors()}else{delete img.dataset.productId;delete img.dataset.photoFileId;img.removeAttribute('src');img.alt='';img.style.background=currentProduct.stone}
-  const galleryCount=document.querySelector('#galleryCount'),previousButton=document.querySelector('#prevImage'),nextButton=document.querySelector('#nextImage');
-  galleryCount.textContent=currentProduct.images.length?`${t('photo')} ${imageIndex+1} ${t('of')} ${currentProduct.images.length} · ${selected.type==='slab'?`Slab ${slabLabel}`:selected.label}`:'Drive gallery';
-  galleryCount.setAttribute('aria-live','polite');gallerySurface.setAttribute('aria-label',`${t('galleryLabel')}: ${currentProduct.name}`);previousButton.setAttribute('aria-label',t('previousPhoto'));nextButton.setAttribute('aria-label',t('nextPhoto'));
-  previousButton.hidden=currentProduct.images.length<2;nextButton.hidden=currentProduct.images.length<2;
-  const numbers=document.querySelector('#slabNumbers');
-  const picker=document.querySelector('#slabPickerWrap');
-  picker.hidden=currentProduct.images.length===0;
-  numbers.setAttribute('aria-label',`${t('jumpToSlab')}: ${currentProduct.name}`);
-  const jumpTargets=currentProduct.images.reduce((targets,image,i)=>{if(!targets.some(target=>target.label===image.label&&target.type===image.type))targets.push({label:image.label,type:image.type,index:i});return targets},[]);
-  const compact=dialog.classList.contains('gallery-focus');
-  numbers.innerHTML=jumpTargets.map(target=>{const active=currentProduct.images[imageIndex]?.label===target.label&&currentProduct.images[imageIndex]?.type===target.type;const label=target.type==='slab'?`${t('viewSlab')} ${target.label}`:`${t('viewAdditional')} ${target.label}`;return `<button type="button" class="slab-number ${target.type==='extra'?'extra':''} ${active?'active':''}" data-index="${target.index}" data-full-label="${escapeHtml(target.label)}" aria-label="${escapeHtml(label)}" aria-pressed="${active}" title="${escapeHtml(target.label)}">${escapeHtml(compact?compactGalleryLabel(target.label):target.label)}</button>`}).join('');
-  numbers.querySelectorAll('.slab-number').forEach(button=>button.addEventListener('click',()=>{imageIndex=Number(button.dataset.index);updateGallery();requestAnimationFrame(()=>numbers.querySelector('.active')?.focus())}));
-  numbers.querySelector('.active')?.scrollIntoView({behavior:compact?'auto':'smooth',block:'nearest',inline:'center'});
+  galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55;galleryPointers.clear();galleryPinchStart=null;gallerySwipeStart=null;
+  img.classList.remove('zoomed','panning','image-failed');
+  img.style.transform='';
+  updateGalleryZoomControl();
+  updateGalleryNavigation(section);
+  galleryVideos.hidden=!showingGalleryVideos;
+  galleryZoomButton.hidden=!selected;
+  img.hidden=!selected;
+  galleryRetryButton.hidden=true;
+  galleryRetryButton.textContent=t('retryImage');
+  galleryRetryButton.setAttribute('aria-label',t('retryImage'));
+  galleryHint.hidden=Boolean(selected)||showingGalleryVideos;
+  galleryHint.textContent=galleryHint.hidden?'':t('noImageAvailable');
+  galleryCount.hidden=!selected;
+  if(!selected){
+    delete img.dataset.productId;
+    delete img.dataset.photoFileId;
+    img.removeAttribute('src');
+    img.alt='';
+    galleryCount.textContent='';
+    setGalleryLoading(false);
+    return;
+  }
+  lastGalleryImage[section]=imageIndex;
+  const indexes=galleryIndexes[section];
+  const position=galleryPhotoPosition(indexes.indexOf(imageIndex)+1,indexes.length);
+  const label=galleryImageLabel(selected);
+  galleryCount.textContent=[label,position].filter(Boolean).join(' · ');
+  img.alt=[currentProduct.name,label||position].join(' · ');
+  img.dataset.productId=productKey(currentProduct);
+  img.dataset.photoFileId=selected.fileId||'';
+  img.loading='eager';
+  img.fetchPriority='high';
+  img.decoding='async';
+  setGalleryLoading(true);
+  img.src=selected.src;
+  preloadGalleryNeighbors();
 }
-document.querySelector('#prevImage').addEventListener('click',()=>moveGalleryImage(-1));
-document.querySelector('#nextImage').addEventListener('click',()=>moveGalleryImage(1));
+galleryPrevious.addEventListener('click',()=>moveGalleryImage(-1));
+galleryNext.addEventListener('click',()=>moveGalleryImage(1));
 document.querySelector('#dialogClose').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 function retryGalleryImage(){
   const selected=currentProduct?.images?.[imageIndex];
-  if(!selected?.src)return;
+  if(showingGalleryVideos||!selected?.src)return;
   galleryPreloadCache.delete(selected.src);galleryRetryButton.hidden=true;galleryHint.hidden=true;galleryImage.classList.remove('image-failed');setGalleryLoading(true,t('retryingImage'));galleryImage.removeAttribute('src');
-  requestAnimationFrame(()=>{if(currentProduct?.images?.[imageIndex]!==selected)return;galleryImage.src=selected.src;preloadGalleryNeighbors()});
+  requestAnimationFrame(()=>{if(!dialog.open||currentProduct?.images?.[imageIndex]!==selected)return;galleryImage.src=selected.src;preloadGalleryNeighbors()});
 }
 galleryRetryButton.addEventListener('click',retryGalleryImage);
-galleryImage.addEventListener('error',()=>{const image=currentProduct?.images?.[imageIndex];markPhotoBroken(currentProduct&&productKey(currentProduct),image?.fileId||image?.src);setGalleryLoading(false);galleryImage.classList.add('image-failed');galleryHint.hidden=false;galleryHint.textContent=t('imageUnavailable');galleryRetryButton.hidden=false});
+galleryImage.addEventListener('error',()=>{if(galleryImage.hidden||!galleryImage.hasAttribute('src'))return;const image=currentProduct?.images?.[imageIndex];markPhotoBroken(currentProduct&&productKey(currentProduct),image?.fileId||image?.src);setGalleryLoading(false);galleryImage.classList.add('image-failed');galleryHint.hidden=false;galleryHint.textContent=t('imageUnavailable');galleryRetryButton.hidden=false});
 function galleryContainedSize(){
   const gallery=galleryImage.parentElement;
   const width=gallery?.clientWidth||0, height=gallery?.clientHeight||0;
@@ -1349,7 +1989,7 @@ function applyGalleryTransform(){
   clampGalleryPan();
   galleryImage.style.transform=galleryImage.classList.contains('zoomed')?`translate(${galleryPanX}px, ${galleryPanY}px) scale(${galleryZoomScale})`:'';
 }
-function toggleGalleryZoom(){if(!currentProduct?.images.length)return;const zoomed=galleryImage.classList.toggle('zoomed');if(zoomed)galleryZoomScale=1.55;else{galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55}updateGalleryZoomControl();applyGalleryTransform()}
+function toggleGalleryZoom(){if(galleryImage.hidden||!currentProduct?.images.length)return;const zoomed=galleryImage.classList.toggle('zoomed');if(zoomed)galleryZoomScale=1.55;else{galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55}updateGalleryZoomControl();applyGalleryTransform()}
 galleryImage.addEventListener('dblclick',toggleGalleryZoom);
 galleryZoomButton.addEventListener('click',toggleGalleryZoom);
 galleryImage.addEventListener('dragstart',event=>event.preventDefault());
@@ -1394,34 +2034,55 @@ galleryImage.addEventListener('pointerup',finishGalleryPointer);
 galleryImage.addEventListener('pointercancel',event=>{galleryPointers.delete(event.pointerId);stopGalleryPan();gallerySwipeStart=null;galleryPinchStart=null});
 galleryImage.addEventListener('pointerleave',event=>{if(galleryPanning&&!galleryImage.hasPointerCapture?.(event.pointerId))stopGalleryPan()});
 function setGalleryFullscreen(fullscreen){
-  dialog.classList.toggle('gallery-focus',fullscreen);customerCta.hidden=fullscreen;
+  if(dialog.classList.contains('gallery-focus')===fullscreen)return;
+  dialog.classList.toggle('gallery-focus',fullscreen);
   galleryExpandButton.textContent=fullscreen?'⤡ Exit':'⤢ Fullscreen';galleryExpandButton.title=fullscreen?t('exitFullscreen'):t('fullscreen');galleryExpandButton.setAttribute('aria-label',galleryExpandButton.title);galleryExpandButton.setAttribute('aria-pressed',String(fullscreen));
-  gallerySurface.setAttribute('aria-label',`${t('galleryLabel')}: ${currentProduct?.name||''}${fullscreen?' · '+t('fullscreen'):''}`);updateGalleryZoomControl();updateGalleryJumpLabels();requestAnimationFrame(()=>galleryExpandButton.focus());
+  gallerySurface.setAttribute('aria-label',`${t('galleryLabel')}: ${currentProduct?.name||''}${fullscreen?' · '+t('fullscreen'):''}`);updateGalleryZoomControl();requestAnimationFrame(()=>galleryExpandButton.focus());
 }
 galleryExpandButton.addEventListener('click',()=>setGalleryFullscreen(!dialog.classList.contains('gallery-focus')));
 dialog.addEventListener('keydown',event=>{if(!dialog.open||event.target.matches('input,textarea,select'))return;if(event.key==='ArrowLeft'&&currentProduct?.images.length){event.preventDefault();moveGalleryImage(-1)}if(event.key==='ArrowRight'&&currentProduct?.images.length){event.preventDefault();moveGalleryImage(1)}if(event.key.toLowerCase()==='z'){event.preventDefault();toggleGalleryZoom()}if(event.key.toLowerCase()==='f'){event.preventDefault();setGalleryFullscreen(!dialog.classList.contains('gallery-focus'))}});
-dialog.addEventListener('close',()=>{dialog.classList.remove('gallery-focus');customerCta.hidden=false;bundleQrPanel.hidden=true;bundleQrPanel.innerHTML='';galleryExpandButton.textContent='⤢ Fullscreen';galleryExpandButton.title=t('fullscreen');galleryExpandButton.setAttribute('aria-label',galleryExpandButton.title);galleryExpandButton.setAttribute('aria-pressed','false');gallerySurface.setAttribute('aria-label',`${t('galleryLabel')}: ${currentProduct?.name||''}`);galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55;galleryPointers.clear();galleryPinchStart=null;gallerySwipeStart=null;galleryImage.classList.remove('zoomed','panning');galleryImage.style.transform='';updateGalleryZoomControl();updateShareMetadata();const returnFocus=dialogReturnFocus;dialogReturnFocus=null;if(returnFocus?.isConnected&&typeof returnFocus.focus==='function')requestAnimationFrame(()=>returnFocus.focus())});
+dialog.addEventListener('close',()=>{
+  if(dialog.open)return;
+  galleryPreloadCache.clear();
+  galleryImage.removeAttribute('src');
+  dialog.classList.remove('gallery-focus');bundleQrPanel.hidden=true;bundleQrPanel.innerHTML='';galleryExpandButton.textContent='⤢ Fullscreen';galleryExpandButton.title=t('fullscreen');galleryExpandButton.setAttribute('aria-label',galleryExpandButton.title);galleryExpandButton.setAttribute('aria-pressed','false');gallerySurface.setAttribute('aria-label',`${t('galleryLabel')}: ${currentProduct?.name||''}`);galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55;galleryPointers.clear();galleryPinchStart=null;gallerySwipeStart=null;galleryImage.classList.remove('zoomed','panning');galleryImage.style.transform='';updateGalleryZoomControl();updateShareMetadata();const returnFocus=dialogReturnFocus;dialogReturnFocus=null;if(returnFocus?.isConnected&&typeof returnFocus.focus==='function')requestAnimationFrame(()=>returnFocus.focus())});
 document.querySelector('#copyLink').addEventListener('click',async(e)=>{const url=customerProductUrl(currentProduct);await navigator.clipboard.writeText(url);e.currentTarget.textContent='Link copied';setTimeout(()=>e.currentTarget.textContent='Copy lot link',1400)});
 openPresentationCollectionButton.addEventListener('click',()=>{const selected=selectedPresentationProducts();if(selected.length){const title=commitCustomerCollectionTitle();window.open(publicCustomerCollectionUrl(selected,title),'_blank','noopener,noreferrer')}});
 requestPresentationQuoteButton.addEventListener('click',()=>openShortlistQuoteDialog());
+document.querySelector('#buildContainerFromList')?.addEventListener('click', () => {
+  window.LucraContainerCart?.openListSelection(selectedPresentationProducts().map(productKey));
+});
 openProductLink.addEventListener('click',event=>{if(!currentProduct){event.preventDefault();return}openProductLink.href=customerProductUrl(currentProduct)});
 shareProductButton.addEventListener('click',shareCustomerProduct);
 shareCollectionButton.addEventListener('click',shareCustomerCollection);
 document.querySelector('#printProduct').addEventListener('click',()=>printProductSheet());
 document.querySelector('#requestQuote').addEventListener('click',requestProductQuote);
-document.querySelector('#whatsappProduct').addEventListener('click',()=>openWhatsApp(customerQuoteRequest(currentProduct)));
+document.querySelector('#whatsappProduct').addEventListener('click',()=>{if(currentProduct)openShortlistQuoteDialog([currentProduct],{channel:'whatsapp'})});
 document.querySelector('#compareClose').addEventListener('click',()=>compareDialog.close());
 document.querySelector('#closeCompare').addEventListener('click',()=>compareDialog.close());
 document.querySelector('#copyCompare').addEventListener('click',()=>copyText(shortlistSummary('Lucra Marble comparison'),copyCompareButton,'Copied'));
 compareDialog.addEventListener('click',event=>{if(event.target===compareDialog)compareDialog.close()});
 
+// Older Drive snapshots fell back to counting photos when no packing quantity was read.
+// The photo audit also used the image count when the packing file itself was absent.
+function listedSlabCount(p){
+  const legacyFallback=p.photoCheck && !p.lines?.length && p.pcs>0 && p.pcs===p.images?.length &&
+    (!p.packingList || p.photoCheck.expectedSlabs==null);
+  return legacyFallback?null:p.pcs;
+}
 function normalizeLiveProduct(p,i){
   const mediaUrl=(fileId,size=1400)=>isLocalServer?`/api/media?id=${encodeURIComponent(fileId)}&size=${size}`:`https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${size}`;
   const imageSources=fileId=>({src:mediaUrl(fileId),thumbSrc:mediaUrl(fileId,700)});
   const displayName=canonicalProductName(p.name),productForDisplay={...p,name:displayName},displayCode=displayProductCode(productForDisplay),mysticGrey=isMysticGreyProduct(productForDisplay);
-  const slabImages=(p.images||[]).map(image=>({...imageSources(image.fileId),fileId:image.fileId,name:image.name,label:String(mysticGrey?compactMysticImageLabel(image.label??image.name??image.number):image.label??image.number),type:'slab'}));
+  const slabImages=(p.images||[]).map(image=>{
+    const label=String(mysticGrey?compactMysticImageLabel(image.label??image.name??image.number):image.label??image.number??'');
+    // Some feeds number camera-only photos sequentially. Only the position is known for those photos.
+    const cameraSequence=!mysticGrey&&!image.view&&/^(?:IMG|DSC|PXL)[ _-]?\d+\./i.test(image.name||'');
+    const slabNumber=!cameraSequence&&/^\d+$/.test(label)?label:null;
+    return {...imageSources(image.fileId),fileId:image.fileId,name:image.name,label,slabNumber,type:'slab'};
+  });
   const extras=(p.extraImages||[]).map(image=>({...imageSources(image.fileId),fileId:image.fileId,name:image.name,label:mysticGrey?compactMysticImageLabel(image.label||image.name):image.label||'Detail',type:'extra'}));
-  const images=[...slabImages,...extras],normalizedProduct={...p,name:displayName,code:displayCode,size:p.dimensions?.length?(p.dimensions.length===1?p.dimensions[0]:`${p.dimensions[0]} + ${p.dimensions.length-1} sizes`):'See packing list',images,slabImageCount:slabImages.length,extraImageCount:extras.length,stone:stones[i%stones.length],media:[slabImages.length?countLabel(slabImages.length,'slabPhoto','slabPhotos'):null,extras.length?countLabel(extras.length,'extraView','extraViews'):null,p.videos?.length?countLabel(p.videos.length,'video','videos'):null].filter(Boolean).join(' · ')};
+  const images=[...slabImages,...extras],normalizedProduct={...p,pcs:listedSlabCount(p),name:displayName,code:displayCode,size:p.dimensions?.length?(p.dimensions.length===1?p.dimensions[0]:`${p.dimensions[0]} + ${p.dimensions.length-1} sizes`):'See packing list',images,slabImageCount:slabImages.length,extraImageCount:extras.length,stone:stones[i%stones.length],media:[slabImages.length?countLabel(slabImages.length,'slabPhoto','slabPhotos'):null,extras.length?countLabel(extras.length,'extraView','extraViews'):null,p.videos?.length?countLabel(p.videos.length,'video','videos'):null].filter(Boolean).join(' · ')};
   const thumbnail=productThumbnailImage(normalizedProduct);
   return {...normalizedProduct,thumbnailFileId:thumbnail?.fileId||null,thumbnailLabel:thumbnail?.label||null};
 }
@@ -1494,6 +2155,15 @@ function fetchPublishedScriptSnapshot(){
       try{
         let data,historyData=null,statusData=null,inventorySource='Local snapshot';
         if(location.protocol==='file:'){
+          if(!window.LUCRA_INVENTORY){
+            await new Promise((resolve,reject)=>{
+              const snapshot=document.createElement('script');
+              snapshot.onload=resolve;
+              snapshot.onerror=reject;
+              snapshot.src='data/inventory.js';
+              document.head.append(snapshot);
+            });
+          }
           data=window.LUCRA_INVENTORY;
           if(!data)throw new Error('No local inventory snapshot');
           historyData=data.syncHistory||null;
@@ -1526,10 +2196,13 @@ function fetchPublishedScriptSnapshot(){
         syncHistory=Array.isArray(historyRuns)?historyRuns:[];
         syncState=statusData||data.syncStatus||null;
         brokenPhotoIdsByProduct.clear();verifiedPhotoIdsByProduct.clear();catalogImageIndexes.clear();photoVerification.checked=0;photoVerification.failed=0;photoVerification.lastCheckedAt=null;
-        products=assignBundleKeys(data.products.map(normalizeLiveProduct));hasLoadedInventory=true;inventoryLoadState='ready';pruneShortlist();prunePresentationSelection();const reportedInventory=data.report&&Object.keys(data.report).length?data.report:deriveInventoryReport(products),sourceIssues=products.filter(product=>sourceMismatchInfo(product).hasIssue),photoIssues=products.filter(product=>photoCheck(product).hasIssue),photoCoverageNotes=products.filter(product=>imageAudit(product).mismatch);inventoryReport={...reportedInventory,photoCheckIssues:photoIssues.length,photoCoverageNotes:photoCoverageNotes.length,sourceMismatches:sourceIssues.length,sourceMismatchFolders:sourceIssues.map(product=>product.folderName)};syncedAt=data.syncedAt;
+        const records=window.LucraLotMetadata.apply(data.products,window.LucraLotTags||[]);
+        products=assignBundleKeys(records.map(normalizeLiveProduct));
+        if(sharedCollectionActive)sharedCollectionKeys=canonicalCollectionKeys(sharedCollectionKeys,products);
+        hasLoadedInventory=true;inventoryLoadState='ready';pruneShortlist();prunePresentationSelection();const reportedInventory=data.report&&Object.keys(data.report).length?data.report:deriveInventoryReport(products),sourceIssues=products.filter(product=>sourceMismatchInfo(product).hasIssue),photoIssues=products.filter(product=>photoCheck(product).hasIssue),photoCoverageNotes=products.filter(product=>imageAudit(product).mismatch);inventoryReport={...reportedInventory,photoCheckIssues:photoIssues.length,photoCoverageNotes:photoCoverageNotes.length,sourceMismatches:sourceIssues.length,sourceMismatchFolders:sourceIssues.map(product=>product.folderName)};syncedAt=data.syncedAt;
         syncStatus.innerHTML=`<i></i> ${products.length} lots · ${new Date(syncedAt).toLocaleDateString()}`;
         setSyncFeedback({...data,count:products.length,report:inventoryReport},location.protocol==='file:'?inventorySource:isGithubPages?'Last published sync':'Last sync');
-        window.LucraInventoryStatistics?.(data.products);
+        window.LucraInventoryStatistics?.(records);
       }catch(error){inventoryLoadState=hasLoadedInventory?'ready':'error';syncStatus.innerHTML='<i></i> Inventory unavailable';syncStatus.title='';syncFeedback.textContent='';syncHistory=[];syncState=null;}
       render();
     }
@@ -1557,4 +2230,5 @@ document.querySelector('#syncButton').addEventListener('click',async(event)=>{
 });
 applyLanguage();
 setCatalogColumns(catalogColumns);
-loadInventory().then(openHashProduct);
+// Let the responsive controls and saved filters initialise before the first grid.
+document.addEventListener('DOMContentLoaded',()=>loadInventory().then(openHashProduct),{once:true});
