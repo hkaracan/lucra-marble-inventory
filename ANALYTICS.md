@@ -4,7 +4,7 @@ Uses the existing GA4 web stream G-LDDC1RZFHJ. No additional stream or main-site
 
 ## Automatic tracking and exclusions
 
-The Google tag loads automatically on inventory.lucramarble.com. There is no consent prompt or preferences control, as requested by the site owner. Local previews and staff sessions are excluded. Opening sales sign-in excludes the current tab for the rest of its session. Existing signed-in staff are checked before startup.
+The Google tag loads automatically on inventory.lucramarble.com. There is no consent prompt or preferences control, as requested by the site owner. Local previews and staff sessions are excluded. Opening sales sign-in excludes the current tab for the rest of its session. The separate Cloudflare sales site omits the analytics scripts entirely.
 
 The tag runs in an isolated same-origin frame so automatic measurement cannot inspect customer forms or shared-list links. Page location and title are fixed, and referrers contain only the referring origin. No names, contact details, notes, search terms, shared-list titles, or full URLs are passed to Google. Advertising consent stays denied and Google Signals is disabled. Google Analytics still uses its normal pseudonymous identifiers on tracked visits.
 

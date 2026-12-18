@@ -60,7 +60,6 @@
   const viewBar=make('nav','staff-viewbar');viewBar.setAttribute('aria-label','Staff views');viewBar.hidden=true;
   const salesButton=make('button'),customerButton=make('button');salesButton.type=customerButton.type='button';viewBar.append(salesButton,customerButton,$('#signOutSales'));$('.site-header').append(viewBar);
   salesButton.addEventListener('click',()=>{if(salesUnlocked)setSalesMode(true)});customerButton.addEventListener('click',()=>setSalesMode(false));
-  $('#modeSwitch').addEventListener('click',()=>{if(!document.body.classList.contains('sales-mode'))write('lucraStaffView','sales')},true);
   // The customer filter sheet temporarily owns these nodes. Only transfer
   // ownership when changing views; a render must never detach a focused field.
   let filtersInSales=false;
@@ -169,16 +168,14 @@
     const wasSales=document.body.classList.contains('sales-mode');
     for(const dialog of [$('#previewFilters'),$('#previewListDialog')])if(dialog.open)dialog.close();
     if(enabled!==wasSales){if(hasLoadedInventory)rememberFilters();const destination=states[enabled?'sales':'customer'];if(hasLoadedInventory)applyFilters(destination);else pendingFilters=destination;}
-    write('lucraStaffView',enabled?'sales':'customer');const result=originalMode(enabled);updateNavigation();return result;
+    const result=originalMode(enabled);updateNavigation();return result;
   };
   const explicitCustomerLink=()=>/^#bundle-/.test(location.hash)||new URL(location.href).searchParams.has('collection');
   if(explicitCustomerLink())pendingFilters=null;
-  function restoreView(){if(salesUnlocked&&!explicitCustomerLink())setSalesMode(read('lucraStaffView','customer')==='sales');else updateNavigation()}
-  const originalSession=applySalesSession;applySalesSession=function(...args){const was=salesUnlocked;const result=originalSession(...args);if(!was&&salesUnlocked)restoreView();else updateNavigation();return result;};
   for(const [id,section]of [['previewExplore','stock'],['previewList','lists']])$('#'+id).addEventListener('click',event=>{if(!document.body.classList.contains('sales-mode'))return;event.preventDefault();event.stopImmediatePropagation();activate(section);dashboard.scrollIntoView({block:'start',behavior:'smooth'});},true);
   // Audit shortcuts must reveal their destination before the existing handler scrolls.
   $('.inventory-health').addEventListener('click',()=>{active='checks';update()});
   new MutationObserver(()=>{update();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   const media=matchMedia('(max-width:1024px)');media.addEventListener('change',()=>{if(document.body.classList.contains('sales-mode'))requestAnimationFrame(updateNavigation)});
-  if(products.length)render();else update();if(salesUnlocked)restoreView();
+  if(products.length)render();else update();if(salesUnlocked&&!explicitCustomerLink())setSalesMode(true);
 })();

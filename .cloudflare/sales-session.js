@@ -1,19 +1,10 @@
 // Included only in the Worker response after Cloudflare verifies the request.
 // salesUnlocked controls the view. It is never used for server authorization.
-let salesUnlocked = false;
-function applySalesSession() {
-  salesUnlocked = true;
-}
-document.addEventListener('DOMContentLoaded', () => {
-  try { localStorage.setItem('lucraStaffView', 'sales'); } catch {}
-  applySalesSession();
-  if (!document.body.classList.contains('sales-mode')) setSalesMode(true);
-}, {once: true});
-
+let salesUnlocked = true;
 document.querySelector('#modeSwitch').addEventListener('click', () => {
   if (salesUnlocked) setSalesMode(!document.body.classList.contains('sales-mode'));
 });
-signOutSalesButton.addEventListener('click', () => {
+document.querySelector('#signOutSales').addEventListener('click', () => {
   salesUnlocked = false;
   document.documentElement.hidden = true;
   try { localStorage.setItem('lucraSalesSignedOut', String(Date.now())); } catch {}

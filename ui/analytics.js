@@ -4,10 +4,10 @@
   const production=location.hostname==='inventory.lucramarble.com';
   const staffKey='lucraAnalyticsStaff';
   const denied=()=>{try{return sessionStorage.getItem(staffKey)==='1';}catch{return false;}};
-  let frame=null, frameReady=false, staff=denied(), authChecked=!supabaseClient;
+  let frame=null, frameReady=false, staff=denied();
   function stop() {if(frame){frame.contentWindow?.postMessage({type:'lucra-analytics',action:'stop'},location.origin);frame.remove();frame=null;}frameReady=false;}
   function excludeStaff() {staff=true;try{sessionStorage.setItem(staffKey,'1');}catch{}stop();}
-  function allowed() {return production && !staff && authChecked && !salesUnlocked && !document.body.classList.contains('sales-mode');}
+  function allowed() {return production && !staff && !salesUnlocked && !document.body.classList.contains('sales-mode');}
   function start() {
     if(!allowed() || frame)return;
     frame=document.createElement('iframe');frame.hidden=true;frame.setAttribute('aria-hidden','true');frame.title='Analytics';frame.referrerPolicy='no-referrer';
@@ -19,9 +19,6 @@
   window.addEventListener('message',event=>{if(frame && event.source===frame.contentWindow && event.origin===location.origin && event.data?.type==='lucra-analytics-status')frame.dataset.tagStatus=event.data.loaded===true?'loaded':'failed';});
   function track(name,values={}) {const clean=policy.sanitize(name,values);if(!clean || !allowed() || !frameReady)return;frame.contentWindow.postMessage({type:'lucra-analytics',action:'event',...clean},location.origin);}
   document.querySelector('#modeSwitch').addEventListener('click',excludeStaff,true);
-  const originalSession=applySalesSession;
-  applySalesSession=function(...args){const result=originalSession(...args);if(salesUnlocked)excludeStaff();return result;};
-  if(supabaseClient) supabaseClient.auth.getSession().then(({data})=>{authChecked=true;if(data.session?.user?.email?.toLowerCase()===authorizedSalesEmail)excludeStaff();else start();}).catch(()=>{authChecked=true;start();});
   const originalOpen=openProduct;
   openProduct=function(...args){const previous=document.querySelector('#productDialog').open?productKey(currentProduct):null;const result=originalOpen(...args);if(document.querySelector('#productDialog').open && productKey(currentProduct)!==previous)track('view_bundle',{bundle_code:currentProduct.code});return result;};
   const originalSave=togglePresentationSelection;
