@@ -125,8 +125,20 @@ async function floorJourney(browser, engine, width) {
   assert.equal(await p.locator('#cbTabs').isVisible(),false);
   await checkSize(p,engine+'-'+width+'-single-plan');
   assert.deepEqual(await footprint('#cbPlan'),preview);
-  await p.selectOption('#cbPlan .cb-inspect','1');
-  assert.ok((await p.locator('#cbPlan .cb-inspection').innerText()).length);
+  assert.equal(await p.locator('#cbPlan select').count(),0);
+  const shape = p.locator('#cbPlan [data-shape="1"]');
+  await shape.click();
+  assert.match(await p.locator('#cbPlan .cb-inspection').innerText(),/Bundle 1/);
+  await shape.press('Space');
+  assert.equal(await shape.getAttribute('aria-pressed'),'false');
+  await p.click('#cbPlan .cb-diagram #cbOptimize');
+  assert.match(await p.locator('#cbOptimizeResult').innerText(),/best fit/);
+  assert.deepEqual(await footprint('#cbPlan'),preview);
+  await p.click('#cbAddContainer');
+  await p.click('#cbPlan .cb-diagram #cbOptimize');
+  assert.match(await p.locator('#cbOptimizeResult').innerText(),/1 empty container removed/);
+  assert.equal(await p.locator('#cbTabs').isVisible(),false);
+  assert.deepEqual(await footprint('#cbPlan'),preview);
   await p.fill('#cbLimit','-1');
   await p.click('#cbReviewQuote');
   assert.equal(await p.locator('#cbRequest[open]').count(),0);
@@ -350,6 +362,69 @@ async function journey(browser,engine,width,height) {
   await reopened.close();
   await close();
 }
+async function compactPhotos(browser,engine,width) {
+  const {page:p,close} = await open(browser,width,730);
+  await p.click('.catalog-view [data-columns="2"]');
+  await settle(p);
+  const buttons=p.locator('.card-image [data-photo-lot]');
+  const collisions=await buttons.evaluateAll(elements=>elements.filter(el=>{
+    const frame=el.parentElement.getBoundingClientRect(), count=el.parentElement.querySelector('.preview-photo-position')?.getBoundingClientRect();
+    const box=el.getBoundingClientRect();
+    return box.width<44 || box.height<44 || frame.right-box.right>14 || frame.bottom-box.bottom>14 ||
+      count?.width && (count.right>box.left || Math.abs(count.left+count.width/2-frame.left-frame.width/2)>1);
+  }).map(el=>el.title));
+  assert.deepEqual(collisions,[]);
+  const yellow=p.locator('.card-image [data-photo-lot][data-reserved][title*="Add one bundle"]').first();
+  await yellow.evaluate(el=>el.scrollIntoView({block:'center'}));
+  await settle(p);
+  await checkSize(p,engine+'-'+width+'-compact');
+  await yellow.tap();
+  await p.locator('.flight-open').waitFor();
+  assert.ok(await yellow.evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2));
+  }));
+  await checkSize(p,engine+'-'+width+'-compact-added');
+  await close();
+}
+async function photoChecks(browser,width) {
+  const {page:p,close} = await open(browser,width,844);
+  const reserved = p.locator('.card:has(.status-badge.reserved) [data-photo-lot][title*="Add one bundle"]').first();
+  const id = await reserved.getAttribute('data-photo-lot');
+  const card = p.locator(`.card[data-product-id="${id}"]`);
+  const add = card.locator('[data-photo-lot]');
+  const checkButton = async button => {
+    const box = await button.evaluate(el => {
+      const b=el.getBoundingClientRect(), frame=el.closest('.card-image,.gallery').getBoundingClientRect();
+      return {right:frame.right-b.right,bottom:frame.bottom-b.bottom,w:b.width,h:b.height,
+        ink:getComputedStyle(el).getPropertyValue('--photo-bg')};
+    });
+    assert.ok(box.right>=0 && box.right<=14 && box.bottom>=0 && box.bottom<=14 && box.w>=44 && box.h>=44,JSON.stringify(box));
+    assert.equal(box.ink.trim(),'#ffda62');
+    assert.match(await button.getAttribute('aria-label'),/Reserved.*Availability unconfirmed/);
+  };
+  await checkButton(add);
+  await add.click();
+  assert.equal(await p.locator('dialog[open]').count(),0);
+  assert.match(await p.locator('.flight-open .what').innerText(),/Reserved/);
+  assert.equal(await add.locator('.pin').innerText(),'1');
+  await p.click('.flight-undo');
+  assert.equal(await add.locator('.pin').innerText(),'+');
+  await card.locator('.card-product-link').click();
+  await p.locator('#productDialog[open]').waitFor();
+  const picker=p.locator('#photoPicker .photo-add');
+  await checkButton(picker);
+  assert.equal(await p.locator('#addContainerLot button').count(),0);
+  await picker.click();
+  assert.equal(await picker.locator('.pin').innerText(),'1');
+  await p.click('.flight-open');
+  assert.match(await p.locator('#cbLots').innerText(),/Reserved/);
+  await p.click('#cbReviewQuote');
+  assert.match(await p.locator('#cbRequest .cq-lines').innerText(),/Reserved/);
+  await p.click('#cbRequest [data-whatsapp]');
+  assert.match(new URL(await p.evaluate(()=>window.draft)).searchParams.get('text'),/× 1 \(reserved\)/i);
+  await close();
+}
 async function statusChecks(browser,width) {
   const {page:p,close} = await open(browser,width,844);
   await p.fill('#searchInput','Euromosa Garden');
@@ -365,9 +440,15 @@ async function statusChecks(browser,width) {
     assert.match(await card.innerText(),status==='production'?/In production/:/K5955/);
     if(status==='production') {
       assert.equal(await card.locator('[data-cb-id], [data-photo-lot]').count(),0);
+      await card.locator('.card-product-link').click();
+      await p.locator('#productDialog[open]').waitFor();
+      assert.equal(await p.locator('#productDialog [data-photo-lot], #addContainerLot button').count(),0);
+      await dismiss(p,'#productDialog');
       await p.reload();
       await card.waitFor();
       assert.match(await card.innerText(),/In production/);
+    } else {
+      assert.equal(await card.locator('[data-photo-lot]:not([data-reserved])').count(),1);
     }
   }
   await close();
@@ -381,11 +462,15 @@ async function statusChecks(browser,width) {
         await layout(browser,engine,width,height);
         console.log('Layout',width,height);
       }
+      if(inventory.products.some(product=>product.reserved && product.pcs)) {
+        for(const width of [320,390]) await compactPhotos(browser,engine,width);
+      }
       await keyboardJourney(browser,engine);
       console.log('Keyboard bounds, input and dismissal');
       for (const width of [390,1440]) {
         await floorJourney(browser,engine,width);
         await journey(browser,engine,width,844);
+        if(inventory.products.some(product=>product.reserved && product.pcs)) await photoChecks(browser,width);
         if (inventory.products.some(product=>product.name==='Euromosa Garden Production')) await statusChecks(browser,width);
         console.log('Journeys',width);
       }

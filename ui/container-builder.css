@@ -52,7 +52,7 @@ html:has(#cbWorkspace[open]), body:has(#cbWorkspace[open]) { overflow: hidden; o
 }
 .cb-floor-model { width:100%; height:auto; display:block; overflow:hidden; }
 .cb-floor-deck { filter:drop-shadow(0 45px 48px #18324c32); }
-.cb-floor-model .cb-inspect-active .cb-floor-badge { fill:#007870; }
+.cb-floor-model [aria-pressed="true"] .cb-floor-badge { fill:#007870; }
 .cb-arrival-guide { pointer-events:none; animation:cb-guide .96s ease var(--entry-delay) both; }
 @keyframes cb-guide { 0%,100% {opacity:0} 20%,70% {opacity:1} }
 @media(prefers-reduced-motion:reduce) { .cb-arrival-guide {display:none;} }
@@ -67,15 +67,11 @@ html:has(#cbWorkspace[open]), body:has(#cbWorkspace[open]) { overflow: hidden; o
 .cb-diagram-legend span + span i { background:#bccbd3; border-inline:3px solid #bd864b; }
 .cb-diagram-caption { color: #496073; font-size: 11px; padding-top: 4px; }
 .cb-bundle-muted, .cb-inspect-muted { opacity: .24; }
-.cb-diagram .cb-inspect-active { opacity: 1; }
-.cb-diagram:has(.cb-inspect) [data-shape] { cursor: pointer; }
-.cb-diagram select.cb-inspect { display: block; box-sizing: border-box; width: 100%; margin-top: 8px;
-  background: #fff; color: #21354a; border: 1px solid #c4d1d9; border-radius: 8px; font: 14px system-ui;
-  min-height: 44px; padding: 6px 10px; cursor: pointer; color-scheme: light; }
-.cb-diagram .cb-inspect:focus-visible { outline: 2px solid #087873; outline-offset: 2px; }
+.cb-diagram [aria-pressed="true"] { opacity: 1; }
+.cb-diagram [data-shape][role="button"] { cursor: pointer; }
+.cb-diagram [data-shape]:focus-visible { outline: 2px solid #087873; outline-offset: 2px; }
 .cb-diagram .cb-inspection { overflow-wrap: anywhere; margin: 0; color: #344c5f; font-size: 13px; }
 .cb-diagram .cb-inspection:not(:empty) { padding-top: 7px; }
-@media (max-width: 740px) { .cb-diagram select.cb-inspect { font-size: 16px; } }
 .cb-bundle-in { animation: cb-slide-in 1.08s cubic-bezier(.24,.22,.24,1) var(--entry-delay) backwards; }
 .cb-bundle-out { animation: cb-slide-in .55s cubic-bezier(.45, 0, .79, .25) var(--entry-delay) reverse both; }
 @keyframes cb-slide-in { from { transform: translateX(var(--entry-x)); } to { transform: translateX(0); } }
@@ -339,7 +335,6 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
 #cbWorkspace .cb-diagram-ends,#cbWorkspace .cb-diagram-caption{display:none}
 #cbWorkspace .cb-diagram-legend{justify-content:center;gap:12px}
 #cbWorkspace .cb-diagram-legend:after{content:"Door →";color:#3d5569}
-#cbWorkspace .cb-diagram .cb-inspect{font:600 13px/1.2 'DM Sans',sans-serif;margin:7px 0 0;background:transparent;border-color:transparent;color:var(--teal);padding:3px 6px;min-height:32px}
 #cbWorkspace .cb-inspection{font-size:13px;line-height:1.4;padding:0 6px}
 #cbWorkspace .cb-mass{margin:17px 0 7px;letter-spacing:-.045em;font-size:20px}
 .cb-mass span{font-size:14px;color:var(--muted);font-weight:500;letter-spacing:-.02em}
@@ -350,8 +345,11 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
 .cb-remaining{font-size:13px;color:#415c71;margin-top:7px;font-weight:550}
 #cbWorkspace .cb-totals{font-size:15px;font-weight:700;margin:11px 0 0;letter-spacing:-.015em}
 .cb-totals i{padding:0 6px;font-style:normal;color:#8ca1ad}
-#cbMove:empty,.cb-optimization:has(#cbOptimize[hidden]):has(#cbMove:empty){display:none}
-.cb-optimization{flex-wrap:wrap}
+#cbMove:empty,#cbOptimizeResult:empty{display:none}
+#cbOptimize{display:flex;margin:12px auto 0;background:white;color:var(--teal);border-color:#cadfdb;border-radius:24px}
+#cbOptimize svg{width:18px;height:18px}
+#cbOptimize:hover{background:#eaf7f4}
+#cbOptimizeResult{color:#1e554e;font-size:13px;line-height:1.4;text-align:center;margin:8px 0 0}
 .cb-options{grid-area:settings;border-top:1px solid var(--line);padding-top:19px}
 #cbWorkspace .cb-options h2{font-size:18px;margin:0 0 13px}
 #cbSettings{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px}
@@ -471,7 +469,6 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
  #cbTabs button{flex:1 0 127px;max-width:200px;padding:8px 13px}
  #cbWorkspace .cb-diagram{padding:10px 11px 6px}
  #cbWorkspace .cb-diagram-title{font-size:13px}
- #cbWorkspace .cb-diagram .cb-inspect{margin-top:3px}
  #cbWorkspace .cb-diagram-legend{font-size:11px;gap:8px}
  #cbWorkspace .cb-mass{font-size:18px;margin:13px 0 6px}
  .cb-lot-row{grid-template-columns:62px minmax(0,1fr) auto;gap:4px 10px}

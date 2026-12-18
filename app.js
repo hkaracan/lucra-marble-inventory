@@ -1848,7 +1848,7 @@ function openProduct(id){
   const galleryContainer = document.querySelector('#addContainerLot');
   if (galleryContainer) {
     const key = productKey(currentProduct);
-    galleryContainer.innerHTML = currentProduct.reserved ? window.LucraContainerCart?.markup(key, { detail: true }) || '' : '';
+    galleryContainer.innerHTML = currentProduct.reserved && !currentProduct.images?.length ? window.LucraContainerCart?.markup(key, { detail: true }) || '' : '';
     document.getElementById('photoPicker').innerHTML = window.LucraContainerCart?.photo(key) || '';
   }
   document.querySelector('#dialogCode').textContent=currentProduct.code;

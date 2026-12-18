@@ -34,7 +34,7 @@
         <section class="cb-selection" aria-labelledby="cbLotsTitle">
           <div class="cb-row"><h2 id="cbLotsTitle">Selected lots</h2><button id="cbBrowseInventory" class="cb-link">${plus} Add lots</button></div>
           <div id="cbLots"></div>
-          <div class="cb-row cb-optimization"><button id="cbOptimize" class="cb-link" hidden>Optimize load</button><div id="cbMove"></div></div>
+          <div id="cbMove"></div>
         </section>
         <section class="cb-options" aria-labelledby="cbSettingsTitle">
           <h2 id="cbSettingsTitle">Equipment &amp; payload</h2>
@@ -396,6 +396,18 @@
     if (event.target.matches?.('.cb-lot-photo img')) event.target.hidden=true;
   },true);
 
+  const optimize = document.createElement('button');
+  optimize.id = 'cbOptimize';
+  optimize.type = 'button';
+  optimize.className = 'cb-action';
+  optimize.innerHTML = `${symbol('M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4')} Optimize load`;
+  function addOptimizer() {
+    if (!shipment.used.length && !shipment.waiting.length) return;
+    const diagram = $('cbPlan').querySelector('.cb-diagram');
+    diagram.append(optimize);
+    diagram.insertAdjacentHTML('beforeend','<p id="cbOptimizeResult" role="status"></p>');
+  }
+
   function renderPlan(updateControls, enteringBundles = [], exiting = null) {
     const plan = shipment.plans[active];
     const {config, spec, units, kg, limit, area, layout} = plan;
@@ -428,6 +440,7 @@
       <p class="cb-totals">${plural(units.length,'bundle')} <i>·</i> ${plural(sum(units,'slabs'),'slab')} <i>·</i> ${format.format(area)} m²</p>
       ${warnings.map(w=>`<p class="cb-warning">${escape(w)}</p>`).join('')}
       ${fitDecision(shipment,products)}`;
+    addOptimizer();
     $('cbMove').innerHTML = bundleMoveDecision(core.findBundleMove(shipment.plans));
     if (updateControls) $('cbSettings').innerHTML = `
       <label>Container size<select id="cbType">
@@ -499,12 +512,12 @@
         const diagram = $('cbPlan').querySelector('.cb-diagram');
         if (diagram?.querySelector('.cb-bundle-out')) {
           diagram.outerHTML = floorDiagram(spec, layout, products);
+          addOptimizer();
           highlightBundles();
         }
       }, 560 + Math.min((exiting.keys.length - 1) * 90, 220));
     }
     $('cbAddContainer').disabled = shipment.plans.length >= 100;
-    $('cbOptimize').hidden = shipment.plans.length < 2 || !state.lots.length;
     $('cbShare').disabled = !state.lots.length;
     const canQuote = state.lots.some(item => products.has(item.id) && !core.needsReservedConfirmation(state, item.id, products.get(item.id)));
     $('cbReviewQuote').disabled = !canQuote;
@@ -598,15 +611,19 @@
     $('cbTabs').querySelector('[aria-pressed="true"]').focus();
   }
   $('cbAddContainer').addEventListener('click', () => addContainer());
-  $('cbOptimize').addEventListener('click', () => {
+  optimize.addEventListener('click', () => {
+    if (!settingsValid()) return;
     const result = core.optimizeShipment(state, products, shipment);
     const removed = shipment.plans.length - result.shipment.plans.length;
     const count = result.shipment.used.reduce((sum, plan) => sum + plan.units.length, 0);
     const feedback = result.changed ? `Load optimized. ${plural(count, 'bundle')} placed${removed ? `. ${plural(removed, 'empty container')} removed` : ''}.` :
       'The current arrangement is the best fit found.';
-    if (result.changed) active = 0;
-    render({ nextShipment: result.changed ? persist(result.shipment) : shipment, feedback });
-    if ($('cbOptimize').hidden) $('cbPlacement').focus({ preventScroll: true });
+    if (result.changed) {
+      active = 0;
+      render({ nextShipment: persist(result.shipment) });
+      optimize.focus({preventScroll:true});
+    }
+    $('cbOptimizeResult').textContent = feedback;
   });
   $('cbBuilder').addEventListener('click', event => {
     const action = event.target.closest('[data-cb-fit]')?.dataset.cbFit;

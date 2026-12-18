@@ -134,28 +134,25 @@
     </div>`;
   }
 
-  // Keep bundle details readable on narrow screens and available by keyboard.
+  // The bundles themselves expose details by touch, mouse and keyboard.
   function bindDiagram(parent) {
-    function inspect(diagram, index) {
-      const picker = diagram.querySelector('.cb-inspect');
-      if (!picker) return;
-      picker.value = index;
-      const selected = picker.selectedOptions[0];
-      diagram.querySelector('.cb-inspection').textContent = selected?.dataset.detail || '';
+    function toggle(event) {
+      const diagram = event.target.closest('.cb-floor-model')?.closest('.cb-diagram');
+      const detail = diagram?.querySelector('.cb-inspection');
+      if (!detail) return;
+      const target = event.target.closest('[data-shape]');
+      const selected = target?.getAttribute('aria-pressed') === 'false' ? target : null;
+      detail.textContent = selected?.getAttribute('aria-label') || '';
       for (const shape of diagram.querySelectorAll('[data-shape]')) {
-        shape.classList.toggle('cb-inspect-muted', !!index && shape.dataset.shape !== index);
-        shape.classList.toggle('cb-inspect-active', shape.dataset.shape === index);
+        shape.setAttribute('aria-pressed', String(shape === selected));
+        shape.classList.toggle('cb-inspect-muted', !!selected && shape !== selected);
       }
     }
-    parent.addEventListener('change', event => {
-      if (event.target.matches('.cb-inspect')) inspect(event.target.closest('.cb-diagram'), event.target.value);
-    });
-    parent.addEventListener('click', event => {
-      const svg = event.target.closest('.cb-diagram svg');
-      if (!svg) return;
-      const diagram = svg.closest('.cb-diagram');
-      const index = event.target.closest('[data-shape]')?.dataset.shape || '';
-      inspect(diagram, diagram.querySelector('.cb-inspect')?.value === index ? '' : index);
+    parent.addEventListener('click', toggle);
+    parent.addEventListener('keydown', event => {
+      if (!event.target.matches('[data-shape]') || !['Enter', ' '].includes(event.key)) return;
+      event.preventDefault();
+      if (!event.repeat) toggle(event);
     });
   }
 
@@ -163,7 +160,7 @@
   // Work in millimetres. The frame occupies only the middle of the slab. Thin
   // white insets separate adjacent ends without moving either load footprint.
   let floorSequence = 0;
-  function floorModel(spec, layout, products, { entering = [], leaving = [], delay = 0, compact = false, label = 'Estimated container floor plan' } = {}) {
+  function floorModel(spec, layout, products, { entering = [], leaving = [], delay = 0, compact = false, interactive = false, label = 'Estimated container floor plan' } = {}) {
     const { frameLengthMm } = window.LucraContainerCore.packing;
     const { length: L, width: W } = spec;
     const uid = 'floor' + (++floorSequence);
@@ -225,9 +222,10 @@
         + rect(mid-397,center-147,794,294,tone,55,'class="cb-floor-badge"')
         + (compact ? '' : `<text x="${mid}" y="${center+4}" fill="#fff" font-family="Arial,sans-serif" font-weight="700" dominant-baseline="central" text-anchor="middle" font-size="${Math.min(202, 1110 / code.length)}">${escape(code)}</text>`);
       const direction = exiting ? 'cb-bundle-out' : arriving ? 'cb-bundle-in' : '';
-      (arriving || exiting ? moving : loads).push(`<g data-shape="${index+1}" data-cargo="${escape(key)}" data-bundle-lot="${escape(lotId)}" class="${direction}" style="${css}"><title>${escape(title)}</title>${content}</g>`);
+      const action = interactive ? ` role="button" tabindex="0" aria-pressed="false" aria-label="${escape(title)}"` : '';
+      (arriving || exiting ? moving : loads).push(`<g data-shape="${index+1}"${action} data-cargo="${escape(key)}" data-bundle-lot="${escape(lotId)}" class="${direction}" style="${css}"><title>${escape(title)}</title>${content}</g>`);
     });
-    return `<svg xmlns="http://www.w3.org/2000/svg" class="cb-floor-model" viewBox="-275 -350 ${L + 780} ${W + 700}" role="img" aria-label="${escape(label)}" focusable="false">
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="cb-floor-model" viewBox="-275 -350 ${L + 780} ${W + 700}" role="${interactive ? 'group' : 'img'}" aria-label="${escape(label)}" focusable="false">
       <defs>${defs.join('')}</defs><g class="cb-floor-deck">${deck}</g>${guides.join('')}${loads.join('')}${moving.join('')}</svg>`;
   }
 
@@ -237,22 +235,14 @@
     const placed = plural(layout.placed.length, 'bundle') + ' placed';
     const inspectable = layout.placed.length > 0 && (suffix === 'main' || suffix === 'Cart');
     const { clearanceMm, frameLengthMm } = window.LucraContainerCore.packing;
-    const options = inspectable ? layout.placed.map((unit, index) => {
-      const lot = products.get(unit.lotId);
-      const ref = lot.code && lot.code !== '—' ? escape(lot.code) + ' · ' : '';
-      const detail = `${bundleEstimate(unit)} · ${unit.length / 10} × ${unit.width / 10} cm`;
-      return `<option value="${index + 1}" data-detail="${escape(lot.name)} · ${detail}">${ref}Bundle ${unit.number} · ${escape(lot.name)}</option>`;
-    }).join('') : '';
-    const model = floorModel(spec, layout, products, { entering, leaving, compact: suffix === 'Notice', label: heading + ' with ' + placed + '. Door on the right.' });
+    const model = floorModel(spec, layout, products, { entering, leaving, interactive: inspectable, compact: suffix === 'Notice', label: heading + ' with ' + placed + '. Door on the right.' });
     return `<div class="cb-diagram">
       <p class="cb-diagram-title">${heading}${layout.placed.length ? `<span>${clearanceMm / 10} cm min. clearance</span>` : ''}</p>
       <div class="cb-diagram-ends"><span>Closed end</span><span>Door end →</span></div>
       <div class="cb-floor-viewport">${model}</div>
       <div class="cb-diagram-legend" aria-label="Diagram legend"><span><i></i> Slab bundle</span><span><i></i> ${frameLengthMm / 10} cm centered frame</span></div>
       <p class="cb-diagram-caption">${spec.length / 1000} × ${spec.width / 1000} m interior${zipper && layout.placed.some(u => u.x > clearanceMm) ? ' · Staggered ends' : ''}</p>
-      ${inspectable ? `<select class="cb-inspect" aria-label="Inspect a bundle">
-        <option value="">Inspect a bundle…</option>${options}</select>
-        <p class="cb-inspection" role="status"></p>` : ''}
+      ${inspectable ? '<p class="cb-inspection" role="status"></p>' : ''}
     </div>`;
   }
 

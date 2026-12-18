@@ -57,7 +57,8 @@ test('partial straight rows start at the closed end, and quick-add notices omit 
   assert.equal(unit.y, core.packing.clearanceMm);
   const view = display();
   const main = view.floorDiagram(plan.spec, plan.layout, records);
-  assert.match(main, /Inspect a bundle/);
+  assert.doesNotMatch(main, /<select|Inspect a bundle/);
+  assert.match(main, /role="button" tabindex="0" aria-pressed="false" aria-label="[^"]*Bundle 1/);
   assert.match(main, /310 × 42 cm/);
   assert.doesNotMatch(view.floorDiagram(plan.spec, plan.layout, records, [], 'Notice'), /cb-inspect/);
 });

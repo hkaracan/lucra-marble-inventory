@@ -53,7 +53,7 @@
       else if(a.bottom+z.height+12<h){tray.style.top=(a.bottom+8)+'px';tray.style.bottom='auto'}
     }
   }
-  function show({p,products,entry,index,code,previousWeight=0,message='',from,open,restore}){
+  function show({p,products,entry,index,code,reserved,previousWeight=0,message='',from,open,restore}){
     const modal=from?.closest('dialog[open]')||document.body;
     const fresh=tray.hidden||tray.parentElement!==modal||tray.classList.contains('closing');
     if(fresh)hide(true);
@@ -78,13 +78,15 @@
     tray.classList.toggle('issue',Boolean(message));
     const head='Container '+(index+1);
     const percent=Math.round(p.kg/p.limit*100);
-    const body=message||code+' · +1 bundle';
+    tray.classList.toggle('reserved',!!reserved);
+    const body=message||(reserved ? (entry ? 'Reserved · +1 bundle' : 'Reserved · Included') : code+' · +1 bundle');
     const count=p.units.length+' '+(p.units.length===1?'bundle':'bundles');
     get('strong').textContent=head; get('.what').textContent=body;
     get('.weight').textContent=percent+'% of limit';
     undo.hidden=!restore;
-    control.setAttribute('aria-label','View '+head+'. '+body+'. '+count+', '+percent+'% of estimated weight capacity');
-    text.textContent=[head,body,count,percent+'% of estimated weight capacity'].join('. ');
+    const description=[head,reserved ? code+'. Reserved, availability unconfirmed' : '',body,count,percent+'% of estimated weight capacity'].filter(Boolean).join('. ');
+    control.setAttribute('aria-label','View '+description);
+    text.textContent=description;
     art.innerHTML=floorModel(p.spec, p.layout, products, {entering: entry ? [entry] : [], compact: true, delay: wait});
     // Continue any other arrivals while a quick succession of taps updates the layout.
     for(const el of art.querySelectorAll('[data-cargo]')){
@@ -128,7 +130,7 @@
     const lot = products.get(control.dataset.photoLot);
     const code = lot.code && lot.code !== '—' ? lot.code : lot.name;
     selected = Math.min(selected, shipment.plans.length - 1);
-    show({ p: shipment.plans[selected], products, entry: arrival, index: selected, code, message, from: control, open, restore, previousWeight });
+    show({ p: shipment.plans[selected], products, entry: arrival, index: selected, code, reserved: lot.reserved, message, from: control, open, restore, previousWeight });
   }
 
   function changed({ id, before, after, previous, restore, control }) {
@@ -136,7 +138,7 @@
     const dest = shipment.plans.findIndex(p => p.units.some(u => u.lotId === id && u.number === after));
     if (dest >= 0) selected = dest;
     arrival = after > before && dest >= 0 ? id + ':' + after : '';
-    const waiting = after > before && dest < 0;
+    const waiting = dest < 0;
 
     displayChange(control, waiting ? 'Review fit in plan' : '', restore, previous.plans[selected]?.kg);
   }

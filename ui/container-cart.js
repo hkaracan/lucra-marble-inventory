@@ -53,16 +53,19 @@
     const lot = products.get(id);
     const count = qty(id);
     const missing = !lot.units.length || !lot.units[0].kg || !lot.units[0].length;
-    const title = missing ? 'Check packing details' : count === lot.units.length ? 'All bundles selected'
+    const confirm = count && core.needsReservedConfirmation(state, id, lot);
+    const action = missing ? 'Check packing details' : confirm ? `Include ${plural(count, 'bundle')} in estimate`
+      : count === lot.units.length ? 'All bundles selected'
       : count ? `Add another bundle · ${plural(count, 'bundle')} in plan` : 'Add one bundle to container';
+    const title = lot.reserved ? `Reserved · ${action} · Availability unconfirmed` : action;
     return {title, label: title + ' · ' + lotLabel(lot), pin: count || (missing ? '?' : '+')};
   }
 
   function photo(id) {
     const lot = products.get(id);
-    if (!lot || lot.reserved || lot.inProduction) return '';
+    if (!lot || lot.inProduction) return '';
     const { title, label, pin } = photoStatus(id);
-    return `<button type="button" class="photo-add" data-photo-lot="${escape(id)}" title="${escape(title)}" aria-label="${escape(label)}">${icon}<span class="pin" aria-hidden="true">${pin}</span></button>`;
+    return `<button type="button" class="photo-add"${lot.reserved ? ' data-reserved' : ''} data-photo-lot="${escape(id)}" title="${escape(title)}" aria-label="${escape(label)}">${icon}<span class="pin" aria-hidden="true">${pin}</span></button>`;
   }
 
   function markup(id, { detail = false } = {}) {
@@ -76,8 +79,9 @@
       const id = button.dataset.photoLot;
       if (changedId && changedId !== id) continue;
       const lot = products.get(id);
-      if (!lot || lot.inProduction || lot.reserved) { button.remove(); continue; }
+      if (!lot || lot.inProduction) { button.remove(); continue; }
       const { title, label, pin } = photoStatus(id);
+      button.toggleAttribute('data-reserved', Boolean(lot.reserved));
       button.title = title;
       button.setAttribute('aria-label', label);
       button.querySelector('.pin').textContent = pin;
@@ -261,10 +265,6 @@
         refreshPlan(id, persist());
         return true;
       };
-      if (after === before) {
-        if (control) summary.issue(control, 'All bundles selected');
-        return;
-      }
       summary.changed({id, before, after, previous, restore, control});
       return;
     }
@@ -283,13 +283,14 @@
     if (add) {
       const id = add.dataset.photoLot;
       const lot = products.get(id);
-      if (!lot || lot.reserved || lot.inProduction) return;
+      if (!lot || lot.inProduction) return;
       hideNotice();
       reload();
       const message = !lot.units[0]?.kg || !lot.units[0].length ? 'Packing details needed'
-        : qty(id) >= lot.units.length ? 'All bundles selected' : '';
-      if (message) summary.issue(add, message);
-      else change(id, null, { control: add, delta: 1 });
+        : qty(id) >= lot.units.length && !core.needsReservedConfirmation(state, id, lot) ? 'All bundles selected' : '';
+      if (message) return summary.issue(add, message);
+      // Tapping the marked reserved button opts this lot into the estimate only.
+      change(id, null, { control: add, delta: 1, includeReserved: Boolean(lot.reserved) });
       return;
     }
     const button = event.target.closest('[data-cb-quantity], [data-cb-status]');
