@@ -50,7 +50,7 @@
           <p id="cbFitCaption" role="status"></p>
           <div class="cb-filter">
             <label>${symbol('M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0ZM16 16l5 5')}
-              <input id="cbLotSearch" type="search" placeholder="Material or block" aria-label="Search material or block"></label>
+              <input id="cbLotSearch" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Material or block" aria-label="Search material or block"></label>
             <button id="cbSaved" aria-pressed="false">${symbol('M12 21L3.7 12.6C-1.4 6.5 6 0 12 6.2 18 0 25.4 6.5 20.3 12.6Z')} My List</button>
           </div>
         </div>
@@ -268,6 +268,71 @@
     $('cbRail').scrollBy({left:Number(arrow.dataset.scroll)*width*visible,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
   });
 
+  // iOS can pan the visual viewport after it reveals the keyboard. Keep
+  // the active section in the dialog's own scroll area, including after a
+  // payload edit moves bundles between containers and changes the list height.
+  const viewport = window.visualViewport;
+  const keyboardFields = '#cbLimit, #cbSecuring, #cbLotSearch';
+  const done = document.createElement('button');
+  done.type = 'button';
+  done.dataset.keyDone = '';
+  done.textContent = 'Done';
+  let keyboardFrame = 0;
+  function positionEditor() {
+    if (workspace.dataset.entry) workspace.style.setProperty('--cb-key-top',Math.max(0,Math.round(viewport.offsetTop))+'px');
+  }
+  function updateEditor() {
+    keyboardFrame = 0;
+    const field = document.activeElement;
+    const editing = workspace.open && workspace.contains(field) && field.matches(keyboardFields);
+    const keyboard = viewport && viewport.scale === 1 && innerWidth <= 1024 &&
+      (document.body.classList.contains('mobile-keyboard-open') || innerHeight - viewport.height > 100);
+    const previous = workspace.dataset.entry;
+    if (!editing || !keyboard) {
+      if (!previous) return;
+      delete workspace.dataset.entry;
+      workspace.removeAttribute('data-short-view');
+      workspace.style.removeProperty('--cb-key-top');
+      workspace.style.removeProperty('--cb-key-height');
+      done.remove();
+      if (workspace.open && (editing || field === done || field === document.body || field === workspace)) {
+        const anchor = previous === 'search' ? $('cbSuggestions') : $('cbSettingsTitle');
+        anchor.scrollIntoView({block:'start',behavior:'instant'});
+      }
+      return;
+    }
+    const search = field.id === 'cbLotSearch';
+    const mode = search ? 'search' : 'weight';
+    workspace.style.setProperty('--cb-key-height',Math.round(viewport.height)+'px');
+    workspace.toggleAttribute('data-short-view',viewport.height < 240);
+    if (mode !== previous) {
+      workspace.dataset.entry = mode;
+      workspace.querySelector(search ? '.cb-filter' : '.cb-options').append(done);
+    }
+    positionEditor();
+    const anchor = search ? workspace.querySelector('.cb-tools') : $('cbSettingsTitle');
+    const top = workspace.getBoundingClientRect().top;
+    const offset = anchor.getBoundingClientRect().top - top - (search ? 0 : 20);
+    if (Math.abs(offset) > 1) workspace.scrollTop += offset;
+  }
+  function queueEditor() {
+    if (!keyboardFrame) keyboardFrame = requestAnimationFrame(updateEditor);
+  }
+  function finishEntry() {
+    const field = document.activeElement;
+    if (field?.matches(keyboardFields)) field.blur();
+    queueEditor();
+  }
+  done.addEventListener('click',finishEntry);
+  workspace.addEventListener('keydown', event=>{
+    if (!workspace.dataset.entry || event.key !== 'Enter' || event.isComposing || !event.target.matches(keyboardFields)) return;
+    event.preventDefault();
+    finishEntry();
+  });
+  for (const type of ['focusin','focusout','input','close']) workspace.addEventListener(type,queueEditor);
+  viewport?.addEventListener('resize',()=>{if(workspace.open) queueEditor()});
+  viewport?.addEventListener('scroll',positionEditor);
+
   function showPhotos(id) {
     const lot = products.get(id);
     if (!lot) return;
@@ -367,8 +432,8 @@
       <label>Container size<select id="cbType">
         ${['20','40'].map(type=>`<option value="${type}" ${config.type===type?'selected':''}>${type} ft standard</option>`).join('')}
       </select></label>
-      <label>Payload limit<span class="cb-number"><input id="cbLimit" type="number" inputmode="decimal" min="1" max="100000" step="any" placeholder="${spec.payload}" value="${config.limit ?? ''}" aria-label="Payload limit in kilograms"><span>kg</span></span></label>
-      <label>Securing weight<span class="cb-number"><input id="cbSecuring" type="number" inputmode="decimal" min="0" max="10000" step="any" placeholder="Optional" value="${config.securing ?? ''}" aria-label="Securing weight in kilograms"><span>kg</span></span></label>
+      <label>Payload limit<span class="cb-number"><input id="cbLimit" type="number" inputmode="decimal" enterkeyhint="done" min="1" max="100000" step="any" placeholder="${spec.payload}" value="${config.limit ?? ''}" aria-label="Payload limit in kilograms"><span>kg</span></span></label>
+      <label>Securing weight<span class="cb-number"><input id="cbSecuring" type="number" inputmode="decimal" enterkeyhint="done" min="0" max="10000" step="any" placeholder="Optional" value="${config.securing ?? ''}" aria-label="Securing weight in kilograms"><span>kg</span></span></label>
       <p class="cb-field-error" id="cbFieldError" role="status" hidden></p>
       <p>${spec.length/1000} × ${spec.width/1000} m interior · Max payload ${roundKg(spec.payload)}</p>
       ${multi && !units.length ? '<button class="cb-link cb-remove" id="cbRemoveContainer">Remove empty container</button>' : ''}`;

@@ -391,7 +391,7 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
 .cb-arrows button{width:38px;border-radius:100%;border:1px solid #d5e1e5;min-height:38px}
 .cb-tools{padding:8px 0 16px;color:var(--muted);font-size:14px}
 .cb-filter label{min-width:0;display:flex;gap:7px;align-items:center;border:1px solid #dae2e7;border-radius:24px;min-height:41px;padding:0 12px}
-.cb-filter input{font-size:15px;min-height:38px;width:170px;min-width:0;padding:0;border:0;outline:none!important;margin:0;background:none}
+.cb-filter input{font-size:16px;min-height:38px;width:170px;min-width:0;padding:0;border:0;outline:none!important;margin:0;background:none}
 .cb-filter button{white-space:nowrap;border:1px solid #dae2e7;border-radius:24px;padding-inline:14px;min-height:41px}
 .cb-filter [aria-pressed=true]{color:#046961;background:#edf8f5;border-color:var(--teal)}
 #cbRail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 64px)/5);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;padding-bottom:12px;overscroll-behavior-inline:contain}
@@ -506,6 +506,38 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
  .cb-arrows{gap:6px}
  #cbSuggestions h2{font-size:19px}
 }
+/* Keep the dialog inside the visible iPhone screen when WebKit pans
+   the page. The normal navigation stays above the editing area. */
+#cbWorkspace[open][data-entry] {
+  inset:var(--cb-key-top) 0 auto;
+  height:var(--cb-key-height);
+  max-height:var(--cb-key-height);
+  scroll-padding-block:10px;
+}
+#cbWorkspace[data-entry] .cb-bar{position:static}
+#cbWorkspace [data-key-done]{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:0 17px;border-radius:24px;background:var(--navy);color:white;
+  font-weight:700;font-size:15px;border:0;
+}
+#cbWorkspace[data-entry=weight] .cb-options{position:relative;padding-top:0}
+#cbWorkspace[data-entry=weight] [data-key-done]{position:absolute;right:0;top:-11px}
+#cbWorkspace[data-entry=weight] h2#cbSettingsTitle{padding-right:84px;margin-bottom:20px}
+#cbWorkspace[data-entry=weight][data-short-view] #cbSettings label:first-child{order:1}
+#cbWorkspace[data-entry=search] #cbSuggestions{min-height:calc(var(--cb-key-height) + 105px)}
+#cbWorkspace[data-entry=search] .cb-tools{
+  display:flex;flex-direction:column-reverse;align-items:stretch;gap:5px;
+  position:sticky;top:0;z-index:3;padding:10px 0;background:white;
+}
+#cbWorkspace[data-entry=search][data-short-view] .cb-tools{position:static}
+#cbWorkspace[data-entry=search] .cb-filter label{flex:1}
+#cbWorkspace[data-entry=search] #cbSaved{display:none}
+#cbWorkspace[data-entry=search] #cbFitCaption{font-size:13px}
+#cbWorkspace[data-entry=search] .cb-material [data-photo]:first-child{
+  height:clamp(78px,calc(var(--cb-key-height) * .30),130px);
+  aspect-ratio:auto;margin-bottom:7px;
+}
+#cbWorkspace[data-entry=search] .cb-material-add{top:0;margin-top:4px}
 @media(max-height:570px) {
  #cbRequest>footer{position:static}
 }

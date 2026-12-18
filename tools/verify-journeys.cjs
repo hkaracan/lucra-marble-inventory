@@ -184,6 +184,71 @@ async function floorJourney(browser, engine, width) {
 }
 
 
+// Match the iPhone 16 Pro keyboard bounds. Headless engines have no
+// software keyboard and their normal viewport tests miss WebKit's pan.
+async function keyboardJourney(browser,engine) {
+  const {page:p,close} = await open(browser,402,780);
+  const viewport = async (height,offsetTop) => {
+    await p.evaluate(([height,offsetTop])=>{
+      Object.defineProperties(visualViewport,{
+        height:{value:height,configurable:true},offsetTop:{value:offsetTop,configurable:true},
+      });
+      visualViewport.dispatchEvent(new Event('resize'));
+      visualViewport.dispatchEvent(new Event('scroll'));
+    },[height,offsetTop]);
+    await settle(p);
+  };
+  async function inside(selectors) {
+    const bounds = await p.evaluate(list=>list.map(selector=>{
+      const rect=document.querySelector(selector).getBoundingClientRect();
+      const box=document.querySelector('#cbWorkspace').getBoundingClientRect();
+      return [selector,rect.top-box.top,box.bottom-rect.bottom,rect.width];
+    }),selectors);
+    for (const [selector,top,bottom,width] of bounds) {
+      assert.ok(top>=-1 && bottom>=-1 && width>0,selector+' outside keyboard bounds '+JSON.stringify(bounds));
+    }
+  }
+  await p.locator('.card [data-photo-lot][title^="Add one bundle"]').first().tap();
+  await p.tap('.flight-open');
+  await p.focus('#cbLimit');
+  await viewport(404,94);
+  await p.fill('#cbLimit','28000');
+  await p.fill('#cbSecuring','130');
+  await settle(p);
+  await inside(['#cbSettingsTitle','#cbLimit','#cbSecuring','[data-key-done]']);
+  await viewport(190,150);
+  await inside(['#cbLimit','#cbSecuring','[data-key-done]']);
+  await p.tap('[data-key-done]');
+  await p.waitForFunction(()=>document.activeElement.id!=='cbSecuring');
+  await viewport(780,0);
+  assert.equal(await p.inputValue('#cbSecuring'),'130');
+  await p.focus('#cbLotSearch');
+  await viewport(377,68);
+  let box = await p.locator('#cbWorkspace').boundingBox();
+  assert.equal(box.y,68);
+  assert.equal(box.height,377);
+  await p.fill('#cbLotSearch','does-not-exist-999');
+  await settle(p);
+  await inside(['#cbLotSearch','#cbFitCaption','[data-key-done]']);
+  await p.fill('#cbLotSearch','K6235');
+  await settle(p);
+  await inside(['#cbLotSearch','#cbRail [data-photo]','#cbRail .cb-material-add','[data-key-done]']);
+  await checkSize(p,engine+'-keyboard-search');
+  await p.press('#cbLotSearch','Enter');
+  await viewport(780,0);
+  assert.equal(await p.inputValue('#cbLotSearch'),'K6235');
+  assert.equal(await p.locator('[data-key-done]').count(),0);
+  assert.ok(await p.locator('#cbSaved').isVisible());
+  assert.equal((await p.locator('#cbWorkspace').boundingBox()).height,780);
+  await p.focus('#cbLotSearch');
+  await viewport(377,150);
+  await p.tap('#cbRail [data-suggest]');
+  await p.waitForFunction(()=>document.querySelectorAll('#cbPlan [data-shape]').length===2);
+  await viewport(780,0);
+  assert.equal(await p.locator('#cbPlan [data-shape]').count(),2);
+  await close();
+}
+
 async function journey(browser,engine,width,height) {
   const {page:p,close} = await open(browser,width,height);
   const label = engine+'-'+width;
@@ -305,6 +370,8 @@ async function statusChecks(browser,width) {
         await layout(browser,engine,width,height);
         console.log('Layout',width,height);
       }
+      await keyboardJourney(browser,engine);
+      console.log('Keyboard bounds, input and dismissal');
       for (const width of [390,1440]) {
         await floorJourney(browser,engine,width);
         await journey(browser,engine,width,844);
