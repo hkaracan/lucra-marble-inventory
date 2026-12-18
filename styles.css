@@ -377,30 +377,53 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .filter-chip:hover,.filter-chip:focus-visible{border-color:var(--aqua);background:#e5f6f9}
 @media(max-width:720px){.active-filter-chips{margin:0 0 18px;padding-top:2px;gap:6px}.filter-chip{padding:6px 8px;font-size:10px}}
 
-/* Shortlist quote request form. */
-.quote-dialog{width:min(760px,94vw);max-height:92vh}
-.quote-shell{padding:42px 38px 34px;overflow:auto}
-.quote-shell h2{font:500 30px/1.15 Manrope;margin:0 0 10px;letter-spacing:-.04em}
-.quote-hint{margin:0 0 24px;color:var(--muted);font-size:13px;line-height:1.55}
-.quote-items-section h3{margin:0 0 9px;color:var(--navy);font:700 11px "DM Sans";letter-spacing:.08em;text-transform:uppercase}
-.quote-items{border:1px solid var(--line);background:var(--mist)}
-.quote-item{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 14px;background:white}
-.quote-item+.quote-item{border-top:1px solid var(--line)}
-.quote-item>div{min-width:0}
-.quote-item strong{display:block;font:600 14px Manrope;overflow-wrap:anywhere}
-.quote-item small{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.4}
-.quote-item label{display:grid;gap:5px;flex:0 0 104px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.quote-item input,.quote-form-grid input,.quote-full-field input,.quote-full-field textarea{width:100%;border:1px solid var(--line);border-radius:3px;background:white;color:var(--ink);padding:10px;font:13px "DM Sans";outline:0}
-.quote-item input:focus,.quote-form-grid input:focus,.quote-full-field input:focus,.quote-full-field textarea:focus{border-color:var(--aqua);box-shadow:0 0 0 3px rgba(23,184,213,.12)}
-.quote-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
-.quote-form-grid label,.quote-full-field{display:grid;gap:6px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.quote-full-field{margin-top:14px}
-.quote-full-field textarea{resize:vertical;line-height:1.45}
-.quote-error{min-height:18px;margin:12px 0 0;color:var(--reserved);font-size:11px;line-height:1.4}
-.quote-actions{align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
-.quote-actions button{flex:0 0 auto!important}
-.quote-actions .primary,.quote-actions .secondary{padding:11px 13px}
-@media(max-width:580px){.quote-dialog{width:calc(100vw - 24px);max-height:94vh}.quote-shell{padding:38px 20px 24px}.quote-form-grid{grid-template-columns:1fr;gap:12px}.quote-item{align-items:flex-start;gap:12px;padding:11px}.quote-item label{flex-basis:92px}.quote-actions{align-items:stretch;flex-direction:column}.quote-actions button{width:100%}}
+/* Quotes from inventory and Container Builder. */
+.quote-dialog { width:min(680px,calc(100% - 24px)); max-height:92dvh; border-radius:16px; }
+.quote-shell { padding:24px; }
+.quote-shell h2 { font:700 26px/1.15 Manrope,sans-serif; margin:0 48px 16px 0; }
+.quote-dialog .dialog-close { position:absolute; }
+.quote-items-section h3 { margin:0; font:700 15px "DM Sans",sans-serif; }
+.quote-items { border:1px solid var(--line); border-radius:12px; }
+.quote-item { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:6px 14px; padding:12px; }
+.quote-item+.quote-item { border-top:1px solid var(--line); }
+.quote-item strong { display:block; font:700 14px Manrope,sans-serif; overflow-wrap:anywhere; }
+.quote-item small { display:block; margin-top:3px; color:var(--muted); font-size:12px; line-height:1.4; }
+.quote-item .quote-reserved, .quote-item .quote-stock-warning { color:var(--reserved); }
+.quote-item .quote-stock-warning { grid-column:1/-1; }
+.quote-item-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:6px; }
+.quote-item label,.quote-form-grid label,.quote-full-field { display:grid; align-content:start; gap:4px; font:650 13px "DM Sans",sans-serif; }
+.quote-item :is(label,small)[hidden] { display:none; }
+.quote-shell :is(input,select,textarea) {
+  display:block; width:100%; min-height:44px; border:1px solid #b7c5cf; border-radius:var(--action-radius);
+  background:white; color:var(--ink); padding:8px; font:16px "DM Sans",sans-serif;
+}
+.quote-item-controls input { width:76px; }
+.quote-shell :is(input,select,textarea):focus-visible,.quote-optional summary:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+.quote-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:16px; }
+.quote-contact-hint { grid-column:1/-1; margin:2px 0 -4px; font-size:13px; color:var(--muted); }
+.quote-full-field { margin-top:10px; }
+.quote-full-field textarea { resize:vertical; }
+.quote-optional { margin-top:12px; border-block:1px solid var(--line); }
+.quote-optional summary { min-height:44px; align-content:center; cursor:pointer; color:var(--navy); font-weight:650; font-size:13px; }
+.quote-optional[open] { padding-bottom:12px; }
+.quote-optional .quote-form-grid { margin-top:0; }
+.quote-error { margin:8px 0 0; color:var(--reserved); font-size:13px; }
+.quote-error:empty { display:none; }
+.quote-draft-hint,.quote-plan-quantity { margin:10px 0 0; color:var(--muted); font-size:13px; line-height:1.45; }
+.quote-actions { gap:6px; margin-top:8px; align-items:stretch; flex-wrap:wrap; }
+#shortlistQuoteDialog .quote-actions button { min-height:44px; height:auto; border-radius:var(--action-radius); font:650 13px "DM Sans",sans-serif; }
+.contact-help { display:grid; justify-items:start; align-items:center; gap:8px; padding:16px; margin-top:20px;
+  border:1px solid var(--line); border-radius:var(--action-radius); background:white; text-align:start; }
+.contact-help[hidden],body.sales-mode #inventoryContactHelp { display:none; }
+.contact-help h3,.contact-help .contact-help-copy { margin:0; }
+.contact-help .contact-help-copy { color:var(--muted); font:400 14px/1.45 "DM Sans",sans-serif; }
+.contact-help a { min-height:44px; display:inline-flex; align-items:center; padding:8px 14px;
+  border-radius:var(--action-radius); text-decoration:none; font-size:13px; font-weight:650; }
+@media(max-width:580px) {
+  .quote-shell { padding:18px 14px; }
+  .quote-form-grid,.quote-item { grid-template-columns:minmax(0,1fr); }
+  .quote-actions button { flex:1 1 130px; }
+}
 
 /* Per-bundle customer QR code. The same QR is also included on the printable sheet. */
 .bundle-qr-panel{display:flex;align-items:center;min-height:78px;margin:18px 0 0;padding:7px 10px;border-top:1px solid var(--line);background:transparent}
@@ -420,10 +443,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .card-product-link:focus-visible{outline:none}
 .card-product-link:focus-visible::after{outline:2px solid #39434a;outline-offset:3px;border-radius:18px}
 .card-image :is(.card-collection-toggle,.catalog-image-nav,.preview-photo-retry){z-index:5}
-.quote-item{display:grid;grid-template-columns:minmax(0,1fr) 104px}
-.quote-item .quote-stock-warning{grid-column:1/-1;color:#825019;font-size:12px;line-height:1.5;margin:0}
-@media(max-width:580px){.quote-item{grid-template-columns:minmax(0,1fr) 92px}}
-.quote-stock-warning[hidden]{display:none}
 
 /* Customer actions share a baseline across dialogs and the inventory. */
 :is(#productDialog,#previewListDialog,#shortlistQuoteDialog,#compareDialog,.preview-comparison,#cbWorkspace) :is(.primary,.secondary) {
@@ -467,5 +486,5 @@ body:not(.sales-mode) .card-collection-toggle {width:44px;height:44px;min-height
 #emptySearchTitle {overflow-wrap:anywhere;font:700 22px/1.2 Manrope,"DM Sans",sans-serif}
 .related-materials p {font-family:"DM Sans",sans-serif}
 
-.quote-quantity-hint,.quote-quantity-summary {margin:4px 0 8px;color:var(--muted);font-size:13px;line-height:1.4}
+.quote-quantity-summary {margin:4px 0 8px;color:var(--muted);font-size:13px;line-height:1.4}
 .quote-quantity-summary {color:var(--navy);font-weight:650}

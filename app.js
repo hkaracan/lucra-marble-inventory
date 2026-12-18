@@ -81,14 +81,42 @@ Object.assign(translations.tr,{sharedListMetaTitle:'Paylaşılan plaka listesi',
 Object.assign(translations.en,{resetAll:'Reset all',activeFilters:'Active filters',removeFilter:'Remove filter',searchFilter:'Search',statusFilter:'Status',sortFilter:'Sort',minAreaFilter:'Min m²',maxAreaFilter:'Max m²',minSlabsFilter:'Min slabs',maxSlabsFilter:'Max slabs',sizeFilter:'Size',surfaceFilter:'Surface',allSurfaces:'All surfaces',packingFilter:'Packing',photosFilter:'Photos'});
 Object.assign(translations.en,{quoteFromShortlist:'Request a quote',requestQuoteFromList:'Request a quote',shortlistQuoteTitle:'Request a quote',shortlistQuoteHint:'Send one enquiry for the selected lots, quantities, delivery destination, and contact details.',selectedQuoteBundles:'Selected lots',quantity:'Number of slabs',contactName:'Contact name',company:'Company',email:'Email',phone:'Phone / WhatsApp',deliveryDestination:'Delivery destination',deliveryPlaceholder:'City, country, or delivery address',quoteNotes:'Additional notes',quoteNotesPlaceholder:'Project timing, finish, or other requirements',emailQuoteRequest:'Email quote request',whatsappQuoteRequest:'Send request via WhatsApp',quoteRequestMissingSelection:'Select at least one lot first.',quoteRequestMissingQuantity:'Enter a number of slabs of at least 1 for every lot.',quoteRequestMissingFields:'Please complete the required fields.',quoteRequestPrepared:'Quote request ready',openLink:'Open link',openListLink:'Open list link'});
 Object.assign(translations.en,{
-  quoteQuantityHint:'Quantities start at one slab per lot. Edit them to match your request.',
-  quoteListed:'listed',quoteKnownOnly:' (known only)',quoteRequested:'requested',
-  quoteQuantityRequired:'Enter a quantity for each lot',
+  quoteMode:'Requested quantity', quoteChoose:'Choose a quantity', quoteEntire:'Entire lot',
+  quoteSlabs:'Number of slabs', quoteBundles:'Estimated bundles', quoteUndecided:'Quantity undecided',
+  quoteAmount:'Quantity', quoteListed:'Listed stock', quoteRequested:'Requested', quotePending:'Choose a quantity for each lot.',
+  quoteAmountMissing:'Enter a positive whole number for each selected quantity.',
+  quoteContactHint:'Provide an email address or a WhatsApp number.',
+  quoteContactMissing:'Enter an email address or a WhatsApp number so Lucra can reply.',
+  quotePhoneInvalid:'Enter a valid phone number with 7–15 digits. Include the country code for international enquiries.',
+  quoteNameMissing:'Enter your name.', quoteDestinationMissing:'Enter a delivery city or country.',
+  quoteDestination:'Delivery city or country', quoteDestinationOptional:'Delivery city or country (optional)',
+  quoteOptional:'Optional project and delivery details', quoteAddress:'Detailed delivery address', quoteProject:'Project information',
+  quoteDraftHint:'Open a draft in your email app or WhatsApp. Review it there and send it to Lucra Marble.',
+  quoteEmailDraft:'Open email draft', quoteWhatsAppDraft:'Open WhatsApp draft', quoteAskWhatsApp:'Quote on WhatsApp',
+  quotePlan:'Quote a container plan', quotePlanQuantities:'Quantities from your container plan',
+  quoteEstimatedStock:'Estimated bundles in this lot', quoteReserved:'Reserved · availability to be confirmed',
+  contactHelpTitle:'Can’t find what you’re looking for?',
+  contactHelpCopy:'Send us a reference photo or tell us about your project. Our team can help you find suitable materials.',
 });
 Object.assign(translations.tr,{
-  quoteQuantityHint:'Her lot için başlangıç miktarı bir plakadır. Miktarları talebinize göre düzenleyin.',
-  quoteListed:'listeleniyor',quoteKnownOnly:' (adedi bilinenler)',quoteRequested:'talep ediliyor',
-  quoteQuantityRequired:'Her lot için bir miktar girin',
+  shortlistQuoteTitle:'Teklif isteyin', selectedQuoteBundles:'Seçili lotlar', contactName:'Adınız', email:'E-posta',
+  phone:'Telefon / WhatsApp', company:'Şirket', quoteNotes:'Ek notlar',
+  quoteMode:'Talep edilen miktar', quoteChoose:'Miktar seçin', quoteEntire:'Lotun tamamı',
+  quoteSlabs:'Plaka adedi', quoteBundles:'Tahmini demet', quoteUndecided:'Miktar henüz belli değil',
+  quoteAmount:'Miktar', quoteListed:'Listelenen stok', quoteRequested:'Talep', quotePending:'Her lot için miktar seçin.',
+  quoteAmountMissing:'Seçtiğiniz her miktar için pozitif bir tam sayı girin.',
+  quoteContactHint:'E-posta adresi veya WhatsApp numarası girin.',
+  quoteContactMissing:'Lucra’nın yanıt verebilmesi için e-posta adresi veya WhatsApp numarası girin.',
+  quotePhoneInvalid:'7–15 rakam içeren geçerli bir telefon numarası girin. Uluslararası talepler için ülke kodunu ekleyin.',
+  quoteNameMissing:'Adınızı girin.', quoteDestinationMissing:'Teslimat şehrini veya ülkesini girin.',
+  quoteDestination:'Teslimat şehri veya ülkesi', quoteDestinationOptional:'Teslimat şehri veya ülkesi (isteğe bağlı)',
+  quoteOptional:'İsteğe bağlı proje ve teslimat ayrıntıları', quoteAddress:'Ayrıntılı teslimat adresi', quoteProject:'Proje bilgileri',
+  quoteDraftHint:'E-posta uygulamanızda veya WhatsApp’ta bir taslak açın. Taslağı kontrol edip Lucra Marble’a gönderin.',
+  quoteEmailDraft:'E-posta taslağını aç', quoteWhatsAppDraft:'WhatsApp taslağını aç', quoteAskWhatsApp:'WhatsApp ile teklif isteyin',
+  quotePlan:'Konteyner planı için teklif', quotePlanQuantities:'Konteyner planınızdaki miktarlar',
+  quoteEstimatedStock:'Bu lottaki tahmini demet sayısı', quoteReserved:'Rezerve · uygunluk teyit edilecek',
+  contactHelpTitle:'Aradığınızı bulamadınız mı?',
+  contactHelpCopy:'Bize bir referans fotoğrafı gönderin veya projenizi anlatın. Ekibimiz uygun malzemeleri bulmanıza yardımcı olabilir.',
 });
 function t(key){return translations[language][key]??translations.en[key]??key}
 translations.en.searchNav='Search';
@@ -201,7 +229,7 @@ const presentationCollection=document.querySelector('#presentationCollection'), 
 const catalogueFreshness=document.querySelector('#catalogueFreshness'), publicCatalogueFreshness=document.querySelector('#publicCatalogueFreshness'), latestSyncTitle=document.querySelector('#latestSyncTitle'), latestSyncSource=document.querySelector('#latestSyncSource'), latestSyncStats=document.querySelector('#latestSyncStats'), latestSyncHistoryRows=document.querySelector('#latestSyncHistoryRows'), syncFailureNote=document.querySelector('#syncFailureNote');
 const salesGate=document.querySelector('#salesGate'), salesGateForm=document.querySelector('#salesGateForm'), salesEmailInput=document.querySelector('#salesEmailInput'), salesGateError=document.querySelector('#salesGateError'), signOutSalesButton=document.querySelector('#signOutSales');
 const compareDialog=document.querySelector('#compareDialog'), compareContent=document.querySelector('#compareContent'), copyCompareButton=document.querySelector('#copyCompare');
-const shortlistQuoteDialog=document.querySelector('#shortlistQuoteDialog'), shortlistQuoteForm=document.querySelector('#shortlistQuoteForm'), shortlistQuoteItems=document.querySelector('#shortlistQuoteItems'), shortlistQuoteError=document.querySelector('#shortlistQuoteError'), closeShortlistQuoteButton=document.querySelector('#closeShortlistQuote'), shortlistQuoteCloseButton=document.querySelector('#shortlistQuoteClose'), whatsappShortlistQuoteButton=document.querySelector('#whatsappShortlistQuote');
+const shortlistQuoteDialog=document.querySelector('#shortlistQuoteDialog'), shortlistQuoteForm=document.querySelector('#shortlistQuoteForm'), shortlistQuoteItems=document.querySelector('#shortlistQuoteItems'), shortlistQuoteError=document.querySelector('#shortlistQuoteError'), closeShortlistQuoteButton=document.querySelector('#closeShortlistQuote'), shortlistQuoteCloseButton=document.querySelector('#shortlistQuoteClose');
 const openProductLink=document.querySelector('#openProductLink');
 const shareProductButton=document.querySelector('#shareProduct');
 let showMissingPackingValue=true, shortlist=new Set(), shortlistLists={}, activeShortlistName='Sales shortlist', inventoryReport={}, syncHistory=[], syncState=null, auditFilter='all', salesQuickFilter='all', salesSearch='', salesSort='name', sharedCollectionActive=false, sharedCollectionTitle='', sharedCollectionKeys=new Set(), presentationSelection=new Set(), customerCollectionTitle='', quoteRequestRecords=[];
@@ -890,17 +918,6 @@ function customerProductSummary(product,usePublicLink=false,includeDrive=false){
     includeDrive?`Google Drive folder: ${productDriveUrl(product)}`:'',
   ].filter(Boolean).join('\n');
 }
-function customerQuoteRequest(product){
-  const code=product.code&&product.code!=='—'?` (${product.code})`:'';
-  return [
-    `Hello Lucra Marble,`,
-    `I would like to request a quote for ${product.name}${code}.`,
-    '',
-    customerProductSummary(product,true),
-    '',
-    'Please confirm current price, availability, and delivery information.',
-  ].join('\n');
-}
 function customerCollectionSummary(records,title=''){
   return [
     `Lucra Marble · ${title||t('collectionSheet')}`,
@@ -923,101 +940,195 @@ function customerShortlistSummary(){
     'Please contact us for pricing, availability confirmation, and delivery information.',
   ].join('\n\n');
 }
-function renderShortlistQuoteItems(records=quoteRequestRecords){
-  shortlistQuoteItems.innerHTML=records.map((product,index)=>{
-    const code=product.code&&product.code!=='—'?` · ${product.code}`:'';
-    return `<div class="quote-item"><div><strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(`${productStock(product)}${code}`)}</small></div><label><span>${escapeHtml(t('quantity'))}</span><input type="number" min="1" step="1" value="1" inputmode="numeric" required data-quote-quantity="${escapeHtml(productKey(product))}" aria-describedby="quoteStockWarning-${index}" aria-label="${escapeHtml(`${t('quantity')} · ${product.name}`)}"></label><small id="quoteStockWarning-${index}" class="quote-stock-warning" role="status" aria-live="polite" hidden></small></div>`;
+let quoteContext = {};
+let quoteLots = [];
+
+function quoteQuantityLabel(item) {
+  if (item.mode === 'slabs') return countLabel(item.quantity,'slab','slabs');
+  if (item.mode === 'bundles') return `${t('quoteBundles')} · ${item.quantity}`;
+  if (item.mode === 'entire') {
+    const stock = Number(item.product.pcs);
+    return t('quoteEntire') + (item.product.pcs != null && item.product.pcs !== '' && Number.isSafeInteger(stock) && stock > 0
+      ? ` · ${countLabel(stock,'slab','slabs')}` : '');
+  }
+  return t('quoteUndecided');
+}
+
+function renderShortlistQuoteItems() {
+  const planItems = quoteContext.plan?.items;
+  shortlistQuoteItems.innerHTML = quoteLots.map(({ product, bundles }, index) => {
+    const id = escapeHtml(productKey(product));
+    const name = escapeHtml([product.name,productBlockLabel(product)].filter(Boolean).join(' · '));
+    const modes = { entire:'quoteEntire', slabs:'quoteSlabs', ...(bundles ? { bundles:'quoteBundles' } : {}), undecided:'quoteUndecided' };
+    const planItem = planItems?.get(productKey(product));
+    return `<div class="quote-item"><div><strong>${name}</strong>
+      <small>${escapeHtml(t('quoteListed'))} · ${escapeHtml(productStock(product))}</small>
+      ${product.reserved ? `<small class="quote-reserved">${escapeHtml(t('quoteReserved'))}</small>` : ''}</div>
+      ${planItem ? `<p class="quote-plan-quantity">${escapeHtml(planItem)}</p>` : `<div class="quote-item-controls">
+        <label><span>${escapeHtml(t('quoteMode'))}</span><select required data-quote-mode="${id}" aria-label="${escapeHtml(t('quoteMode'))} · ${name}">
+          <option value="">${escapeHtml(t('quoteChoose'))}</option>
+          ${Object.entries(modes).map(([mode,label])=>`<option value="${mode}">${escapeHtml(t(label))}${mode === 'bundles' ? ` (${bundles} est.)` : ''}</option>`).join('')}
+        </select></label>
+        <label data-quote-amount hidden><span>${escapeHtml(t('quoteAmount'))}</span>
+          <input type="number" min="1" step="1" max="99999" inputmode="numeric" disabled data-quote-quantity="${id}" aria-label="${escapeHtml(t('quoteAmount'))} · ${name}" aria-describedby="quoteStockWarning-${index}">
+        </label></div>
+        <small id="quoteStockWarning-${index}" class="quote-stock-warning" role="status" hidden></small>`}
+    </div>`;
   }).join('');
   updateQuoteStockWarnings();
 }
+
 function quoteStockWarning(quantity,stock){
   if(stock==null||stock===''||!Number.isInteger(Number(stock))||Number(stock)<0||!Number.isInteger(Number(quantity))||Number(quantity)<=Number(stock))return '';
   const count=new Intl.NumberFormat(language==='tr'?'tr-TR':'en-GB').format(Number(stock));
   return language==='tr'?`Şu anda yalnızca ${count} plaka listeleniyor. Bu miktar için Lucra’dan teyit isteyin.`:`Only ${count} ${Number(stock)===1?'slab is':'slabs are'} currently listed. Ask Lucra to confirm this quantity.`;
 }
-function updateQuoteStockWarnings(){
-  const inputs=[...shortlistQuoteItems.querySelectorAll('[data-quote-quantity]')];
-  for(const input of inputs){
-    const product=quoteRequestRecords.find(product=>productKey(product)===input.dataset.quoteQuantity);
-    const note=document.getElementById(input.getAttribute('aria-describedby'));
-    const message=quoteStockWarning(input.value,product?.pcs);
-    if(note.textContent!==message)note.textContent=message;
-    note.hidden=!message;
-  }
-  const summary=document.querySelector('#shortlistQuoteQuantitySummary');
-  const savedStock=window.LucraSizing.totals(quoteRequestRecords);
-  const stock=savedStock.missingSlabs===savedStock.bundles?t('countUnavailable'):
-    `${countLabel(savedStock.slabs,'slab','slabs')} ${t('quoteListed')}${savedStock.missingSlabs?t('quoteKnownOnly'):''}`;
-  const requested=inputs.every(input=>input.validity.valid)?
-    `${countLabel(inputs.reduce((sum,input)=>sum+Number(input.value),0),'slab','slabs')} ${t('quoteRequested')}`:t('quoteQuantityRequired');
-  summary.textContent=`${stock} · ${requested}`;
+function quoteItemsFromForm() {
+  return [...shortlistQuoteItems.querySelectorAll('.quote-item')].map((row,index)=>{
+    const {product,bundles}=quoteLots[index];
+    const mode=row.querySelector('[data-quote-mode]')?.value;
+    const input=row.querySelector('[data-quote-quantity]');
+    return {product,bundles,mode,input,quantity:Number(input?.value),row};
+  });
 }
-shortlistQuoteItems.addEventListener('input',event=>{if(event.target.closest('[data-quote-quantity]'))updateQuoteStockWarnings()});
-function openShortlistQuoteDialog(records=selectedPresentationProducts()){
-  const selected=records;
-  if(!selected.length)return;
-  quoteRequestRecords=selected;
-  renderShortlistQuoteItems(selected);
+
+function updateQuoteStockWarnings(){
+  const summary=document.querySelector('#shortlistQuoteQuantitySummary');
+  if(quoteContext.plan){
+    summary.textContent=quoteContext.plan.summary;
+    return;
+  }
+  const items=quoteItemsFromForm();
+  for(const {mode,input,quantity,row,product,bundles} of items){
+    const hasAmount=mode==='slabs'||mode==='bundles';
+    input.disabled=!hasAmount;
+    input.required=hasAmount;
+    input.closest('[data-quote-amount]').hidden=!hasAmount;
+    const note=row.querySelector('.quote-stock-warning');
+    const copy=mode==='slabs'?quoteStockWarning(quantity,product.pcs):
+      mode==='bundles'?`${t('quoteEstimatedStock')} · ${bundles}`:'';
+    if(note.textContent!==copy)note.textContent=copy;
+    note.hidden=!copy;
+  }
+  const ready=items.filter(item=>item.mode&&(!item.input.required||item.input.validity.valid));
+  const slabs=ready.filter(item=>item.mode==='slabs').reduce((sum,item)=>sum+item.quantity,0);
+  const bundles=ready.filter(item=>item.mode==='bundles').reduce((sum,item)=>sum+item.quantity,0);
+  const other=ready.filter(item=>item.mode==='entire'||item.mode==='undecided');
+  const parts=[
+    slabs?countLabel(slabs,'slab','slabs'):'',
+    bundles?`${t('quoteBundles')} · ${bundles}`:'',
+    ...['entire','undecided'].flatMap(mode=>{
+      const count=other.filter(item=>item.mode===mode).length;
+      return count?[`${t(mode==='entire'?'quoteEntire':'quoteUndecided')} · ${countLabel(count,'bundleSingular','bundles')}`]:[];
+    }),
+  ].filter(Boolean);
+  const copy=[parts.length?`${t('quoteRequested')} · ${parts.join(' / ')}`:'',ready.length<items.length?t('quotePending'):''].filter(Boolean).join(' · ');
+  if(summary.textContent!==copy)summary.textContent=copy;
+}
+shortlistQuoteItems.addEventListener('input',event=>{
+  if(event.target.matches('[data-quote-mode]'))event.target.closest('.quote-item').querySelector('[data-quote-quantity]').value='';
+  updateQuoteStockWarnings();
+});
+shortlistQuoteForm.addEventListener('input',event=>{
+  event.target.setCustomValidity?.('');
+  for(const id of ['quoteEmail','quotePhone'])document.getElementById(id).setCustomValidity('');
+  shortlistQuoteError.textContent='';
+});
+
+function openShortlistQuoteDialog(records=selectedPresentationProducts(), options={}){
+  if(!records.length||shortlistQuoteDialog.open)return;
+  quoteRequestRecords=records;
+  quoteContext=options;
+  quoteLots=records.map(product=>({product,bundles:options.plan?0:window.LucraContainerCore.bundlePlan(product).length}));
+  shortlistQuoteForm.reset();
+  for(const field of shortlistQuoteForm.elements)field.setCustomValidity?.('');
+  const destination=document.querySelector('#quoteDelivery');
+  destination.required=Boolean(options.plan);
+  destination.value=options.plan?.destination||'';
+  document.querySelector('#quoteDeliveryLabel').textContent=t(options.plan?'quoteDestination':'quoteDestinationOptional');
+  document.querySelector('#shortlistQuoteTitle').textContent=t(options.plan?'quotePlan':'shortlistQuoteTitle');
+  document.querySelector('#selectedQuoteBundlesTitle').textContent=t(options.plan?'quotePlanQuantities':'selectedQuoteBundles');
+  document.querySelector('#quoteOptional').open=false;
+  for(const [id,channel] of [['emailShortlistQuote','email'],['whatsappShortlistQuote','whatsapp']]){
+    const preferred=channel===(options.channel||'email');
+    const button=document.getElementById(id);
+    button.className=preferred?'primary':'secondary';
+    if(preferred)button.parentElement.prepend(button);
+  }
+  renderShortlistQuoteItems();
   shortlistQuoteError.textContent='';
   shortlistQuoteDialog.showModal();
-  requestAnimationFrame(()=>shortlistQuoteForm.querySelector('input')?.focus());
+  document.querySelector('#shortlistQuoteTitle').focus();
 }
+
+function quoteFormError(field,copy){
+  shortlistQuoteError.textContent=copy;
+  field.focus();
+  if(field.validity.valid)field.setCustomValidity(copy);
+  field.reportValidity();
+  field.setCustomValidity('');
+  return null;
+}
+
 function collectShortlistQuoteRequest(){
-  const selected=quoteRequestRecords.length?quoteRequestRecords:selectedPresentationProducts();
-  if(!selected.length){shortlistQuoteError.textContent=t('quoteRequestMissingSelection');return null}
-  const quantityInputs=[...shortlistQuoteItems.querySelectorAll('[data-quote-quantity]')];
-  const items=selected.map(product=>{
-    const input=quantityInputs.find(item=>item.dataset.quoteQuantity===productKey(product));
-    return {product,quantity:Number(input?.value)};
-  });
-  if(items.some(item=>!Number.isInteger(item.quantity)||item.quantity<1)){
-    shortlistQuoteError.textContent=t('quoteRequestMissingQuantity');
-    return null;
+  const plan=quoteContext.plan;
+  const items=plan?quoteRequestRecords.map(product=>({product,label:plan.items.get(productKey(product))})):quoteItemsFromForm();
+  if(!plan){
+    for(const item of items){
+      if(!item.mode)return quoteFormError(item.row.querySelector('select'),t('quotePending'));
+      if(item.input.required&&!item.input.validity.valid)return quoteFormError(item.input,t('quoteAmountMissing'));
+    }
   }
-  if(!shortlistQuoteForm.checkValidity()){
-    shortlistQuoteError.textContent=t('quoteRequestMissingFields');
-    shortlistQuoteForm.reportValidity();
-    return null;
-  }
-  const formData=new FormData(shortlistQuoteForm);
-  return {selected,items,contactName:String(formData.get('contactName')||'').trim(),company:String(formData.get('company')||'').trim(),email:String(formData.get('email')||'').trim(),phone:String(formData.get('phone')||'').trim(),delivery:String(formData.get('delivery')||'').trim(),notes:String(formData.get('notes')||'').trim()};
+  const values=Object.fromEntries([...new FormData(shortlistQuoteForm)].map(([key,value])=>[key,String(value).trim()]));
+  const field=id=>document.getElementById(id);
+  if(!values.contactName)return quoteFormError(field('quoteContactName'),t('quoteNameMissing'));
+  if(plan&&!values.delivery)return quoteFormError(field('quoteDelivery'),t('quoteDestinationMissing'));
+  if(!values.email&&!values.phone)return quoteFormError(field('quoteEmail'),t('quoteContactMissing'));
+  if(!field('quoteEmail').validity.valid)return quoteFormError(field('quoteEmail'),field('quoteEmail').validationMessage);
+  if(values.phone&&!validQuotePhone(values.phone))return quoteFormError(field('quotePhone'),t('quotePhoneInvalid'));
+  return {...values,items,plan,selected:quoteRequestRecords};
 }
+
+function validQuotePhone(phone){
+  return /^\+?[\d(). -]+$/.test(phone) && /^\d{7,15}$/.test(phone.replace(/\D/g,''));
+}
+
 function shortlistQuoteRequestMessage(request){
   return [
     'Hello Lucra Marble,',
-    '',
-    'I would like to request a quote for the following lots:',
-    ...request.items.map((item,index)=>{
-      const code=item.product.code&&item.product.code!=='—'?` (${item.product.code})`:'';
-      return `${index+1}. Number of slabs: ${item.quantity} · ${item.product.name}${code}\n   Stock reference: ${productStock(item.product)}\n   Product page: ${publicCustomerProductUrl(item.product)}`;
-    }),
-    '',
-    'Customer details:',
+    request.plan?'I would like a quote for this container plan.':'I would like a quote for these lots.',
+    request.plan?.summary,
+    ...request.items.map((item,index)=>[
+      `${index+1}. ${item.product.name}${productBlockLabel(item.product)?` · ${productBlockLabel(item.product)}`:''}`,
+      `   Requested: ${item.label||quoteQuantityLabel(item)}`,
+      `   Stock reference: ${productStock(item.product)}${item.product.reserved?' · reserved, availability to be confirmed':''}`,
+      `   Product page: ${publicCustomerProductUrl(item.product)}`,
+    ].join('\n')),
     `Name: ${request.contactName}`,
+    request.email?`Email: ${request.email}`:'',
+    request.phone?`Phone / WhatsApp: ${request.phone}`:'',
+    request.delivery?`Delivery destination: ${request.delivery}`:'',
     request.company?`Company: ${request.company}`:'',
-    `Email: ${request.email}`,
-    `Phone / WhatsApp: ${request.phone}`,
-    `Delivery destination: ${request.delivery}`,
+    request.address?`Detailed delivery address: ${request.address}`:'',
+    request.project?`Project information: ${request.project}`:'',
     request.notes?`Additional notes: ${request.notes}`:'',
-    '',
-    `Shared list reference: ${publicCustomerCollectionUrl(request.selected)}`,
-    '',
-    'Please confirm current pricing, availability, and delivery information.',
+    request.plan?`Open container plan: ${request.plan.link(request.delivery)}`:
+      request.selected.length>1?`My List reference: ${publicCustomerCollectionUrl(request.selected)}`:'',
+    'Please confirm prices, availability, and delivery options.',
   ].filter(Boolean).join('\n');
 }
+
 function submitShortlistQuoteRequest(event){
   event.preventDefault();
-  const request=collectShortlistQuoteRequest();
+  const channel=event.submitter?.id==='whatsappShortlistQuote'?'whatsapp':'email';
+  const request=collectShortlistQuoteRequest(channel);
   if(!request)return;
-  const subject=`${t('quoteRequestSubject')} · ${request.items.length} ${t('bundles')} · Lucra Marble`;
-  shortlistQuoteDialog.close();
-  window.location.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shortlistQuoteRequestMessage(request))}`;
-}
-function sendShortlistQuoteViaWhatsApp(){
-  const request=collectShortlistQuoteRequest();
-  if(!request)return;
-  shortlistQuoteDialog.close();
-  openWhatsApp(shortlistQuoteRequestMessage(request));
+  const body=shortlistQuoteRequestMessage(request);
+  if(channel==='whatsapp'){openWhatsApp(body);return}
+  const subject=`${t(request.plan?'quotePlan':'quoteRequestSubject')} · Lucra Marble`;
+  const link=document.createElement('a');
+  link.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  link.click();
 }
 async function copyText(text,button,successText){
   const original=button.textContent;
@@ -1068,11 +1179,7 @@ async function shareCustomerProduct(){
   await copyText(summary,shareProductButton,t('copied'));
 }
 function requestProductQuote(){
-  if(!currentProduct)return;
-  const code=currentProduct.code&&currentProduct.code!=='—'?` · ${currentProduct.code}`:'';
-  const subject=`${t('quoteRequestSubject')} · Lucra Marble · ${currentProduct.name}${code}`;
-  const body=customerQuoteRequest(currentProduct);
-  window.location.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  if(currentProduct)openShortlistQuoteDialog([currentProduct]);
 }
 async function shareCustomerCollection(){
   const selected=selectedProducts();if(!selected.length)return;
@@ -1236,7 +1343,8 @@ const relatedMaterials=document.querySelector('#relatedMaterials');
 const emptyClearFilters=document.querySelector('#emptyClearFilters');
 const emptySearchHelp=document.querySelector('#emptySearchHelp');
 const emptyContactSales=document.querySelector('#emptyContactSales');
-emptyContactSales.href=`mailto:${lucraQuoteEmail}`;
+emptyContactSales.href=document.querySelector('#inventoryContactSales').href=`mailto:${lucraQuoteEmail}`;
+const inventoryContactHelp=document.querySelector('#inventoryContactHelp');
 emptyClearFilters.addEventListener('click',()=>{
   const keepSearch=Boolean(search.value.trim()&&activeFilterEntries().some(entry=>!['search','sort'].includes(entry.key)));
   resetAllFilters({keepSearch});
@@ -1244,6 +1352,7 @@ emptyClearFilters.addEventListener('click',()=>{
 });
 function renderEmptySearch(visible){
   empty.hidden=visible.length>0;
+  inventoryContactHelp.hidden=!empty.hidden;
   if(empty.hidden)return;
   const query=search.value.trim();
   const match=catalogueSearch().match(query);
@@ -1411,7 +1520,6 @@ copyShortlistButton.addEventListener('click',()=>copyText(shortlistSummary(),cop
 exportVisibleButton.addEventListener('click',downloadVisible);
 clearShortlistButton.addEventListener('click',()=>clearSalesShortlist());
 shortlistQuoteForm.addEventListener('submit',submitShortlistQuoteRequest);
-whatsappShortlistQuoteButton.addEventListener('click',sendShortlistQuoteViaWhatsApp);
 closeShortlistQuoteButton.addEventListener('click',()=>shortlistQuoteDialog.close());
 shortlistQuoteCloseButton.addEventListener('click',()=>shortlistQuoteDialog.close());
 
@@ -1762,7 +1870,7 @@ shareProductButton.addEventListener('click',shareCustomerProduct);
 shareCollectionButton.addEventListener('click',shareCustomerCollection);
 document.querySelector('#printProduct').addEventListener('click',()=>printProductSheet());
 document.querySelector('#requestQuote').addEventListener('click',requestProductQuote);
-document.querySelector('#whatsappProduct').addEventListener('click',()=>openWhatsApp(customerQuoteRequest(currentProduct)));
+document.querySelector('#whatsappProduct').addEventListener('click',()=>{if(currentProduct)openShortlistQuoteDialog([currentProduct],{channel:'whatsapp'})});
 document.querySelector('#compareClose').addEventListener('click',()=>compareDialog.close());
 document.querySelector('#closeCompare').addEventListener('click',()=>compareDialog.close());
 document.querySelector('#copyCompare').addEventListener('click',()=>copyText(shortlistSummary('Lucra Marble comparison'),copyCompareButton,'Copied'));

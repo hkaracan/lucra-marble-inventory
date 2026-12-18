@@ -90,8 +90,7 @@
     <section class="cb-quote" id="cbQuote" hidden>
       <label>Delivery destination <input id="cbDestination" autocomplete="off" maxlength="100" placeholder="City or port, country"></label>
       <div class="cb-quote-actions">
-        <button type="button" class="cb-primary" id="cbQuoteEmail" disabled>Quote by email</button>
-        <button type="button" class="cb-whatsapp" id="cbQuoteWhatsApp" disabled>Quote on WhatsApp</button>
+        <button type="button" class="cb-primary" id="cbReviewQuote" disabled>Review quote request</button>
       </div>
     </section>
     <p class="cb-foot" id="cbStartApproval">Estimated shipment plan · subject to logistics approval</p>
@@ -508,7 +507,7 @@
     $('cbShare').disabled = !state.lots.length;
     updateStartView();
     const canQuote = state.lots.some(item => products.has(item.id) && !core.needsReservedConfirmation(state, item.id, products.get(item.id)));
-    $('cbQuoteEmail').disabled = $('cbQuoteWhatsApp').disabled = $('cbJumpQuote').disabled = !canQuote;
+    $('cbReviewQuote').disabled = $('cbJumpQuote').disabled = !canQuote;
   }
 
   function setBundleCount(id, requested, includeReserved = false, target = active) {
@@ -706,9 +705,9 @@
     ($('cbTabs').hidden ? $('cbAddContainer') : $('cbTabs').querySelector('[aria-pressed="true"]')).focus();
   });
 
-  function shareUrl() {
+  function shareUrl(destination = $('cbDestination').value.trim(), snapshot = state) {
     const link = new URL(location.protocol === 'file:' ? publicBasePageUrl() : basePageUrl());
-    link.hash = 'plan=' + encodeURIComponent(JSON.stringify(draftWithDestination()));
+    link.hash = 'plan=' + encodeURIComponent(JSON.stringify({ ...snapshot, destination }));
     return link.href;
   }
   $('cbShare').addEventListener('click', async () => {
@@ -724,47 +723,39 @@
     }
   });
 
-  function quoteBody() {
-    const destination = $('cbDestination').value.trim();
-    if (!destination) {
-      $('cbDestination').setCustomValidity('Enter a delivery destination.');
-      $('cbDestination').focus();
-      $('cbDestination').reportValidity();
-      $('cbDestination').setCustomValidity('');
-      return '';
-    }
-    const loaded = shipment.plans.filter(plan => plan.units.length);
+  $('cbReviewQuote').addEventListener('click', () => {
     const counts = new Map();
+    const loaded = shipment.plans.filter(plan => plan.units.length);
     for (const plan of loaded) {
       for (const unit of plan.units) counts.set(unit.lotId, (counts.get(unit.lotId) ?? 0) + 1);
     }
-    const bundleCount = [...counts.values()].reduce((sum, count) => sum + count, 0);
+    const items = new Map();
+    const records = [];
+    for (const item of state.lots) {
+      const product = products.get(item.id);
+      if (!product || core.needsReservedConfirmation(state, item.id, product)) continue;
+      const units = shipment.selected.get(item.id) ?? [];
+      const count = item.qty ?? units.length;
+      const packed = counts.get(item.id) ?? 0;
+      records.push(product);
+      items.set(item.id, [
+        count ? plural(count, 'estimated bundle') : 'Quantity needs review',
+        units.length ? plural(units.reduce((sum, unit) => sum + unit.slabs, 0), 'slab') +
+          (units.length < count ? ' with packing data' : '') : '',
+        packed ? `${packed} placed` : '',
+        count > packed ? `${count - packed} pending fit or review` : '',
+      ].filter(Boolean).join(' · '));
+    }
+    const placed = loaded.reduce((sum, plan) => sum + plan.units.length, 0);
     const pending = shipment.unplaced.reduce((sum, issue) => sum + (issue.count ?? 0), 0);
-    const packedKg = loaded.reduce((sum, plan) => sum + plan.kg, 0);
-    const area = loaded.reduce((sum, plan) => sum + plan.area, 0);
-    const lotSummary = [...counts].slice(0, 3).map(([id, count]) => `${lotLabel(products.get(id))} × ${count}`);
-    if (counts.size > 3) lotSummary.push(`+${plural(counts.size - 3, 'more lot')}`);
-    return [
-      'Hello Lucra Marble, please quote this container plan.',
-      `Destination: ${destination}`,
-      loaded.length ? `${plural(loaded.length, 'container')} · ${plural(bundleCount, 'bundle')} · ${format.format(area)} m² · approx. ${roundKg(packedKg)}${loaded.some(plan => plan.config.securing == null) ? ' before final securing' : ''}` : '',
-      lotSummary.length ? `Lots: ${lotSummary.join(', ')}` : '',
-      pending ? `${plural(pending, 'bundle')} pending fit or review.` : '',
-      'Open container plan:',
-      shareUrl(),
-    ].filter(Boolean).join('\n');
-  }
-
-  $('cbQuoteEmail').addEventListener('click', () => {
-    const body = quoteBody();
-    if (!body) return;
-    const link = document.createElement('a');
-    link.href = `mailto:${lucraQuoteEmail}?subject=Lucra%20Marble%20container%20quote&body=${encodeURIComponent(body)}`;
-    link.click();
-  });
-  $('cbQuoteWhatsApp').addEventListener('click', () => {
-    const body = quoteBody();
-    if (body) openWhatsApp(body);
+    const summary = [
+      placed ? `${plural(loaded.length, 'loaded container')} · ${plural(placed, 'placed bundle')} · ${format.format(loaded.reduce((sum, plan) => sum + plan.area, 0))} m² · est. ${roundKg(loaded.reduce((sum, plan) => sum + plan.kg, 0))}` : 'No bundles placed yet',
+      pending ? `${plural(pending, 'bundle')} pending fit or review` : '',
+      shipment.unplaced.some(issue => !items.has(issue.lotId)) ? 'See the plan for lots that need stock or availability review' : '',
+    ].filter(Boolean).join(' · ');
+    const snapshot = structuredClone(state);
+    openShortlistQuoteDialog(records, {plan:{items, summary, destination:$('cbDestination').value.trim(),
+      link:destination=>shareUrl(destination,snapshot)}});
   });
   function openQuote() {
     if (compactLayout.matches) setMobilePanel('quote');

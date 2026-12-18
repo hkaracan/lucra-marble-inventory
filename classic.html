@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=ux-6" />
+  <link rel="stylesheet" href="styles.css?v=ux-9" />
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
   <link rel="stylesheet" href="ui/container-builder.css?v=ux-8">
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
@@ -242,9 +242,18 @@
         <div id="emptySearchActions" class="empty-search-actions">
           <button id="emptyClearFilters" type="button" class="secondary" data-i18n="clearFilters">Clear filters</button>
           <a id="emptySearchHelp" class="secondary" data-i18n="searchHelp">Request help finding this material</a>
-          <a id="emptyContactSales" class="primary" data-i18n="contactSales">Contact Sales</a>
         </div>
+        <section class="contact-help">
+          <h3 data-i18n="contactHelpTitle">Can’t find what you’re looking for?</h3>
+          <p class="contact-help-copy" data-i18n="contactHelpCopy">Send us a reference photo or tell us about your project. Our team can help you find suitable materials.</p>
+          <a id="emptyContactSales" class="primary" data-i18n="contactSales">Contact Sales</a>
+        </section>
       </div>
+      <section id="inventoryContactHelp" class="contact-help">
+        <h3 data-i18n="contactHelpTitle">Can’t find what you’re looking for?</h3>
+        <p class="contact-help-copy" data-i18n="contactHelpCopy">Send us a reference photo or tell us about your project. Our team can help you find suitable materials.</p>
+        <a id="inventoryContactSales" class="primary" data-i18n="contactSales">Contact Sales</a>
+      </section>
     </section>
   </main>
 
@@ -295,7 +304,7 @@
         <p id="galleryPhotoCoverage" class="gallery-photo-coverage" hidden></p>
         <div class="dialog-actions enquiry-actions">
           <button id="requestQuote" class="primary" type="button" data-i18n="requestQuote">Request a quote</button>
-          <button id="whatsappProduct" class="secondary" type="button" data-i18n="askLucraWhatsApp">Ask Lucra on WhatsApp</button>
+          <button id="whatsappProduct" class="secondary" type="button" data-i18n="quoteAskWhatsApp">Quote on WhatsApp</button>
         </div>
         <div class="lot-actions">
           <button id="gallerySave" type="button" class="secondary" aria-pressed="false" data-i18n="saveToMyList">Save to My List</button>
@@ -363,28 +372,34 @@
   <dialog id="shortlistQuoteDialog" class="quote-dialog" aria-labelledby="shortlistQuoteTitle">
     <div class="quote-shell">
       <button class="dialog-close" id="shortlistQuoteClose" type="button" aria-label="Close quote request">×</button>
-      <p class="eyebrow" data-i18n="shortlist">SHORTLIST</p>
-      <h2 id="shortlistQuoteTitle" data-i18n="shortlistQuoteTitle">Request a quote</h2>
-      <p class="quote-hint" data-i18n="shortlistQuoteHint">Send one enquiry for the selected lots, quantities, delivery destination, and contact details.</p>
-      <form id="shortlistQuoteForm">
+      <h2 id="shortlistQuoteTitle" data-i18n="shortlistQuoteTitle" tabindex="-1">Request a quote</h2>
+      <form id="shortlistQuoteForm" novalidate>
         <section class="quote-items-section" aria-labelledby="selectedQuoteBundlesTitle">
           <h3 id="selectedQuoteBundlesTitle" data-i18n="selectedQuoteBundles">Selected lots</h3>
-          <p class="quote-quantity-hint" data-i18n="quoteQuantityHint">Quantities start at one slab per lot. Edit them to match your request.</p>
           <p id="shortlistQuoteQuantitySummary" class="quote-quantity-summary" role="status" aria-atomic="true"></p>
           <div id="shortlistQuoteItems" class="quote-items"></div>
         </section>
         <div class="quote-form-grid">
-          <label><span data-i18n="contactName">Contact name</span><input id="quoteContactName" name="contactName" type="text" autocomplete="name" required /></label>
-          <label><span data-i18n="company">Company</span><input id="quoteCompany" name="company" type="text" autocomplete="organization" /></label>
-          <label><span data-i18n="email">Email</span><input id="quoteEmail" name="email" type="email" autocomplete="email" required /></label>
-          <label><span data-i18n="phone">Phone / WhatsApp</span><input id="quotePhone" name="phone" type="tel" autocomplete="tel" required /></label>
+          <label><span data-i18n="contactName">Contact name</span><input id="quoteContactName" name="contactName" autocomplete="name" maxlength="100" required></label>
+          <label><span id="quoteDeliveryLabel">Delivery city or country (optional)</span><input id="quoteDelivery" name="delivery" autocomplete="address-level2" maxlength="100"></label>
+          <p id="quoteContactHint" class="quote-contact-hint" data-i18n="quoteContactHint">Provide an email address or a WhatsApp number.</p>
+          <label><span data-i18n="email">Email</span><input id="quoteEmail" name="email" type="email" autocomplete="email" maxlength="160" aria-describedby="quoteContactHint"></label>
+          <label><span data-i18n="phone">Phone / WhatsApp</span><input id="quotePhone" name="phone" type="tel" autocomplete="tel" maxlength="45" aria-describedby="quoteContactHint"></label>
         </div>
-        <label class="quote-full-field"><span data-i18n="deliveryDestination">Delivery destination</span><input id="quoteDelivery" name="delivery" type="text" data-i18n-placeholder="deliveryPlaceholder" placeholder="City, country, or delivery address" autocomplete="street-address" required /></label>
-        <label class="quote-full-field"><span data-i18n="quoteNotes">Additional notes</span><textarea id="quoteNotes" name="notes" rows="3" data-i18n-placeholder="quoteNotesPlaceholder" placeholder="Project timing, finish, or other requirements"></textarea></label>
-        <p class="quote-error" id="shortlistQuoteError" role="alert" aria-live="polite"></p>
+        <details id="quoteOptional" class="quote-optional">
+          <summary data-i18n="quoteOptional">Optional project and delivery details</summary>
+          <div class="quote-form-grid">
+            <label><span data-i18n="company">Company</span><input id="quoteCompany" name="company" autocomplete="organization" maxlength="120"></label>
+            <label><span data-i18n="quoteAddress">Detailed delivery address</span><input id="quoteAddress" name="address" autocomplete="street-address" maxlength="200"></label>
+          </div>
+          <label class="quote-full-field"><span data-i18n="quoteProject">Project information</span><input id="quoteProject" name="project" maxlength="200"></label>
+          <label class="quote-full-field"><span data-i18n="quoteNotes">Additional notes</span><textarea id="quoteNotes" name="notes" rows="3" maxlength="600"></textarea></label>
+        </details>
+        <p class="quote-error" id="shortlistQuoteError" role="alert"></p>
+        <p class="quote-draft-hint" data-i18n="quoteDraftHint">Open a draft in your email app or WhatsApp. Review it there and send it to Lucra Marble.</p>
         <div class="dialog-actions quote-actions">
-          <button id="emailShortlistQuote" class="primary" type="submit" data-i18n="emailQuoteRequest">Email quote request</button>
-          <button id="whatsappShortlistQuote" class="secondary" type="button" data-i18n="whatsappQuoteRequest">Send request via WhatsApp</button>
+          <button id="emailShortlistQuote" class="primary" type="submit" data-i18n="quoteEmailDraft">Open email draft</button>
+          <button id="whatsappShortlistQuote" class="secondary" type="submit" data-i18n="quoteWhatsAppDraft">Open WhatsApp draft</button>
           <button id="closeShortlistQuote" class="quiet-button" type="button" data-i18n="cancel">Cancel</button>
         </div>
       </form>
@@ -401,9 +416,9 @@
   <script src="ui/container-cart.js?v=ux-8"></script>
   <script src="ui/material-search-aliases.js?v=1"></script>
   <script src="ui/inventory-search.js?v=1"></script>
-  <script src="app.js?v=ux-8"></script>
+  <script src="app.js?v=ux-9"></script>
   <script src="ui/container-selection.js?v=1"></script>
-  <script src="ui/container-builder.js?v=ux-8"></script>
+  <script src="ui/container-builder.js?v=ux-9"></script>
   <script src="ui/container-list.js?v=1"></script>
 </body>
 </html>

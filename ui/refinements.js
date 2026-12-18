@@ -13,73 +13,60 @@
   render = function(...args) { const result = originalRender(...args); updateFooter(); return result; };
   updateFooter();
 
+  // A lot quote is one browser-history layer above the gallery or My List.
   const quote = document.querySelector('#shortlistQuoteDialog');
-  const email = document.querySelector('#quoteEmail');
-  const phone = document.querySelector('#quotePhone');
-  email.required = false;
-  phone.required = false;
-  const hint = document.createElement('p');
-  hint.className = 'preview-contact-hint';
-  hint.id = 'quoteContactHint';
-  hint.textContent = 'Provide an email address or a phone / WhatsApp number. Only one is required.';
-  document.querySelector('.quote-form-grid').after(hint);
-  [email, phone].forEach(field => {
-    const describedBy = field.getAttribute('aria-describedby');
-    field.setAttribute('aria-describedby', [describedBy, hint.id].filter(Boolean).join(' '));
-    field.addEventListener('input', () => email.setCustomValidity(''));
-  });
-  const originalCollect = collectShortlistQuoteRequest;
-  collectShortlistQuoteRequest = function() {
-    email.setCustomValidity('');
-    if (!email.value.trim() && !phone.value.trim()) {
-      const message = 'Please provide an email address or a phone / WhatsApp number.';
-      document.querySelector('#shortlistQuoteError').textContent = message;
-      email.setCustomValidity(message);
-      email.reportValidity();
-      return null;
-    }
-    return originalCollect();
-  };
-
-  // A quote is one browser-history layer above bundle details or My list.
   const session = `quote-${Date.now()}`;
   let activeToken = null, serial = 0, replaying = false;
-  const quantities = new Map();
+  const drafts = new Map();
   const ownState = () => history.state?.__lucraQuote?.session === session ? history.state.__lucraQuote : null;
+  function rememberQuantities(token) {
+    const draft = drafts.get(token);
+    if (draft) draft.quantities = quoteItemsFromForm().map(({product,mode,input}) => ({key:productKey(product),mode,value:input?.value}));
+  }
   const originalOpen = openShortlistQuoteDialog;
-  openShortlistQuoteDialog = function(records = selectedPresentationProducts()) {
+  openShortlistQuoteDialog = function(records = selectedPresentationProducts(), options = {}) {
     const wasOpen = quote.open;
-    email.setCustomValidity('');
-    originalOpen(records);
+    originalOpen(records, options);
     if (!quote.open || replaying || wasOpen) return;
     activeToken = ++serial;
+    drafts.set(activeToken, {options});
     history.pushState({...history.state, __lucraQuote:{session, token:activeToken, keys:records.map(productKey)}}, '', location.href);
   };
   quote.addEventListener('close', () => {
-    if (activeToken !== null) quantities.set(activeToken, [...quote.querySelectorAll('[data-quote-quantity]')].map(field => ({key:field.dataset.quoteQuantity, value:field.value})));
-    if (ownState()?.token === activeToken) history.back();
+    if (quote.open || activeToken === null) return;
+    const token = activeToken;
+    rememberQuantities(token);
     activeToken = null;
+    if (ownState()?.token === token) history.back();
   });
   window.addEventListener('popstate', () => {
     const state = ownState();
-    if (!state) { if (quote.open) quote.close(); return; }
+    if (!state) {
+      if (quote.open) {
+        rememberQuantities(activeToken);
+        activeToken = null;
+        quote.close();
+      }
+      return;
+    }
     if (quote.open) return;
+    const draft = drafts.get(state.token);
+    if (draft?.options.plan && !document.querySelector('#cbWorkspace[open]')) return;
     const records = state.keys.map(key => products.find(product => productKey(product) === key)).filter(Boolean);
     replaying = true;
-    openShortlistQuoteDialog(records);
+    openShortlistQuoteDialog(records, draft?.options);
     replaying = false;
     if (!quote.open) return;
     activeToken = state.token;
-    for (const entry of quantities.get(activeToken) || []) {
-      const field = [...quote.querySelectorAll('[data-quote-quantity]')].find(field => field.dataset.quoteQuantity === entry.key);
-      if (field) field.value = entry.value;
+    const rows = new Map(quoteItemsFromForm().map(item => [productKey(item.product), item]));
+    for (const {key,mode,value} of draft?.quantities || []) {
+      const row = rows.get(key);
+      if (!row?.input) continue;
+      row.row.querySelector('select').value = mode;
+      row.input.value = value;
     }
     updateQuoteStockWarnings();
   });
-  const button = document.querySelector('#requestQuote');
-  button.removeEventListener('click', requestProductQuote);
-  requestProductQuote = function() { if (currentProduct) openShortlistQuoteDialog([currentProduct]); };
-  button.addEventListener('click', requestProductQuote);
 })();
 
 /* A listed size must fit both requirements on the same slab. */

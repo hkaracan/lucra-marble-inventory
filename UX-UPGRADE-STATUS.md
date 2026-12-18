@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work through 16 December 2026. Phases 1–10 are complete locally.
+Local beta work through 18 December 2026. Phases 1–11 are complete locally.
 
 ## Baseline
 
@@ -27,6 +27,8 @@ Local beta work through 16 December 2026. Phases 1–10 are complete locally.
 - The lot picker reuses catalogue material and block search. Complete your container recommends extra bundles for the active container using the existing weight and placement checks. Equipment settings and packing assumptions expand on demand. Fit and missing-data messages, unverified route limits, and final logistics approval stay visible in the plan.
 - **Phase 10** adds Search to the mobile bottom navigation. Save, WhatsApp, and Request a quote stay at the bottom of the gallery, and container controls sit next to the lot details. Two-column cards show a compact Bundles button that opens a quantity sheet with the existing planner controls. Two-lot comparison also works in phone landscape, with either lot replaceable in place.
 - The mobile Container Builder separates Plan, Materials, and Quote. The fixed summary updates with the active container’s placed weight, slabs, and area. The diagram supports touching a bundle or choosing it from the inspection dropdown. Narrow phones can zoom the diagram and swipe sideways. Responsive navigation, gallery actions, and forms account for safe-area insets and the keyboard’s visible viewport.
+- **Phase 11** uses one quote form from the gallery, comparison, My List, and Container Builder. Inventory enquiries require an explicit choice per lot for the entire lot, a slab count, an estimated bundle count where available, or an undecided quantity. The form shows stock separately and flags slab requests above the listed count. A name and valid email address or WhatsApp number are required. Delivery city or country is required for a container quote, and company, address, project information, and notes are optional.
+- Container enquiries carry the plan’s quantities and placement status. The draft link uses the delivery destination entered in the quote and preserves the saved planner draft. Email and WhatsApp open drafts that customers send themselves. Contact Sales appears below the catalogue and in empty results using the existing Lucra address.
 - The responsive layout is the default entry point. The opt-in Classic layout retains its original navigation and shares the updated cards and stock summary. Cards display thickness only if a positive numeric `thicknessMm` field is supplied by the source. The current snapshots have no verified thickness.
 
 ## Verification
@@ -40,6 +42,7 @@ Local beta work through 16 December 2026. Phases 1–10 are complete locally.
 - Phase 8 Chrome checks covered desktop, tablet, phones down to 320 px and phone landscape. Verified quantity presets, partial and incomplete stock, reserved lots, separate and saved plans, reconfirmation after a draft change, direct add and undo, and live quote totals. A large-selection check exercised background calculation, switching presets before completion, and saving a multi-container plan.
 - Phase 9 Chrome checks covered desktop, tablet, Classic, phone landscape and widths down to 320 px. Verified 20 ft bundle-space and 40 ft floor meters, over-limit feedback, diagram colour matching, lot search, missing packing and reserved-stock warnings, tab switching, and placement in the intended container after quick-add.
 - Phase 10 Chrome checks covered 320 px and 390 px phones, 844 × 390 landscape, tablet and desktop regressions. Verified search focus, separate filters, gallery and quote actions, two-column quantity and undo, mobile planner tabs and summary updates, diagram touch inspection and zoom, and landscape comparison. Keyboard resizing and landscape safe-area insets were simulated. Native iOS and Android keyboard, notch, and browser-toolbar behaviour remain unverified on physical devices.
+- Phase 11 Chrome checks covered desktop, 320 px and 390 px phones, phone landscape, tablet, and Classic. Verified all quantity modes, contact validation, optional fields, history restoration, plan destination and quantities, and both Contact Sales entry points. Email and WhatsApp handoffs were intercepted to check the draft contents without sending.
 - Local browser checks use saved inventory and locally cached product photos when available. Missing cached photos exercise the existing fallback. Enquiry actions are intercepted so no messages are sent.
 
 ## Search data and follow-up
@@ -51,7 +54,6 @@ Local beta work through 16 December 2026. Phases 1–10 are complete locally.
 
 ## Next phases
 
-11. Quotation and lead generation
 12. Verified visual material tags
 13. Performance and accessibility audit
 14. Full browser and customer-journey validation
