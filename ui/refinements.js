@@ -124,7 +124,7 @@
     if (count.missingArea) notes.push(`${count.missingArea} ${count.missingArea === 1 ? 'lot is' : 'lots are'} missing area data`);
     missing.textContent = notes.length ? `Totals include known stock only. ${notes.join('; ')}.` : '';
     missing.hidden = !notes.length;
-    document.querySelector('#presentationCollectionSummary').textContent = [count.area > 0 ? `Est. stone weight: ${Math.round(count.area*56)} kg` : '',collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
+    document.querySelector('#presentationCollectionSummary').textContent = [!count.missingArea && count.area > 0 ? `Est. stone weight: ${Math.round(count.area*56)} kg` : '',collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
     return result;
   };
   render();

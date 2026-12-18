@@ -11,15 +11,15 @@ python3 tools/build_material_categories.py
 python3 tools/build_material_categories.py --check
 ```
 
-Publish the JSON and generated `ui/material-categories.js` together and update its cache version in `index.html`. Unknown material names remain visible under All and are flagged for review in Sales mode; they are never automatically assigned to Marble. Case and whitespace differences are normalized, and the existing Sunset Dlomite name alias is respected.
+Publish the JSON and generated `ui/material-categories.js` together and update its cache version in `index.html`. Unconfirmed names appear in both Other and All and remain flagged for review in Sales mode. Other is a filter over the current inventory. It makes no assignment in the approved material file. The filter disappears when every name has an assignment and a saved Other selection then falls back to All. Case and whitespace differences are normalized, and the existing Sunset Dlomite name alias is respected.
 
-Category selection combines with the existing availability, search, dimensions and surface filters. Availability lives in Filters. Reset filters clears the category too. Personal category choices are remembered; opening a shared collection starts at All so the entire shared collection is visible.
+Category selection combines with the existing availability, search, dimensions and surface filters. Phones show availability in Filters. Larger screens also show it in the toolbar. Reset filters clears the category too. Personal category choices are remembered; opening a shared collection starts at All so the entire shared collection is visible.
 
 The classic layout, inventory synchronization, quote/share/print actions and saved collection membership are unchanged. Revert the category feature's merge commit with `git revert -m 1 <merge-sha>` to undo the feature independently.
 
 Additional customer-confirmed assignments: Red Travertine → Travertine; Brown Terazzo, Calacatta wave and Diana Royal → Marble.
 
-Customer-confirmed November 2, 2026: Appennino River, Calacatta Vintage, Caretta Caretta, Euromosa Garden, Luce Marone, Moon Cream, Silver River and Silver Roots are Marble. Future unmapped names remain under All and are listed in Sales → Data checks.
+Customer-confirmed November 2, 2026: Appennino River, Calacatta Vintage, Caretta Caretta, Euromosa Garden, Luce Marone, Moon Cream, Silver River and Silver Roots are Marble. Future unmapped names remain under All and Other and are listed in Sales → Data checks.
 
 Customer-confirmed November 30, 2026: Lifora Onyx (including Lifora Onyx Veincut) is Onyx; Tundra Grey Exclusive and Vanilla Beige are Marble. Category matching ignores a leading Sold status word, so Sold Amazonite and Sold Rosso Levanto retain Marble and Sold Karmania Traonyx retains Traonyx. This normalization applies only to category matching; bundle names, availability, stock totals, identities and customer lists are unchanged. Unknown materials still require an explicit assignment.
 

@@ -79,12 +79,16 @@ body.mobile-preview.search-keyboard-open :is(.catalogue-overview,.catalogue-tool
   .preview-nav #cbCartButton .catalogue-container-total:has(.catalogue-container-review) {background:#fdf1db;color:#714813}
   .preview-nav #cbCartButton .cb-cart-move {display:none}
   body.mobile-preview:not(.sales-mode):not(.search-keyboard-open) .controls {padding:0 0 4px;gap:10px}
+  body.mobile-preview[data-preview-columns="2"] .card .cb-card-compact {
+    border-radius:var(--action-radius);border-color:#c7ddd5;color:#15594f;
+    font-weight:600;padding-inline:10px
+  }
   .catalogue-toolbar {display:flex;align-items:center;gap:8px;margin:4px 0 8px}
   .catalogue-quick-filters {flex:1;min-width:0}
   .catalogue-quick-filters:empty {display:none}
   .catalogue-quick-filters .filters {overflow-x:auto;padding:2px 3px;scrollbar-width:thin}
   .catalogue-quick-filters .filter {flex:none;padding-inline:10px;font:600 12px/1.2 "DM Sans",sans-serif}
-  body.mobile-preview .catalogue-view-controls select {max-width:134px;font:500 13px/1.2 "DM Sans",sans-serif}
+  body.mobile-preview .catalogue-view-controls select {max-width:158px;padding-inline:6px;font:500 13px/1.2 "DM Sans",sans-serif}
   .catalogue-view-controls label>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   body.mobile-preview .site-header .brand {flex:0 1 auto;min-width:0}
   .catalogue-overview {margin-bottom:10px}
@@ -93,6 +97,28 @@ body.mobile-preview.search-keyboard-open :is(.catalogue-overview,.catalogue-tool
 }
 
 @media (max-width:720px) {
+  /* Keep the familiar search-first phone header. Sort and status controls
+     move into the filter sheet and retain their original event handlers. */
+  body.mobile-preview .catalogue-toolbar {display:none}
+  body.mobile-preview .catalogue-overview .preview-catalogue-meta {order:-1;margin-bottom:8px}
+  .catalogue-overview .catalogue-stock-snapshot {width:100%;max-width:410px;justify-content:space-between}
+  .catalogue-overview .catalogue-stock-snapshot > div {flex-direction:column-reverse;gap:0}
+  .catalogue-overview .catalogue-stock-snapshot > div+div::after {content:none}
+  .catalogue-stock-snapshot dt::first-letter {text-transform:uppercase}
+  .catalogue-stock-snapshot dd {font-size:13px}
+  body.mobile-preview #previewExplore>span:first-child {display:grid;place-items:center;height:30px}
+  body.mobile-preview .preview-photo-position {left:auto;right:10px;bottom:10px;transform:none;padding:4px 9px;font-size:11px;font-variant-numeric:tabular-nums}
+  body.mobile-preview .active-filter-label {display:none}
+  body.mobile-preview .active-filter-chips {margin-bottom:8px}
+  body.mobile-preview .active-filter-chips .filter-chip {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  #previewFilters .filter.active {background:var(--navy);border-color:var(--navy);color:white}
+  #previewFilters .advanced-filters label:has(#sortSelect) {grid-column:1/-1}
+  #previewFilters .advanced-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+  #previewFilters .advanced-filters label {min-width:0}
+  #previewFilters .advanced-filters label[hidden],#previewFilters #clearFilters {display:none}
+  /* The clear button only needs its reserved space while a query is present. */
+  body.mobile-preview .search:has(#searchInput:placeholder-shown) {padding-right:12px}
+
   body.mobile-preview .site-header .brand img {max-width:100%;height:auto}
   body.mobile-preview[data-preview-columns="2"] .card-heading {display:grid;gap:4px}
   body.mobile-preview[data-preview-columns="2"] .card-info {display:grid;gap:4px}
@@ -100,6 +126,15 @@ body.mobile-preview.search-keyboard-open :is(.catalogue-overview,.catalogue-tool
   body.mobile-preview[data-preview-columns="2"] .card-specs {font-size:11px}
   .card-actions .cb-quick-add,.card-actions .similar-stock {padding-inline:7px;font-size:12px}
   .card-actions .cb-quick-add svg {width:17px;height:17px}
+}
+
+@media (max-width:380px) {
+  body.mobile-preview .search:has(#searchInput:placeholder-shown) {padding-inline:10px;gap:6px}
+  .catalogue-overview .catalogue-stock-snapshot {font-size:11px;column-gap:3px}
+  #previewFilters .preview-sheet-body {padding:18px 16px}
+  #previewFilters .preview-sheet-footer {padding-inline:16px;gap:8px}
+  #previewFilters .preview-sheet-footer button {padding-inline:12px}
+  body.mobile-preview #searchInput::placeholder {font-size:13px}
 }
 
 @media (max-width:1024px) and (max-height:500px) and (orientation:landscape) {

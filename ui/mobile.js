@@ -1,5 +1,6 @@
 /* Presentation-only adapter. All inventory actions stay in the original app.js. */
 (() => {
+  const phone = matchMedia('(max-width:720px)');
   const mobile = matchMedia('(max-width:1024px)');
   const $ = selector => document.querySelector(selector);
   if (!$('#productGrid') || !$('#previewFilters')) return;
@@ -96,7 +97,8 @@
   searchRow.className = 'preview-search-row';
   const slots = new Map();
   const statuses = $('#inventoryFilters');
-  const quickFilters = new Set(['search','material-category','status','sort']);
+  const visibleOnPhone = new Set(['search','material-category']);
+  const quickFilters = new Set([...visibleOnPhone,'status','sort']);
   const statusSection = document.createElement('section');
   statusSection.className = 'preview-sheet-status';
   statusSection.innerHTML = '<h3>Availability</h3>';
@@ -193,13 +195,21 @@
 
   desktopList.addEventListener('click', () => openSheet(listSheet));
 
+  const controls = $('.controls');
+  const controlsSlot = document.createComment('desktop search and categories');
+  controls.before(controlsSlot);
+  function arrangeSearch() {
+    if (phone.matches) $('.catalog-head').before(controls);
+    else controlsSlot.after(controls);
+  }
+  phone.addEventListener('change', () => { arrangeSearch(); update(); });
+
   function arrange() {
     closeSheets();
     arrangeViewControls();
     if (mobile.matches && containerNav.parentElement !== mobileNav) mobileNav.append(containerNav);
     if (!mobile.matches && containerNav.parentElement === mobileNav) containerNavSlot.after(containerNav);
     if (mobile.matches) {
-      const controls = $('.controls');
       controls.prepend(searchRow);
       moveTo($('.search'), searchRow);
       moveTo(filterToggle, searchRow);
@@ -256,7 +266,8 @@
     setText(desktopListCount, String(total));
     desktopList.setAttribute('aria-label', `${t('myListNav')} · ${countLabel(total,'bundleSingular','bundles')}`);
     setText($('#previewApply'), `Show ${$('#resultCount').dataset.lotCount || 'lots'}`);
-    const count = activeFilterEntries().filter(entry => !quickFilters.has(entry.key)).length;
+    const visible = phone.matches ? visibleOnPhone : quickFilters;
+    const count = activeFilterEntries().filter(entry => !visible.has(entry.key)).length;
     setText(filterCount, String(count));
     filterCount.hidden = count === 0;
     if (mobile.matches) {
@@ -302,7 +313,9 @@
           position.setAttribute('aria-live', 'polite');
           card.querySelector('.card-image').append(position);
         }
-        setText(position, `Photo ${catalogImageIndex(product, images) + 1} of ${images.length}`);
+        const number = catalogImageIndex(product, images) + 1;
+        const label = `Photo ${number} of ${images.length}`;
+        setText(position, phone.matches ? `${number} / ${images.length}` : label);
       });
     }
   }
@@ -486,5 +499,6 @@
   }, true);
   $('#copyLink').title = 'Copy the current page link';
   $('#shareProduct').title = 'Share the public link and lot details';
+  arrangeSearch();
   arrange();
 })();

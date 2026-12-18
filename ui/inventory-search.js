@@ -63,12 +63,19 @@
         const code = prefix + digits;
         const exact = entries.filter(entry => entry.code === code);
         const matching = exact.length ? exact : entries.filter(entry => entry.code.startsWith(code));
-        return { products: matching.map(entry => entry.product), ambiguousCode: false };
+        if (matching.length) return { products: matching.map(entry => entry.product), ambiguousCode: false };
       }
-      const text = query.replace(/\b([a-z]+) (\d+)\b/g, '$1$2');
-      const named = entries.filter(entry => [...entry.terms].some(term => `${term} ${entry.code}`.trim().includes(text)));
+      // Join only a spaced block suffix. Keep numbers in names like Onyx 5508 intact.
+      const suffix = query.match(/\b([a-z]+) (\d+)$/);
+      const matches = (term, code) => {
+        const label = `${term} ${code}`.trim();
+        if (label.includes(query)) return true;
+        if (!suffix || !code.startsWith(suffix[1] + suffix[2])) return false;
+        return label.includes(query.slice(0, suffix.index) + suffix[1] + suffix[2]);
+      };
+      const named = entries.filter(entry => [...entry.terms].some(term => matches(term, entry.code)));
       if (named.length) return { products: named.map(entry => entry.product), ambiguousCode: false };
-      const grouped = entries.filter(entry => entry.group && `${entry.group} ${entry.code}`.trim().includes(text));
+      const grouped = entries.filter(entry => entry.group && matches(entry.group, entry.code));
       return { products: grouped.map(entry => entry.product), ambiguousCode: false, groupOnly: grouped.length>0 };
     }
 

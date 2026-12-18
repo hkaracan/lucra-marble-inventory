@@ -35,7 +35,7 @@
     photoValue.previousElementSibling.textContent = t(photos === 1 ? 'slabPhoto' : 'slabPhotos');
     const areaValue = snapshot.querySelector('[data-stock="area"]');
     areaValue.textContent = area === null ? '—' : `${numberFormat.format(area)} m²`;
-    areaValue.previousElementSibling.textContent = t(missingArea && area !== null ? 'knownListedArea' : 'listedArea');
+    areaValue.previousElementSibling.textContent = t(missingArea && area !== null ? 'knownArea' : 'listedArea');
     snapshot.hidden = false;
   };
 })();

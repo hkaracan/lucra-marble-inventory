@@ -15,3 +15,20 @@ test('unknown stock and unfinished or invalid quantities do not invent a limit',
  assert.match(warning('46','45'),/Only 45/);
 });
 test('warning follows the selected interface language',()=>{context.language='tr';assert.match(warning(46,45),/yalnızca 45 plaka/);context.language='en';});
+
+test('photo-only counts cannot create stock warnings or container quantities',()=>{
+ const stockSource=source.slice(source.indexOf('function listedSlabCount('),source.indexOf('function normalizeLiveProduct('));
+ const {bundlePlan}=require('../ui/container-core.js');
+ const stock=vm.runInNewContext('('+stockSource.trim()+')');
+ const lot={pcs:8,lines:[],images:Array(8),photoCheck:{expectedSlabs:8},packingList:null};
+ for(const product of [lot,{...lot,packingList:'List.pdf',photoCheck:{expectedSlabs:null}}]){
+   const pcs=stock(product);
+   assert.equal(pcs,null);
+   assert.equal(warning(9,pcs),'');
+   assert.deepEqual(bundlePlan({...product,pcs}),[]);
+ }
+ assert.equal(stock({...lot,packingList:'List.xlsx'}),8);
+ assert.equal(stock({...lot,lines:[{pcs:8}]}),8);
+ assert.equal(stock({...lot,pcs:10}),10);
+ assert.equal(stock({pcs:8}),8);
+});

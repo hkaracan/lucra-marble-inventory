@@ -31,7 +31,7 @@ function load(names, options = {}) {
   const app = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
   vm.runInContext(app.match(/function canonicalProductName\(value\)\{[\s\S]*?\n\}/)[0], context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'categories.js'), 'utf8'), context);
-  return {context, review: nodes.get('#healthSummary').previous};
+  return {context, bar: nodes.get('#inventoryFilters').previous, review: nodes.get('#healthSummary').previous};
 }
 
 function results(context, category) {
@@ -60,6 +60,7 @@ test('unknown materials remain visible under All and flagged for review', () => 
   assert.match(review.textContent, /2 material names need a category/);
   assert.doesNotMatch(review.textContent, /Sold Amazonite/);
   assert.deepEqual(results(context, 'marble'), ['Sold Amazonite']);
+  assert.deepEqual(results(context, 'other'), ['Sold Unconfirmed Stone', 'Unconfirmed Stone']);
   assert.equal(results(context, 'all').length, 3);
 });
 
@@ -69,4 +70,21 @@ test('shared collections start at All while personal category choice is retained
   const {context} = load(names, {saved: 'onyx', shared: true});
   assert.equal(context.window.LucraMaterialCategory.get(), 'all');
   assert.equal(context.filteredProducts().length, 2);
+});
+
+test('Other follows the full inventory and falls back to All once every name is approved', () => {
+  const {context, bar} = load(['Amazonite', 'Future lot'], {saved:'other'});
+  const button = bar.children.find(item => item.dataset.category === 'other');
+  assert.equal(button.hidden, false);
+  assert.equal(button.attributes['aria-pressed'], 'true');
+  assert.equal(context.filteredProducts().length, 1);
+  context.resetAllFilters();
+  assert.equal(context.filteredProducts().length, 2);
+  button.handlers.click();
+  assert.equal(context.activeFilterEntries()[0].label, 'Material: Other');
+  context.products.pop();
+  context.render();
+  assert.equal(button.hidden, true);
+  assert.equal(context.window.LucraMaterialCategory.get(), 'all');
+  assert.equal(context.filteredProducts().length, 1);
 });

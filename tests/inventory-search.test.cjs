@@ -53,3 +53,15 @@ test('material names take priority over group terms, and group-only matches are 
   assert.deepEqual(search.match('Tundra Gray').products, [tundra]);
   assert.deepEqual(search.match('White Collection'), {products:[groupOnly], ambiguousCode:false, groupOnly:true});
 });
+
+test('keeps numeric words in catalogue names and still joins spaced block codes', () => {
+  const onyx = {name:'Onyx 5508', code:'K5508'};
+  const terra = {name:'Bronz Terra 2053', code:'—'};
+  const search = createIndex([onyx, terra]);
+  for (const query of ['Onyx 5508', 'Onyx 55', 'Onyx 5508 K 5508', 'K 5508', '5508']) {
+    assert.deepEqual(search.match(query).products, [onyx], query);
+  }
+  assert.deepEqual(search.match('Bronz Terra 2053').products, [terra]);
+  assert.deepEqual(search.match('Terra 2053').products, [terra]);
+  assert.deepEqual(search.match('K 2053').products, []);
+});

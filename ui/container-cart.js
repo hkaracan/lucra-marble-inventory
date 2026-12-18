@@ -59,9 +59,11 @@
     const original = lotControl(id, lot, detail);
     if (!compact) return original;
     const count = qty(id);
+    const action = lot.units.length ? 'Choose bundle quantity' : 'Packing details needed';
+    const caption = lot.units.length ? 'Bundles' : 'Packing details';
     return `<span class="cb-card-full">${original}</span>
       <button type="button" class="cb-card-compact secondary" data-cb-open-quantity aria-haspopup="dialog" aria-controls="cbQuantitySheet"
-        aria-label="${escape(lotLabel(lot))} · ${count ? plural(count, 'bundle') + ' selected' : 'Choose bundle quantity'}">${count ? plural(count, 'bundle') : 'Bundles'}</button>`;
+        aria-label="${escape(lotLabel(lot))} · ${count ? plural(count, 'bundle') + ' selected' : action}">${count ? plural(count, 'bundle') : caption}</button>`;
   }
 
   function markup(id, { detail = false, compact = false } = {}) {

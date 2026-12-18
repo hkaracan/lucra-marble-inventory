@@ -24,14 +24,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=ux-9" />
-  <link rel="stylesheet" href="ui/mobile.css?v=ux-8" />
+  <link rel="stylesheet" href="ui/mobile.css?v=ux-9" />
 <script src="ui/layout-choice.js?v=6181a0ccec"></script>
   <link rel="stylesheet" href="ui/qr-labels.css?v=1">
   <link rel="stylesheet" href="ui/sales-workspace.css?v=ea1ba945b248">
   <link rel="stylesheet" href="ui/list-undo.css?v=212b768f678f">
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
   <link rel="stylesheet" href="ui/container-builder.css?v=ux-8">
-  <link rel="stylesheet" href="ui/catalogue.css?v=ux-5">
+  <link rel="stylesheet" href="ui/catalogue.css?v=ux-6">
   <link rel="stylesheet" href="ui/product-gallery.css?v=ux-8">
   <link rel="stylesheet" href="ui/my-list.css?v=ux-8">
 </head>
@@ -105,7 +105,7 @@
       </div>
       <div class="catalogue-toolbar">
         <div id="catalogQuickFilters" class="catalogue-quick-filters"></div>
-        <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
+        <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><svg class="phone-filter-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
         <div id="catalogueViewControls" class="catalogue-view-controls"></div>
       </div>
       <div class="advanced-filters" id="advancedFilters" aria-label="More inventory filters">
@@ -411,18 +411,18 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-client.js?v=20260930-01"></script>
   <script src="ui/sizing.js?v=6f49d8278ac1"></script>
-  <script src="ui/inventory-statistics.js?v=ux-1"></script>
+  <script src="ui/inventory-statistics.js?v=ux-2"></script>
   <script src="ui/container-core.js?v=inventory-planner-1"></script>
   <script src="ui/container-display.js?v=ux-8"></script>
-  <script src="ui/container-cart.js?v=ux-8"></script>
+  <script src="ui/container-cart.js?v=ux-9"></script>
   <script src="ui/material-search-aliases.js?v=1"></script>
-  <script src="ui/inventory-search.js?v=1"></script>
-  <script src="app.js?v=ux-9"></script>
+  <script src="ui/inventory-search.js?v=2"></script>
+  <script src="app.js?v=ux-10"></script>
   <script src="ui/container-selection.js?v=1"></script>
   <script src="ui/container-builder.js?v=ux-9"></script>
   <script src="ui/container-list.js?v=1"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
-    <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true">▦</span><span class="preview-nav-label" data-i18n="inventoryNav">Inventory</span></button>
+    <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span class="preview-nav-label" data-i18n="inventoryNav">Inventory</span></button>
     <button type="button" id="previewSearch" aria-controls="searchInput"><span class="preview-nav-search-icon" aria-hidden="true"></span><span class="preview-nav-label" data-i18n="searchNav">Search</span></button>
     <button type="button" id="previewList" aria-haspopup="dialog" aria-controls="previewListDialog"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span><span class="preview-nav-label" data-i18n="myListNav">My List</span></button>
   </nav>
@@ -436,8 +436,8 @@
     <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the heart on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
   <script src="ui/material-categories.js?v=c10d1246e668"></script>
-  <script src="ui/categories.js?v=ux-2"></script>
-  <script src="ui/mobile.js?v=ux-8"></script>
+  <script src="ui/categories.js?v=ux-3"></script>
+  <script src="ui/mobile.js?v=ux-9"></script>
   <script src="ui/browsing.js?v=ux-4"></script>
   <script src="ui/list-comparison.js?v=ux-8"></script>
   <script src="ui/reliability.js?v=ux-3"></script>
@@ -445,9 +445,9 @@
 
   <script src="ui/discovery.js?v=ux-2"></script>
   <script src="ui/quality.js?v=9400bdf5ea"></script>
-<script src="ui/refinements.js?v=ux-9"></script>
-<script src="ui/analytics-policy.js?v=e893c749abb4"></script>
-<script src="ui/analytics.js?v=ux-9"></script>
+<script src="ui/refinements.js?v=ux-10"></script>
+<script src="ui/analytics-policy.js?v=7293e8d5464a"></script>
+<script src="ui/analytics.js?v=ux-10"></script>
   <script src="ui/qr-labels.js?v=1"></script>
   <script src="ui/sales-workspace.js?v=ux-2"></script>
   <script src="ui/list-undo.js?v=ux-1"></script>
