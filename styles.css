@@ -488,3 +488,9 @@ body:not(.sales-mode) .card-collection-toggle {width:44px;height:44px;min-height
 
 .quote-quantity-summary {margin:4px 0 8px;color:var(--muted);font-size:13px;line-height:1.4}
 .quote-quantity-summary {color:var(--navy);font-weight:650}
+
+body > footer,body > footer > :is(p,span),body .eyebrow, #emptySearchDetail { color:#526570; }
+#advancedFilters { --muted:#526570; }
+@media(prefers-reduced-motion:reduce) {
+  html,body *,body *::before,body *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; animation-iteration-count:1 !important; }
+}

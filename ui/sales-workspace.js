@@ -125,7 +125,10 @@
   tabs.addEventListener('keydown',event=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;event.preventDefault();const order=['stock','lists','checks'],i=order.indexOf(active);activate(event.key==='Home'?'stock':event.key==='End'?'checks':order[(i+(event.key==='ArrowRight'?1:2))%3]);});
   const originalVisible=salesVisibleProducts;salesVisibleProducts=function(...args){const rows=originalVisible(...args);return active==='lists'?rows.filter(p=>shortlist.has(productKey(p))):rows;};
   const originalRender=render;render=function(...args){if(hasLoadedInventory&&pendingFilters){applyFilters(pendingFilters);pendingFilters=null;}const result=originalRender(...args);if(!hasLoadedInventory)update();return result;};
-  const originalDashboard=renderSalesDashboard;renderSalesDashboard=function(...args){const result=originalDashboard(...args);update();return result;};
+  const originalDashboard=renderSalesDashboard;renderSalesDashboard=function(...args){const result=originalDashboard(...args);
+    if(document.body.classList.contains('sales-mode'))update();
+    else rememberFilters();
+    return result;};
   // Shared filter controls retain independent state for each staff view.
   const filterIds=['searchInput','sortSelect','minArea','maxArea','minSlabs','maxSlabs','dimensionFilter',...Object.keys(catalogueFacetFields),'packingFilter','mediaFilter','minSlabLength','minSlabWidth'];
   const snapshot=()=>({fields:Object.fromEntries(filterIds.map(id=>[id,$('#'+id).value])),status:currentFilter,category:window.LucraMaterialCategory.get(),salesSearch,salesSort,salesQuickFilter,showMissingPackingValue});

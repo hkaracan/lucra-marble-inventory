@@ -63,7 +63,7 @@
     const caption = lot.units.length ? 'Bundles' : 'Packing details';
     return `<span class="cb-card-full">${original}</span>
       <button type="button" class="cb-card-compact secondary" data-cb-open-quantity aria-haspopup="dialog" aria-controls="cbQuantitySheet"
-        aria-label="${escape(lotLabel(lot))} · ${count ? plural(count, 'bundle') + ' selected' : action}">${count ? plural(count, 'bundle') : caption}</button>`;
+        aria-label="${count ? plural(count, 'bundle') + ' selected' : caption + '. ' + action} · ${escape(lotLabel(lot))}">${count ? plural(count, 'bundle') : caption}</button>`;
   }
 
   function markup(id, { detail = false, compact = false } = {}) {
@@ -103,7 +103,7 @@
       const badge = selectedBundles
         ? `<span class="catalogue-container-number">${selectedBundles}</span><span class="catalogue-container-unit"> ${selectedBundles===1?'bundle':'bundles'}</span>`
         : '<span class="catalogue-container-review">Review</span>';
-      chip.insertAdjacentHTML('beforeend', `<span class="catalogue-container-total" aria-hidden="true">${badge}</span>`);
+      chip.insertAdjacentHTML('beforeend', ` <span class="catalogue-container-total" aria-hidden="true">${badge}</span>`);
     }
     if (!responsive && hasSelection) {
       chip.insertAdjacentHTML('beforeend', `<span class="cb-cart-count" aria-hidden="true">${selectedBundles||'!'}</span>`);
@@ -115,7 +115,7 @@
       needsReview && selectedBundles ? 'Selections need review' : '',
       canMove ? 'Bundles can move to an earlier container' : '',
     ].filter(Boolean).join(' · ');
-    chip.setAttribute('aria-label', hasSelection ? `Container Builder · ${summary}` : 'Container Builder');
+    chip.setAttribute('aria-label', hasSelection ? `Container Builder ${summary}` : 'Container Builder');
     chip.title = hasSelection ? summary : 'Open Container Builder';
     chip.disabled = !records;
   }
@@ -345,8 +345,10 @@
   document.addEventListener('DOMContentLoaded', openLinkedPlan);
 
   function reload() {
-    state = load(state);
+    const next = load(state);
     openedRoute = '';
+    if (JSON.stringify(next) === JSON.stringify(state)) return;
+    state = next;
     if (records) refreshPlan();
   }
   window.addEventListener('storage', event => { if (event.key === core.draftKey) reload(); });

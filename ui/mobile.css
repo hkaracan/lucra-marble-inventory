@@ -71,7 +71,7 @@
   .freshness-badge{border-radius:20px;letter-spacing:0;text-transform:none}
   .preview-nav{position:fixed;bottom:0;left:0;right:0;z-index:25;display:flex;justify-content:space-around;gap:8px;padding:8px 14px max(8px,env(safe-area-inset-bottom));border-top:1px solid #e9edef;background:rgba(255,255,255,.97);backdrop-filter:blur(12px)}
   .preview-nav button{flex:1;display:flex;align-items:center;flex-direction:column;gap:4px;min-height:58px;padding:3px;border:0;background:none;color:var(--muted);font:500 12px "DM Sans";cursor:pointer}
-  .preview-nav button[aria-current="page"]{color:#079eb9}
+  .preview-nav button[aria-current="page"]{color:#096c81}
   .preview-nav button[hidden]{display:none}
   .preview-nav button>span{position:relative;font-size:29px;line-height:30px}
   .preview-nav small{position:absolute;right:-16px;top:0;font:700 10px "DM Sans";padding:3px 5px;min-width:18px;border-radius:12px;color:white;background:#079eb9}
@@ -302,7 +302,7 @@ body.mobile-preview .card-collection-toggle>span:first-child{display:inline-flex
   body.mobile-preview .preview-catalogue-meta #publicCatalogueFreshness{flex:1;min-width:0}
   .preview-catalogue-meta .preview-availability-info{flex:none;margin:0}
   .preview-catalogue-meta .preview-availability-info>summary{width:44px;justify-content:center}
-  .preview-catalogue-meta .preview-availability-label{display:none}
+  .preview-catalogue-meta .preview-availability-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .preview-catalogue-meta .preview-availability-info>.preview-availability-note{left:auto;right:0}
   body.mobile-preview[data-preview-columns="2"] .card-media-meta{display:none}
   body.mobile-preview[data-preview-columns="2"] .card-info{padding-top:10px;gap:4px}
@@ -539,3 +539,6 @@ body.mobile-preview.search-keyboard-open:not([data-preview-columns="1"]) .card-i
     display:block; padding:4px 8px; min-height:44px; width:100%; text-align:center; font-size:12px;
   }
 }
+
+body.mobile-preview .preview-footer-staff #modeSwitch { color:#53646e; }
+body.mobile-preview .card-product-link:focus-visible::after { outline:3px solid #205970; outline-offset:2px; }

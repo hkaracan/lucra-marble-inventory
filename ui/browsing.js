@@ -91,7 +91,10 @@
       view.setAttribute('aria-label', `View ${product.name}`);
       if (photo?.src) view.innerHTML = `<img src="${escapeHtml(photo.thumbSrc || photo.src)}" alt="" loading="lazy">`;
       else view.textContent = 'View';
-      view.addEventListener('click', () => openProduct(productKey(product)));
+      view.addEventListener('click', () => {
+        view.focus({preventScroll:true});
+        openProduct(productKey(product));
+      });
       row.prepend(view);
       const stock = document.createElement('small');
       stock.textContent = productStock(product);
@@ -110,7 +113,7 @@
           const to = keys.indexOf(productKey(other));
           [keys[from], keys[to]] = [keys[to], keys[from]];
           presentationSelection.clear(); keys.forEach(key => presentationSelection.add(key));
-          savePresentationSelection(); render();
+          savePresentationSelection(); renderPresentationCollection();
           requestAnimationFrame(() => {
             decorateList();
             const newRow = [...$('#presentationCollectionItems').children].find(item => item.dataset.previewReview === productKey(product));
@@ -161,40 +164,34 @@
 
   const controlIds = ['searchInput', 'sortSelect', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', ...Object.keys(catalogueFacetFields)];
   const saved = read('lucraResponsiveBrowsing', {});
-  let restored = false, knownProducts;
+  let restored = false;
   function saveBrowsing() {
-    if (!restored || sharedCollectionActive) return;
+    if (!restored || sharedCollectionActive || document.body.classList.contains('sales-mode')) return;
     write('lucraResponsiveBrowsing', {
       fields:Object.fromEntries(controlIds.map(id => [id, $('#' + id).value])),
       status:currentFilter,
       photos:[...catalogImageIndexes].map(([key, index]) => ({key, fileId:catalogSlabImages(products.find(product => productKey(product) === key) || {})[index]?.fileId, index})),
     });
   }
-  function restoreBrowsing() {
-    if (!hasLoadedInventory) return;
-    if (knownProducts === products) return;
-    knownProducts = products;
-    if (!restored) {
-      if (!sharedCollectionActive) controlIds.forEach(id => {
-        const field = $('#' + id), value = restoredCatalogFilterValue(id,saved.fields);
-        if (typeof value !== 'string') return;
-        if (field.tagName !== 'SELECT' || !field.closest('label')?.hidden && [...field.options].some(option => option.value === value)) field.value = value;
-      });
-      if (!sharedCollectionActive && saved.status) setCatalogStatusFilter(saved.status);
-      (saved.photos || []).forEach(entry => {
-        const product = products.find(item => productKey(item) === entry.key);
-        if (!product) return;
-        const images = catalogSlabImages(product);
-        const matching = entry.fileId ? images.findIndex(image => image.fileId === entry.fileId) : entry.index;
-        if (Number.isInteger(matching) && matching >= 0 && matching < images.length) catalogImageIndexes.set(entry.key, matching);
-      });
-      restored = true;
-      render();
-    }
-  }
-  // The original async inventory load renders the grid after its live data arrives.
-  new MutationObserver(() => {restoreBrowsing(); saveBrowsing();}).observe(grid, {childList:true, subtree:true, attributes:true, attributeFilter:['data-photo-file-id']});
-  document.addEventListener('input', saveBrowsing);
-  document.addEventListener('change', saveBrowsing);
+  // Restore once, after the facet options exist but before building any cards.
+  grid.addEventListener('catalogue-ready', () => {
+    restored = true;
+    if (document.body.classList.contains('sales-mode')) return;
+    if (!sharedCollectionActive) controlIds.forEach(id => {
+      const field = $('#' + id), value = restoredCatalogFilterValue(id,saved.fields);
+      if (typeof value !== 'string') return;
+      if (field.tagName !== 'SELECT' || !field.closest('label')?.hidden && [...field.options].some(option => option.value === value)) field.value = value;
+    });
+    if (!sharedCollectionActive && saved.status) setCatalogStatusFilter(saved.status);
+    (saved.photos || []).forEach(entry => {
+      const product = products.find(item => productKey(item) === entry.key);
+      if (!product) return;
+      const images = catalogSlabImages(product);
+      const matching = entry.fileId ? images.findIndex(image => image.fileId === entry.fileId) : entry.index;
+      if (Number.isInteger(matching) && matching >= 0 && matching < images.length) catalogImageIndexes.set(entry.key, matching);
+    });
+  }, {once:true});
+  grid.addEventListener('catalogue-rendered', saveBrowsing);
+  grid.addEventListener('catalogue-photo', saveBrowsing);
   window.addEventListener('pagehide', saveBrowsing);
 })();

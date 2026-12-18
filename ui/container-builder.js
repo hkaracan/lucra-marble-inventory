@@ -190,6 +190,7 @@
     return choices.filter(([id, lot]) => lot && lot.units.length > quantity(id));
   }
 
+  let pickerOptions;
   function renderPicker() {
     const selected = $('cbInventory').value;
     const choices = pickerLots(pickerScope);
@@ -206,9 +207,13 @@
       : 'No inventory lots currently have bundles available to add.')
       : visible.length ? '' : result?.ambiguousCode ? 'More than one block has that number. Include its letter prefix.'
       : 'No lots match this search.';
-    $('cbInventory').innerHTML = '<option value="">Choose a lot</option>' +
+    const options = '<option value="">Choose a lot</option>' +
       visible.map(([id, lot]) => `<option value="${escape(id)}">${escape(lotLabel(lot))}${lot.reserved ? ' · Reserved' : ''}</option>`).join('');
-    $('cbInventory').value = selected;
+    if (options !== pickerOptions) {
+      pickerOptions = options;
+      $('cbInventory').innerHTML = options;
+      $('cbInventory').value = selected;
+    }
     if ($('cbInventory').selectedIndex < 0) $('cbInventory').selectedIndex = 0;
     renderAddCount();
   }
@@ -485,7 +490,7 @@
       if (index >= 0) active = index;
     }
     active = Math.max(0, Math.min(active, shipment.plans.length - 1));
-    if (exiting?.index !== active) exiting = null;
+    if (exiting?.index !== active || matchMedia('(prefers-reduced-motion: reduce)').matches) exiting = null;
     if (!state.lots.some(item => item.id === highlighted)) highlighted = null;
     $('cbShareFeedback').replaceChildren();
     renderPlacement(automaticAdded, feedback);
@@ -578,8 +583,7 @@
     if (id && restoreSize) {
       const item = state.lots.find(lot => lot.id === id);
       item.adjustments = item.adjustments.filter(change => change.slot !== Number(restoreSize.dataset.restoreSize));
-      persist();
-      render();
+      render({ nextShipment: persist() });
       $('cbPlacement').focus({ preventScroll: true });
       return;
     }
@@ -671,6 +675,7 @@
     }
   });
   function editConfig(field, value, updateControls) {
+    if (state.containers[active][field] === value) return;
     state.containers[active][field] = value;
     render({ updateControls, nextShipment: persist() });
   }

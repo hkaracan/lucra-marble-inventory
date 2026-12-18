@@ -1,6 +1,6 @@
 # Inventory UX upgrade status
 
-Local beta work through 18 December 2026. Phases 1–12 are implemented locally. Visual assignments are deferred for staff review.
+Local beta work through 18 December 2026. Phases 1–13 are implemented locally. Visual assignments are deferred for staff review.
 
 ## Baseline
 
@@ -46,7 +46,16 @@ Local beta work through 18 December 2026. Phases 1–12 are implemented locally.
 - The catalogue and Classic share the availability and visual filters. The customer gallery and comparison show visual attributes only when present. The header and search layout are retained.
 - Local Chrome checks covered phone and desktop status filters, a two-lot shared link, quote text, staff view switching with a simulated session, and Classic. Temporary test assignments exercised combined colour, pattern, intensity, category, availability, search and reset behaviour. Browser tests and examples are separate from catalogue assignments.
 
-## Verification
+## Phase 13
+
+- Saving a lot updates its own control, My List and the gallery. Filtering retains cards for matching lots. The catalogue discards removed cards and rebuilds rows on inventory, language or sharing changes. Customer searches no longer generate hidden staff rows.
+- The website fetches inventory JSON once. Opening a local HTML file still loads the embedded snapshot script. A loading message and reserved space for inventory statistics keep the controls steady during startup.
+- The grid measures one card for responsive photo sizing. It prioritizes the first row and loads the rest on demand. The gallery preloads only adjacent photos in the same section with a four-image limit. Slow connections and data saver skip preloading. Closing the gallery releases its image and preload references.
+- The planner reuses unchanged picker options and avoids an extra calculation when restoring a partial bundle. The changes leave packing logic, stock and capacity limits intact.
+- The filters, comparison, drawer controls and footer have clearer labels, focus behaviour and contrast. The gallery returns focus to the originating lot even when WebKit leaves the clicked button unfocused. Reduced motion skips the departing bundle animation.
+- A local Chrome comparison used the same 66-lot snapshot and 12 alternating saves and removals at each width. At 390 px the median time through synchronous layout fell from 30.4 ms to about 2.3 ms. At 1366 px it fell from 31.1 ms to 1.3 ms. The 792 card replacements dropped to zero at each width. This measures a local interaction with cached or unavailable media, excluding network and paint time. It does not predict real device load times.
+
+## Earlier verification
 
 - Passed 67 Node tests, 46 Python tests and the material taxonomy check. Chrome covered ten viewports from 320 × 568 to 2560 × 1440, including landscape, with a separate 320 px two-column check. At 1366 × 768 the first photo started at 343 px, down from 710 px on the same checkout. Across tested desktop sizes it started at 341–346 px.
 - Browser checks covered density and sort persistence, search and filters, photo navigation and gallery keyboard focus, direct and shared links, empty My List, Save, quote opening, reserved enquiries, bundle selection, and the integrated planner and quote at 390 px and 1440 px. Staff filter ownership was exercised with a simulated session. Live sign-in, remote media delivery and Safari/Firefox remain unverified.
@@ -69,7 +78,6 @@ Local beta work through 18 December 2026. Phases 1–12 are implemented locally.
 
 ## Next phases
 
-13. Performance and accessibility audit
 14. Full browser and customer-journey validation
 15. Beta deployment and report
 

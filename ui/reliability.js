@@ -27,7 +27,7 @@ function previewSavedChanges(records, inventory) {
   };
   const notice = document.createElement('details');
   notice.className = 'preview-availability-info';
-  notice.innerHTML = '<summary aria-label="About catalogue availability"><span aria-hidden="true">ⓘ</span><span class="preview-availability-label">Availability info</span></summary><p class="preview-availability-note"></p>';
+  notice.innerHTML = '<summary><span aria-hidden="true">ⓘ</span><span class="preview-availability-label">Availability info</span></summary><p class="preview-availability-note"></p>';
   const noticeText = notice.querySelector('p');
   const phoneNotice = matchMedia('(max-width:720px)');
   function arrangeAvailabilityInfo() {

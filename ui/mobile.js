@@ -125,7 +125,9 @@
   }
   function openSheet(sheet) {
     closeSheets();
-    lastFocus = document.activeElement;
+    lastFocus = sheet === filterSheet ? filterToggle :
+      document.activeElement?.matches('.preview-list-review, #desktopMyList, #previewList') ? document.activeElement :
+      mobile.matches ? $('#previewList') : desktopList;
     if (sheet === filterSheet) {
       moveTo(statuses, statusSection);
       moveTo(filterPanel, $('#previewFilterBody'));
@@ -148,6 +150,7 @@
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) sheet.close();
     });
     sheet.addEventListener('close', () => {
+      if (sheet.open) return;
       if (sheet === filterSheet) {
         // A queued close event may run after staff view has taken ownership.
         if (!document.body.classList.contains('sales-mode')) {
@@ -160,7 +163,7 @@
       if (sheet === listSheet) restore(selectionPanel);
       arrangeViewControls();
       update();
-      lastFocus?.focus();
+      if (!document.querySelector('dialog[open]')) lastFocus?.focus({preventScroll:true});
     });
   });
   filterToggle.addEventListener('click', event => {
@@ -188,7 +191,7 @@
   });
   $('#previewList').addEventListener('click', () => {
     if (document.body.classList.contains('sales-mode')) {
-      $('.sales-tools').scrollIntoView({behavior:'smooth'});
+      $('.sales-tools').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
       $('#shortlistSelect')?.focus({preventScroll:true});
     } else openSheet(listSheet);
   });
@@ -264,7 +267,7 @@
     $('#previewList').hidden = sharedCollectionActive;
     desktopList.hidden = sharedCollectionActive;
     setText(desktopListCount, String(total));
-    desktopList.setAttribute('aria-label', `${t('myListNav')} · ${countLabel(total,'bundleSingular','bundles')}`);
+    setText($('#desktopListSummary'),countLabel(total,'bundleSingular','bundles'));
     setText($('#previewApply'), `Show ${$('#resultCount').dataset.lotCount || 'lots'}`);
     const visible = phone.matches ? visibleOnPhone : quickFilters;
     const count = activeFilterEntries().filter(entry => !visible.has(entry.key)).length;
@@ -277,7 +280,8 @@
       filterToggle.removeAttribute('aria-haspopup');
       filterToggle.setAttribute('aria-controls', 'advancedFilters');
     }
-    filterToggle.setAttribute('aria-label', count ? `${t('moreFilters')} · ${count} active` : t('moreFilters'));
+    const filterLabel = filterToggle.querySelector('[data-i18n]').textContent;
+    filterToggle.setAttribute('aria-label', count ? `${filterLabel} · ${count} active` : filterLabel);
     saveBar.hidden = !mobile.matches || sales;
     if (mobile.matches && !sales) {
       for (const action of galleryActions) {
@@ -296,35 +300,35 @@
     if (currentProduct) {
       $('#bundleLines').classList.toggle('preview-empty-section', !currentProduct.lines?.length && !currentProduct.packingList);
     }
-    {
-      document.querySelectorAll('.card-collection-toggle').forEach(button => {
-        if (!button.firstElementChild.querySelector('.preview-heart')) button.firstElementChild.innerHTML = heartIcon;
-        button.title = button.getAttribute('aria-pressed') === 'true' ? 'Saved to My List · Remove' : 'Add to My List';
-      });
-      document.querySelectorAll('#productGrid .card').forEach(card => {
-        const product = products.find(item => productKey(item) === card.dataset.productId);
-        if (!product) return;
-        const images = catalogSlabImages(product);
-        if (images.length < 2) return;
-        let position = card.querySelector('.preview-photo-position');
-        if (!position) {
-          position = document.createElement('span');
-          position.className = 'preview-photo-position';
-          position.setAttribute('aria-live', 'polite');
-          card.querySelector('.card-image').append(position);
-        }
-        const number = catalogImageIndex(product, images) + 1;
-        const label = `Photo ${number} of ${images.length}`;
-        setText(position, phone.matches ? `${number} / ${images.length}` : label);
-      });
-    }
   }
-  // Renders and asynchronous data refreshes remain owned by the original app.
-  ['#productGrid', '#resultCount', '#dialogName', '#presentationCollectionTitle'].forEach(selector => {
-    const node = $(selector);
-    if (node) new MutationObserver(update).observe(node, {childList:true});
+  function decorateCard(card) {
+    const button = card.querySelector('.card-collection-toggle');
+    if (button) {
+      if (!button.firstElementChild.querySelector('.preview-heart')) button.firstElementChild.innerHTML = heartIcon;
+      button.title = button.getAttribute('aria-pressed') === 'true' ? 'Saved to My List · Remove' : 'Add to My List';
+    }
+    const product = cardProducts.get(card);
+    if (!product) return;
+    const images = catalogSlabImages(product);
+    if (images.length < 2) return;
+    let position = card.querySelector('.preview-photo-position');
+    if (!position) {
+      position = document.createElement('span');
+      position.className = 'preview-photo-position';
+      position.setAttribute('aria-live', 'polite');
+      card.querySelector('.card-image').append(position);
+    }
+    const number = catalogImageIndex(product, images) + 1;
+    setText(position, phone.matches ? `${number} / ${images.length}` : `Photo ${number} of ${images.length}`);
+  }
+  // A photo swipe, quantity change or favourite should never rescan the entire grid.
+  $('#productGrid').addEventListener('catalogue-cards', event => event.detail.forEach(decorateCard));
+  $('#productGrid').addEventListener('catalogue-photo', event => decorateCard(event.detail));
+  phone.addEventListener('change', () => catalogCards.forEach(decorateCard));
+  const controlsObserver = new MutationObserver(update);
+  ['#resultCount', '#dialogName', '#presentationCollectionTitle'].forEach(selector => {
+    controlsObserver.observe($(selector), {childList:true});
   });
-  new MutationObserver(update).observe($('#productGrid'), {subtree:true, childList:true, attributes:true, attributeFilter:['data-photo-file-id']});
   if (document.body) new MutationObserver(update).observe(document.body, {attributes:true,attributeFilter:['class']});
   new MutationObserver(update).observe($('#productDialog'), {attributes:true,attributeFilter:['class']});
 
@@ -457,14 +461,10 @@
   const originalToggleSelection = togglePresentationSelection;
   togglePresentationSelection = (key, selected) => {
     const changed = presentationSelection.has(key) !== selected;
-    const restoreFocus = document.activeElement?.closest('.card-collection-toggle')?.dataset.productId === key;
     originalToggleSelection(key, selected);
     // Shared list Undo handles removals/clearing; retain the existing add notification.
     if (changed && selected && !window.LucraListUndoHasPending?.()) notifySelection(key);
     else if (changed) {clearTimeout(toastTimer);if(toast.matches(':popover-open'))toast.hidePopover();undoSelection=null;}
-    if (restoreFocus) requestAnimationFrame(() => {
-      [...gridNode.querySelectorAll('.card-collection-toggle')].find(button => button.dataset.productId === key)?.focus({preventScroll:true});
-    });
   };
   gridNode.addEventListener('pointerdown', event => {
     if (!mobile.matches || event.pointerType === 'mouse' || event.target.closest('button')) return;

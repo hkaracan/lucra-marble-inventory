@@ -132,8 +132,8 @@
           <button type="button" data-comparison-step="1" aria-label="Next photo for ${name}">›</button>
         </div>` : '<span class="comparison-photo-count" hidden></span>';
       return `<th scope="col" data-comparison-lot="${key}">
-        <button type="button" class="preview-comparison-photo" data-compare-gallery="${key}" aria-label="View gallery for ${name}">
-          <span class="comparison-image"><img alt="" loading="lazy" decoding="async" hidden><span class="comparison-photo-placeholder">Photo unavailable</span></span>
+        <button type="button" class="preview-comparison-photo" data-compare-gallery="${key}" aria-label="Open gallery for ${escapeHtml(optionText(product))}">
+          <span class="comparison-image"><img alt="" loading="lazy" decoding="async" hidden><span class="comparison-photo-placeholder" aria-hidden="true">Photo unavailable</span></span>
           <span class="comparison-gallery-label">Open gallery</span>
         </button>
         ${photos}
@@ -215,6 +215,7 @@
     sessionPhotos.clear();
     difference.checked = false;
     renderComparison();
+    openButton.focus({preventScroll:true});
     dialog.showModal();
   });
   difference.addEventListener('change',renderRows);
@@ -244,12 +245,15 @@
       sessionPhotos.set(key,(photoIndex(product)+Number(button.dataset.comparisonStep)+product.images.length)%product.images.length);
       setPhoto(header,product);
     } else if (button.hasAttribute('data-compare-gallery')) {
+      // WebKit does not focus buttons on a pointer click. Remember this exact lot.
+      button.focus({preventScroll:true});
       openProduct(key);
       if (gallery.open && currentProduct && productKey(currentProduct) === key && product.images.length) {
         imageIndex = photoIndex(product);
         updateGallery();
       }
     } else if (button.hasAttribute('data-comparison-quote')) {
+      button.focus({preventScroll:true});
       openShortlistQuoteDialog([product]);
     } else if (button.hasAttribute('data-comparison-remove')) {
       included = included.filter(id => id !== key);

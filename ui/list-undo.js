@@ -24,7 +24,8 @@
       shortlistLists[action.name]=restore(action.before,action.after,current,allowed);
       if(activeShortlistName===action.name)shortlist=new Set(shortlistLists[action.name]);saveShortlist();
     }
-    render();announce.textContent=language==='tr'?'Kaldırılan lotlar geri yüklendi.':'Removed lots restored.';
+    if(action.kind==='customer')refreshPresentationSelection();else render();
+    announce.textContent=language==='tr'?'Kaldırılan lotlar geri yüklendi.':'Removed lots restored.';
   });
   dismiss.addEventListener('click',forget);
   const customerToggle=togglePresentationSelection;togglePresentationSelection=function(id,selected){const before=[...presentationSelection];const result=customerToggle(id,selected);if(!selected)remember('customer',before,[...presentationSelection]);return result;};
