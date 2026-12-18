@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {runInNewContext} from 'node:vm';
 import './build.mjs';
 const {default: worker} = await import('./dist/worker.mjs');
 const request = (path, options) => new Request(new URL(path, 'https://lucra-sales.example.workers.dev'), options);
@@ -49,26 +50,32 @@ test('verified staff receive a complete self-hosted application without a second
   assert.equal((await get('/data/inventory.json', staff, {method: 'POST'})).status, 405);
 });
 
-test('only fixed feeds are read without caller credentials or user-controlled redirects', async t => {
-  const sent = [];
-  t.mock.method(globalThis, 'fetch', async (url, opts) => {
-    sent.push(new Request(url, opts));
-    return Response.json({products: []});
-  });
+test('the private host never proxies stock or receives stock query parameters', async t => {
+  const network = t.mock.method(globalThis, 'fetch', async () => { throw Error('unexpected request'); });
   for (const name of ['inventory', 'sync_history', 'sync_status']) {
-    const path = '/data/' + name + '.json';
-    const response = await get(path + '?code=private', staff, {headers: {Cookie: 'secret', Authorization: 'private'}});
-    assert.deepEqual(await response.json(), {products: []});
-    const req = sent.at(-1);
-    assert.equal(req.url, 'https://inventory.lucramarble.com' + path);
-    assert.deepEqual([...req.headers], []);
-    assert.equal(req.redirect, 'error');
-    assert.equal(req.method, 'GET');
+    assert.equal((await get('/data/' + name + '.json')).status, 404);
   }
-  assert.equal(sent.length, 3);
+  const policy = (await get('/')).headers.get('Content-Security-Policy');
+  assert.match(policy, /connect-src 'self' https:\/\/inventory\.lucramarble\.com\/data\/(?:;|$)/);
+  assert.equal(network.mock.callCount(), 0);
 });
 
-test('bad origin responses never serve a sign-in page or stale stock', async t => {
-  t.mock.method(globalThis, 'fetch', async () => new Response('<html>error</html>'));
-  assert.equal((await get('/data/inventory.json')).status, 502);
+test('sales reads only the three public JSON feeds without credentials, referrers or redirects', async () => {
+  const js = await (await get('/app.js')).text();
+  const base = js.match(/const publicSiteBase = [^;]+;/)[0];
+  const load = js.slice(js.indexOf('async function fetchPublishedSnapshot()'), js.indexOf('function fetchPublishedScriptSnapshot()'));
+  const sent = [];
+  const read = runInNewContext(base + load + 'fetchPublishedSnapshot', {fetch: async (url, options) => {
+    sent.push({url, options});
+    return Response.json({products: []});
+  }});
+  assert.deepEqual((await read()).data, {products: []});
+  assert.deepEqual(sent.map(({url}) => url.split('?')[0]), ['inventory', 'sync_history', 'sync_status']
+    .map(name => 'https://inventory.lucramarble.com/data/' + name + '.json'));
+  for (const {url,options} of sent) {
+    assert.match(url, /\?ts=\d+$/);
+    assert.deepEqual({...options}, {cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'});
+  }
+  const unavailable = runInNewContext(base + load + 'fetchPublishedSnapshot', {fetch: async () => new Response('', {status:502})});
+  await assert.rejects(unavailable(), /No published inventory/);
 });

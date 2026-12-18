@@ -19,7 +19,9 @@ The deployment uses a direct module Worker. Do not attach a Static Assets bindin
 which would prevent the module from receiving the Access identity. Upload the
 built Worker only, or use Wrangler from this directory with wrangler.jsonc.
 No inventory dump, environment credentials, Supabase client or analytics is
-included. Only the three read-only public inventory feeds are fetched at runtime.
+included. The browser reads the three published JSON files directly from
+inventory.lucramarble.com/data/ without authentication cookies or referrers.
+The Worker does not relay requests or keep a second copy of stock.
 The staff site has separate browser storage. Old shortlists remain on the
 inventory origin. Review any existing lists before retiring the old entry point.
 

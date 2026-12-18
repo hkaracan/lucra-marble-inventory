@@ -2095,12 +2095,14 @@ function localSnapshotNeedsRefresh(data){
 }
 async function fetchPublishedSnapshot(){
   const stamp=Date.now();
-  const inventoryResponse=await fetch(`${publicSiteBase}data/inventory.json?ts=${stamp}`,{cache:'no-store'});
+  // Public JSON only. Never send the sales session or follow redirects to a login page.
+  const options={cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'};
+  const inventoryResponse=await fetch(`${publicSiteBase}data/inventory.json?ts=${stamp}`,options);
   if(!inventoryResponse.ok)throw new Error('No published inventory');
   const data=await inventoryResponse.json();
   const [historyData,statusData]=await Promise.all([
-    fetch(`${publicSiteBase}data/sync_history.json?ts=${stamp}`,{cache:'no-store'}).then(response=>response.ok?response.json():null).catch(()=>null),
-    fetch(`${publicSiteBase}data/sync_status.json?ts=${stamp}`,{cache:'no-store'}).then(response=>response.ok?response.json():null).catch(()=>null),
+    fetch(`${publicSiteBase}data/sync_history.json?ts=${stamp}`,options).then(response=>response.ok?response.json():null).catch(()=>null),
+    fetch(`${publicSiteBase}data/sync_status.json?ts=${stamp}`,options).then(response=>response.ok?response.json():null).catch(()=>null),
   ]);
   return {data,historyData,statusData};
 }
@@ -2123,7 +2125,9 @@ function fetchPublishedScriptSnapshot(){
       if(!hasLoadedInventory)render();
       try{
         let data,historyData=null,statusData=null,inventorySource='Local snapshot';
-        if(location.protocol==='file:'){
+        if(salesUnlocked){
+          ({data,historyData,statusData}=await fetchPublishedSnapshot());
+        }else if(location.protocol==='file:'){
           if(!window.LUCRA_INVENTORY){
             await new Promise((resolve,reject)=>{
               const snapshot=document.createElement('script');

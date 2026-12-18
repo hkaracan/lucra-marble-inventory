@@ -58,7 +58,7 @@ const csp = [
   "script-src 'self'", "script-src-attr 'unsafe-hashes' " + imageHandlers.join(' '),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com", "img-src 'self' data: blob: https:",
-  "form-action 'self'", "connect-src 'self'",
+  "form-action 'self'", "connect-src 'self' https://inventory.lucramarble.com/data/",
 ].join('; ');
 const source = read('worker.mjs') +
   '\nconst csp = ' + JSON.stringify(csp) + ';\nconst files = ' + JSON.stringify(files, null, 2) + ';\n';
