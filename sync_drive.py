@@ -620,6 +620,27 @@ def _packing_mapping(rows: list[list]) -> dict | None:
                 "sqm": sqm_col,
             }
 
+    # Some sheets label only the bundle subtotal column. Require both the
+    # multiline block reference and slab labels, and reconcile the grand total.
+    for start, row in enumerate(rows):
+        if len(row) < 10 or not re.fullmatch(r"[A-Z]+\d+\s+\d+\.\s*BUNDLE", str(row[0] or "").strip(), re.I):
+            continue
+        if not any(len(header) >= 10 and _header_text(header[9]) == "bundle m2" for header in rows[:start]):
+            continue
+        if not _header_text(row[1]).startswith("slab no ") or not looks_like_surface_type(row[2]):
+            continue
+        for total in rows[start + 1:]:
+            if len(total) < 9 or any(str(x or "").strip() for x in total[:7]):
+                continue
+            pcs, area = _numeric(total[7]), _numeric(total[8])
+            if pcs and area and pcs > 0 and area > 0:
+                return {
+                    "start": start, "block": 0, "finish": 2, "material": 3,
+                    "width": 5, "height": 6, "pcs": 7, "sqm": 8,
+                    "expected": (pcs, _round_area(area)),
+                }
+        return None
+
     # A few packing lists have no labels at all, but their first data row has
     # a block reference followed by finish/material text and four numeric
     # columns: width, length, pcs, sqm.
@@ -721,6 +742,9 @@ def parse_packing_list(content: bytes) -> dict:
         )
     total_pcs = sum(line["pcs"] for line in lines if isinstance(line["pcs"], (int, float)))
     total_sqm = _round_area(sum(line["sqm"] for line in lines if isinstance(line["sqm"], (int, float))))
+    if "expected" in mapping and (total_pcs, total_sqm) != mapping["expected"]:
+        return {"lines": [], "totalPcs": None, "totalSqm": None,
+                "parseWarning": "Slab rows do not match the declared packing totals."}
     if not total_pcs and declared_total_pcs:
         total_pcs = declared_total_pcs
     if not total_sqm and declared_total_sqm:
@@ -731,7 +755,57 @@ def parse_packing_list(content: bytes) -> dict:
     return result
 
 
-def collect_media(items: list[dict[str, str]]) -> tuple[list, list, list, dict | None, str | None, str | None, list[dict[str, str]]]:
+def _pdf_bundle_rows(table, lot_code=None):
+    """Read the ruled Turkish bundle table. Merged cells start a new bundle."""
+    header = ["BUNDLE NO", "", "", "YÜKSEKLİK", "UZUNLUK", "ADET", "M2", "BUNDLE M2"]
+    rows = [[str(cell or "").strip() for cell in row] for row in table if any(row)]
+    if len(rows) < 3 or rows[0] != header or any(len(row) != 8 for row in rows):
+        raise ValueError("Unrecognized PDF packing table.")
+    footer = rows[-1]
+    lines = []
+    bundles = {}
+    block = None
+    for code, finish, material, height, width, pcs, area, subtotal in rows[1:-1]:
+        if code:
+            if code in bundles or not re.fullmatch(r"[A-Z]+\d+", code):
+                raise ValueError("Invalid PDF bundle number.")
+            if lot_code and lot_code != "—" and not re.fullmatch(re.escape(lot_code) + r"\d{4}", code):
+                raise ValueError("PDF bundle number does not match the lot.")
+            block = code
+            bundles[block] = [_numeric(subtotal), 0]
+        elif not block or subtotal:
+            raise ValueError("Incomplete PDF bundle.")
+        height, width, pcs, area = map(_numeric, (height, width, pcs, area))
+        if not material or not finish or not all(isinstance(n, int) and n > 0 for n in (height, width, pcs)):
+            raise ValueError("Incomplete PDF packing row.")
+        # The footer includes fractional cm² conversions before rounding. Adding
+        # printed line areas instead can incorrectly change the last decimal.
+        cm2 = height * width * pcs
+        if _round_area(cm2 / 10000) != area:
+            raise ValueError("PDF area does not match slab dimensions.")
+        bundles[block][1] += cm2
+        lines.append({"block": block, "finish": finish, "surfaceType": normalize_surface_type(finish),
+                      "material": material, "widthCm": width, "heightCm": height, "pcs": pcs, "sqm": area})
+    if any(_round_area(cm2 / 10000) != subtotal for subtotal, cm2 in bundles.values()):
+        raise ValueError("PDF bundle area does not match its rows.")
+    count = sum(line["pcs"] for line in lines)
+    area = _round_area(sum(cm2 for _, cm2 in bundles.values()) / 10000)
+    if any(footer[:5]) or list(map(_numeric, footer[5:])) != [count, area, area]:
+        raise ValueError("PDF packing totals do not match the rows.")
+    return {"lines": lines, "totalPcs": count, "totalSqm": area}
+
+
+def parse_packing_pdf(content: bytes, lot_code=None) -> dict:
+    import pdfplumber
+
+    with pdfplumber.open(io.BytesIO(content)) as pdf:
+        tables = pdf.pages[0].extract_tables() if len(pdf.pages) == 1 else []
+    if len(tables) != 1:
+        raise ValueError("Expected a single PDF packing table.")
+    return _pdf_bundle_rows(tables[0], lot_code)
+
+
+def collect_media(items: list[dict[str, str]], *, lot_code=None) -> tuple[list, list, list, dict | None, str | None, str | None, list[dict[str, str]]]:
     slab_images, extra_images, videos = [], [], []
     camera_images = []
     nested_folders = []
@@ -740,9 +814,14 @@ def collect_media(items: list[dict[str, str]]) -> tuple[list, list, list, dict |
     packing_name = None
     packing_file_id = None
 
+    pending_pdfs = []
+
     def read_packing(item):
         nonlocal packing, packing_name, packing_file_id
         if packing and packing.get("lines"):
+            return
+        if item["name"].lower().endswith(".pdf"):
+            pending_pdfs.append(item)
             return
         packing_name = item["name"]
         packing_file_id = item["id"]
@@ -782,9 +861,10 @@ def collect_media(items: list[dict[str, str]]) -> tuple[list, list, list, dict |
             else:
                 extra_images.append({"label": label, "fileId": item["id"], "name": name, "compact": bool(nested_folder_name)})
             return
-        if VIDEO_PATTERN.search(name):
+        if item.get("kind") == "video" or VIDEO_PATTERN.search(name):
             prefix = f"{nested_folder_name} · " if nested_folder_name else ""
-            videos.append({"label": f'{prefix}{name.rsplit(".", 1)[0].strip()}', "fileId": item["id"], "name": name})
+            label = VIDEO_PATTERN.sub("", name).strip()
+            videos.append({"label": f"{prefix}{label}", "fileId": item["id"], "name": name})
             return
         if is_packing_list_item(item):
             read_packing(item)
@@ -808,7 +888,7 @@ def collect_media(items: list[dict[str, str]]) -> tuple[list, list, list, dict |
         folder_name = item["name"].strip()
         nested_folders_inside = []
         for child in nested:
-            if IMAGE_PATTERN.search(child["name"]) or child.get("kind") == "image" or VIDEO_PATTERN.search(child["name"]):
+            if IMAGE_PATTERN.search(child["name"]) or child.get("kind") in {"image", "video"} or VIDEO_PATTERN.search(child["name"]):
                 read_file(child, nested_folder_name=folder_name)
             elif is_packing_list_item(child):
                 read_packing(child)
@@ -849,6 +929,17 @@ def collect_media(items: list[dict[str, str]]) -> tuple[list, list, list, dict |
                 skipped_photo_folders.append({"name": item["name"], "folderId": item["id"], "error": error})
                 continue
             walk_nested(item, nested)
+    # Keep existing workbook precedence, including nested Excel files.
+    for item in pending_pdfs:
+        if packing and packing.get("lines"):
+            break
+        packing_name, packing_file_id = item["name"], item["id"]
+        try:
+            packing = parse_packing_pdf(download_file(packing_file_id), lot_code)
+        except Exception as exc:
+            packing = {"lines": [], "totalPcs": None, "totalSqm": None,
+                       "parseWarning": f"Cannot verify PDF packing list. {describe_error(exc)}"}
+
     # Some bundles (notably K6222) contain only camera-style filenames such as
     # IMG_9053.HEIC rather than 1.jpg, 2.jpg, etc. Treat those as sequential
     # slab photos when no numbered slab photos were found, while retaining all
@@ -919,7 +1010,7 @@ def normalize_folder(folder: dict[str, str]) -> dict:
         # important for L1014: its bundle must not disappear just because the
         # first folder listing was temporarily slow.
         items = folder_items(folder["id"], timeout=35, attempts=3)
-    slab_images, extra_images, videos, packing, packing_name, packing_file_id, skipped_photo_folders = collect_media(items)
+    slab_images, extra_images, videos, packing, packing_name, packing_file_id, skipped_photo_folders = collect_media(items, lot_code=code)
     if MYSTIC_GREY_PATTERN.search(folder_name):
         # Mystic Grey's authoritative packing list numbers slabs 1–44, while
         # the Drive files use names such as M(2880)00000001.jpg. Convert those
@@ -938,7 +1029,8 @@ def normalize_folder(folder: dict[str, str]) -> dict:
         slab_images, extra_images = mystic_slabs, mystic_extras
     slab_images.sort(key=lambda image: (image["number"], image.get("view", 0)))
     thumbnail_image, thumbnail_source = select_thumbnail_image(slab_images, extra_images)
-    packing = packing or {"lines": [], "totalPcs": len(slab_images) or None, "totalSqm": None}
+    # One slab can have multiple photos, or none. Only packing data supplies stock.
+    packing = packing or {"lines": [], "totalPcs": None, "totalSqm": None}
     if code == "—":
         code_sources = [packing_name or ""] + [str(line.get("block") or "") for line in packing.get("lines", [])]
         nested_code = next((match.group(1).upper() for source in code_sources if (match := re.search(r"\b([AKLM]\d+)\b", source, re.I))), None)
@@ -984,7 +1076,7 @@ def normalize_folder(folder: dict[str, str]) -> dict:
         "reserved": reserved,
         "finish": " / ".join(finishes) or "Natural stone",
         "surfaceTypes": surface_types,
-        "pcs": packing.get("totalPcs") or len(slab_images) or None,
+        "pcs": packing.get("totalPcs"),
         "sqm": packing.get("totalSqm"),
         "dimensions": dimensions,
         "lines": packing.get("lines", []),
