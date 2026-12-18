@@ -197,12 +197,18 @@ async function keyboardJourney(browser,engine) {
       visualViewport.dispatchEvent(new Event('scroll'));
     },[height,offsetTop]);
     await settle(p);
+    if (height < 780 && await p.locator('#cbWorkspace[data-entry]').count()) {
+      const box = await p.locator('#cbWorkspace').boundingBox();
+      assert.equal(box.y,offsetTop);
+      // The dialog surface continues behind the floating iOS accessory bar.
+      assert.ok(box.y+box.height >= 779,'Exposed backdrop under keyboard');
+    }
   };
   async function inside(selectors) {
     const bounds = await p.evaluate(list=>list.map(selector=>{
       const rect=document.querySelector(selector).getBoundingClientRect();
       const box=document.querySelector('#cbWorkspace').getBoundingClientRect();
-      return [selector,rect.top-box.top,box.bottom-rect.bottom,rect.width];
+      return [selector,rect.top-box.top,box.top+visualViewport.height-rect.bottom,rect.width];
     }),selectors);
     for (const [selector,top,bottom,width] of bounds) {
       assert.ok(top>=-1 && bottom>=-1 && width>0,selector+' outside keyboard bounds '+JSON.stringify(bounds));
@@ -224,9 +230,6 @@ async function keyboardJourney(browser,engine) {
   assert.equal(await p.inputValue('#cbSecuring'),'130');
   await p.focus('#cbLotSearch');
   await viewport(377,68);
-  let box = await p.locator('#cbWorkspace').boundingBox();
-  assert.equal(box.y,68);
-  assert.equal(box.height,377);
   await p.fill('#cbLotSearch','does-not-exist-999');
   await settle(p);
   await inside(['#cbLotSearch','#cbFitCaption','[data-key-done]']);

@@ -506,14 +506,18 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
  .cb-arrows{gap:6px}
  #cbSuggestions h2{font-size:19px}
 }
-/* Keep the dialog inside the visible iPhone screen when WebKit pans
-   the page. The normal navigation stays above the editing area. */
-#cbWorkspace[open][data-entry] {
+/* Safari's keyboard controls float above the keys. Paint the full page
+   behind them, as the catalogue does, but scroll controls into the visible
+   area. A dialog clipped at visualViewport.height exposes its dark backdrop. */
+#cbWorkspace[open][data-entry],
+body.mobile-keyboard-open #cbWorkspace[open][data-entry] {
+  --cb-covered:max(0px,calc(100dvh - var(--cb-key-top) - var(--cb-key-height)));
   inset:var(--cb-key-top) 0 auto;
-  height:var(--cb-key-height);
-  max-height:var(--cb-key-height);
-  scroll-padding-block:10px;
+  height:calc(var(--cb-key-height) + var(--cb-covered,0px));
+  max-height:none;
+  scroll-padding-block:10px calc(var(--cb-covered,0px) + 10px);
 }
+#cbWorkspace[data-entry] .cb-main{padding-bottom:var(--cb-covered)}
 #cbWorkspace[data-entry] .cb-bar{position:static}
 #cbWorkspace [data-key-done]{
   display:inline-flex;align-items:center;justify-content:center;min-height:44px;
