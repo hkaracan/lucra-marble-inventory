@@ -39,11 +39,11 @@
   pdfButton.addEventListener('click',async()=>{
     if(pdfBusy||!salesUnlocked)return;const records=exportRecords();if(!records.length)return;
     // Freeze the export scope before asynchronous font/library loading.
-    const rows=records.map(product=>({name:product.name,code:product.code,reserved:!!product.reserved,pcs:product.pcs,sqm:product.sqm,average:window.LucraSizing.averageSize(product),surface:productSurfaceLabel(product),url:publicCustomerProductUrl(product)}));
+    const rows=records.map(product=>({name:product.name,code:product.code,reserved:!!product.reserved,inProduction:product.inProduction,pcs:product.pcs,sqm:product.sqm,average:window.LucraSizing.averageSize(product),surface:productSurfaceLabel(product),url:publicCustomerProductUrl(product)}));
     const updated=syncedAt,title=active==='lists'?activeShortlistName:'Stock inventory';
     pdfBusy=true;exportStatus.hidden=false;exportStatus.textContent=language==='tr'?'PDF hazırlanıyor…':'Creating PDF…';update();
     try{
-      await Promise.all([window.jspdf?Promise.resolve():loadPdfScript('ui/vendor/jspdf.umd.min.js'),window.LucraQRLabelAssets?Promise.resolve():loadPdfScript('ui/qr-label-assets.js?v=1'),loadPdfScript('ui/inventory-pdf.js?v=1')]);
+      await Promise.all([window.jspdf?Promise.resolve():loadPdfScript('ui/vendor/jspdf.umd.min.js'),window.LucraQRLabelAssets?Promise.resolve():loadPdfScript('ui/qr-label-assets.js?v=1'),loadPdfScript('ui/inventory-pdf.js?v=2')]);
       if(!salesUnlocked||!document.body.classList.contains('sales-mode'))throw Error('Staff session ended');
       const doc=await window.LucraInventoryPDF.create(rows,window.LucraQRLabelAssets,window.jspdf.jsPDF,{title,updated});
       if(!salesUnlocked||!document.body.classList.contains('sales-mode'))throw Error('Staff session ended');
@@ -125,18 +125,21 @@
   tabs.addEventListener('keydown',event=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;event.preventDefault();const order=['stock','lists','checks'],i=order.indexOf(active);activate(event.key==='Home'?'stock':event.key==='End'?'checks':order[(i+(event.key==='ArrowRight'?1:2))%3]);});
   const originalVisible=salesVisibleProducts;salesVisibleProducts=function(...args){const rows=originalVisible(...args);return active==='lists'?rows.filter(p=>shortlist.has(productKey(p))):rows;};
   const originalRender=render;render=function(...args){if(hasLoadedInventory&&pendingFilters){applyFilters(pendingFilters);pendingFilters=null;}const result=originalRender(...args);if(!hasLoadedInventory)update();return result;};
-  const originalDashboard=renderSalesDashboard;renderSalesDashboard=function(...args){const result=originalDashboard(...args);update();return result;};
+  const originalDashboard=renderSalesDashboard;renderSalesDashboard=function(...args){const result=originalDashboard(...args);
+    if(document.body.classList.contains('sales-mode'))update();
+    else rememberFilters();
+    return result;};
   // Shared filter controls retain independent state for each staff view.
-  const filterIds=['searchInput','sortSelect','minArea','maxArea','minSlabs','maxSlabs','dimensionFilter','surfaceFilter','packingFilter','mediaFilter','minSlabLength','minSlabWidth'];
+  const filterIds=['searchInput','sortSelect','minArea','maxArea','minSlabs','maxSlabs','dimensionFilter',...Object.keys(catalogueFacetFields),'packingFilter','mediaFilter','minSlabLength','minSlabWidth'];
   const snapshot=()=>({fields:Object.fromEntries(filterIds.map(id=>[id,$('#'+id).value])),status:currentFilter,category:window.LucraMaterialCategory.get(),salesSearch,salesSort,salesQuickFilter,showMissingPackingValue});
   const parseFilters=key=>{try{const value=JSON.parse(read(key,'null'));return value&&typeof value==='object'&&!Array.isArray(value)?value:null}catch{return null}};
-  const defaults=snapshot();defaults.fields=Object.fromEntries(filterIds.map(id=>[id,id==='sortSelect'?'name':['surfaceFilter','packingFilter','mediaFilter'].includes(id)?'all':'']));defaults.status=defaults.category='all';
+  const defaults=snapshot();defaults.fields=Object.fromEntries(filterIds.map(id=>[id,id==='sortSelect'?defaultCatalogSort:(id in catalogueFacetFields||['packingFilter','mediaFilter'].includes(id))?'all':'']));defaults.status=defaults.category='all';
   const states={customer:parseFilters('lucraCustomerFilters')||snapshot(),sales:parseFilters('lucraSalesFilters')||defaults};
   let pendingFilters=states.customer;
   function applyFilters(state){
     if(products.length)populateSurfaceFilter();
-    for(const id of filterIds){const field=$('#'+id),value=state.fields?.[id];if(typeof value!=='string')continue;if(field.tagName==='SELECT'&&![...field.options].some(option=>option.value===value))continue;field.value=value;}
-    setCatalogStatusFilter(['all','available','reserved','recent'].includes(state.status)?state.status:'all');
+    for(const id of filterIds){const field=$('#'+id),value=restoredCatalogFilterValue(id,state.fields);if(typeof value!=='string')continue;if(field.tagName==='SELECT'&&(field.closest('label')?.hidden||![...field.options].some(option=>option.value===value)))continue;field.value=value;}
+    setCatalogStatusFilter(state.status);
     window.LucraMaterialCategory.set(state.category);
     salesSearch=typeof state.salesSearch==='string'?state.salesSearch:'';
     const selectValue=(selector,value,fallback)=>[...$(selector).options].some(option=>option.value===value)?value:fallback;
@@ -144,7 +147,7 @@
     salesQuickFilter=[...document.querySelectorAll('.sales-quick-filter')].some(button=>button.dataset.auditFilter===state.salesQuickFilter)?state.salesQuickFilter:'all';
     showMissingPackingValue=state.showMissingPackingValue!==false;$('#showMissingPacking').checked=showMissingPackingValue;
   }
-  function rememberFilters(){const key=document.body.classList.contains('sales-mode')?'sales':'customer';states[key]=snapshot();write(key==='sales'?'lucraSalesFilters':'lucraCustomerFilters',JSON.stringify(states[key]));}
+  function rememberFilters(){const key=document.body.classList.contains('sales-mode')?'sales':'customer';if(key==='customer'&&sharedCollectionActive)return;states[key]=snapshot();write(key==='sales'?'lucraSalesFilters':'lucraCustomerFilters',JSON.stringify(states[key]));}
   function clearStaffFilters(){salesQuickFilter='all';salesSearch='';showMissingPackingValue=true;$('#showMissingPacking').checked=true;if(sharedCollectionActive)clearSharedCollection();resetAllFilters();}
   function staffFilterEntries(){
     const entries=activeFilterEntries();

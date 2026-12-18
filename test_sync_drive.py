@@ -33,6 +33,93 @@ def workbook_bytes(rows: list[list]) -> bytes:
 
 
 class MockedSyncTest(unittest.TestCase):
+    def test_drive_video_type_handles_extensionless_and_nested_names(self):
+        items = [{"name": "Bookmatch Video 1", "kind": "video", "id": "v1"},
+                 {"name": "Views", "kind": "folder", "id": "views"}]
+        nested = [{"name": "Bookmatch No. 2", "id": "v2", "kind": "video"},
+                  {"name": "Third.mp4", "id": "v3", "kind": "unknown"}]
+        with patch.object(sync_drive, "folder_items", return_value=nested) as listing:
+            _, _, videos, _, _, _, skipped = sync_drive.collect_media(items)
+        self.assertEqual(listing.call_count, 1)
+        self.assertEqual(listing.call_args.args[0], "views")
+        self.assertEqual(skipped, [])
+        self.assertEqual({v["fileId"]: v["label"] for v in videos}, {
+            "v1": "Bookmatch Video 1", "v2": "Views · Bookmatch No. 2", "v3": "Views · Third"})
+
+    def test_photos_do_not_define_stock_when_packing_is_absent_or_unreadable(self):
+        for name in (None, "Packing List..pdf", "PL.xlsx"):
+            with self.subTest(name=name):
+                items = [{"id": "photo", "name": "1.jpg"}]
+                if name:
+                    items.append({"id": "list", "name": name})
+                with patch.object(sync_drive, "download_file", return_value=b"invalid") as download:
+                    lot = sync_drive.normalize_folder({"name": "Example K1234", "id": "id", "_items": items})
+                self.assertEqual(len(lot["images"]), 1)
+                self.assertIsNone(lot["pcs"])
+                self.assertIsNone(lot["photoCheck"]["expectedSlabs"])
+                if name and name.endswith(".pdf"):
+                    download.assert_called_once_with("list")
+                    self.assertIn("PDF", lot["packingWarning"])
+
+    def test_pdf_merges_bundle_cells_and_checks_unrounded_totals(self):
+        rows = [["BUNDLE NO", "", None, "YÜKSEKLİK", "UZUNLUK", "ADET", "M2", "BUNDLE M2"],
+                ["K42100102", "BOOKMATCHED", "DOLOMİT", "190", "275", "1", "5,23", "10,45"],
+                [None, "BOOKMATCHED", "DOLOMİT", "190", "275", "1", "5,23", None],
+                ["", "", "", "", "", "2", "10,45", "10,45"]]
+        result = sync_drive._pdf_bundle_rows(rows, "K4210")
+        self.assertEqual((result["totalPcs"], result["totalSqm"]), (2, 10.45))
+        self.assertEqual(result["lines"][1]["block"], "K42100102")
+        self.assertEqual(result["lines"][1]["widthCm"], 275)
+        with self.assertRaises(ValueError):
+            sync_drive._pdf_bundle_rows(rows, "K4211")
+        for r, c, value in [(0, 4, "M2"), (1, 0, ""), (1, 7, "10,46"), (2, 5, "1.5"),
+                            (2, 6, "5,22"), (3, 5, "3"), (3, 6, "10,46")]:
+            altered = [row.copy() for row in rows]
+            altered[r][c] = value
+            with self.subTest(r=r, c=c), self.assertRaises(ValueError):
+                sync_drive._pdf_bundle_rows(altered, "K4210")
+
+    def test_pdf_fallback_keeps_its_own_source_and_ignores_photo_count(self):
+        items = [{"name": "Packing list..pdf", "id": "pdf"}, {"name": "PL.xlsx", "id": "excel"},
+                 {"name": "1.jpg", "id": "single-photo"}]
+        packing = {"lines": [{"block": "K42100102", "finish": "Honed", "surfaceType": "Honed",
+                              "material": "Example", "widthCm": 250, "heightCm": 150, "pcs": 2, "sqm": 7.5}],
+                   "totalPcs": 2, "totalSqm": 7.5}
+        with patch.object(sync_drive, "download_file", side_effect=[b"invalid", b"pdf-content"]), \
+             patch.object(sync_drive, "parse_packing_pdf", return_value=packing) as parse:
+            lot = sync_drive.normalize_folder({"name": "Example K4210", "id": "id", "_items": items})
+        parse.assert_called_once_with(b"pdf-content", "K4210")
+        self.assertEqual((lot["pcs"], lot["sqm"], lot["packingListId"]), (2, 7.5, "pdf"))
+        self.assertTrue(lot["photoCheck"]["countMismatch"])
+        self.assertIsNone(lot["syncError"])
+
+    def test_readable_excel_keeps_precedence_over_pdf(self):
+        items = [{"name": "Packing list.pdf", "id": "pdf"}, {"name": "PL.xlsx", "id": "excel"}]
+        with patch.object(sync_drive, "download_file", return_value=packing_list_bytes()) as download:
+            lot = sync_drive.normalize_folder({"name": "Example L1014", "id": "id", "_items": items})
+        download.assert_called_once_with("excel")
+        self.assertEqual(lot["pcs"], 4)
+
+    def test_multiline_bundles_require_agreement_with_grand_totals(self):
+        rows = [[None] * 9 + ["BUNDLE M2"],
+                ["UMF2053\n1.BUNDLE", "SLAB NO:\n2 - 3", "BOOKMATCHED / HONED", "BRONZ TERRA",
+                 2, 170, 250, 2, 8.50, 18.76],
+                [None, "SLAB NO: 4 - 5", "BOOKMATCHED / HONED", "BRONZ TERRA",
+                 2, 190, 270, 2, 10.26, None],
+                [None] * 7 + [4, 18.76],
+                ["1,31 Nolu plakalar yok"]]
+        result = sync_drive.parse_packing_list(workbook_bytes(rows))
+        self.assertEqual((result["totalPcs"], result["totalSqm"]), (4, 18.76))
+        self.assertEqual(len(result["lines"]), 2)
+        line = result["lines"][0]
+        self.assertEqual((line["widthCm"], line["heightCm"], line["material"]), (170, 250, "BRONZ TERRA"))
+        for totals in [[3, 18.76], [4, 20], [None, None]]:
+            rows[3] = [None] * 7 + totals
+            result = sync_drive.parse_packing_list(workbook_bytes(rows))
+            self.assertEqual(result["lines"], [])
+            self.assertIsNone(result["totalPcs"])
+            self.assertIsNone(result["totalSqm"])
+
     def test_reserved_prefix_typo_marks_bundle_reserved_and_cleans_name(self):
         for prefix in ["Reserved", "Reseved", "reseved -"]:
             with self.subTest(prefix=prefix):
@@ -663,10 +750,10 @@ class MockedSyncTest(unittest.TestCase):
         self.assertTrue(reserved["reserved"])
         self.assertEqual(reserved["groupName"], "Tundra Grey")
         self.assertIsNone(rosso["packingList"])
-        self.assertEqual(rosso["pcs"], 1)
+        self.assertIsNone(rosso["pcs"])
         self.assertEqual([image["label"] for image in rosso["images"]], ["1"])
         self.assertIsNone(vanilla["packingList"])
-        self.assertEqual(vanilla["pcs"], 1)
+        self.assertIsNone(vanilla["pcs"])
         self.assertEqual(payload["report"]["missingPackingLists"], 2)
         self.assertIn(("slow-photo-folder", sync_drive.NESTED_FOLDER_TIMEOUT, sync_drive.NESTED_FOLDER_ATTEMPTS), calls)
         self.assertIn("window.LUCRA_INVENTORY", script_content)

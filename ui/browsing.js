@@ -6,19 +6,19 @@
   const write = (key, value) => {try {localStorage.setItem(key, JSON.stringify(value));} catch {}};
   const phone = matchMedia('(max-width:720px)');
   const tablet = matchMedia('(min-width:721px) and (max-width:1024px)');
+  const wide = matchMedia('(min-width:1400px)');
   const device = () => phone.matches ? 'phone' : tablet.matches ? 'tablet' : 'computer';
-  let columns = read('lucraResponsiveColumns', {phone:1, tablet:2, computer:Number(catalogColumns)});
+  const defaults = {phone:1, tablet:2, computer:Number(catalogColumns)};
+  let columns = {...defaults, ...read('lucraResponsiveColumns', {})};
   const density = $('.catalog-view');
   const one = document.createElement('button');
   one.type = 'button'; one.className = 'catalog-view-button'; one.dataset.columns = '1';
   one.textContent = '1'; one.setAttribute('aria-label', '1 card per row');
   density.insertBefore(one, density.querySelector('button'));
   function applyColumns() {
-    columns = read('lucraResponsiveColumns', columns);
-    const kind = device(), allowed = kind === 'phone' ? [1, 2] : kind === 'tablet' ? [2, 3] : [2, 3, 4];
-    const chosen = allowed.includes(columns[kind]) ? columns[kind] : allowed[0];
-    columns[kind] = chosen;
-    write('lucraResponsiveColumns', columns);
+    const kind = device();
+    const allowed = kind === 'phone' ? [1, 2] : kind === 'tablet' ? [2, 3] : wide.matches ? [2, 3, 4] : [2, 3];
+    const chosen = allowed.includes(columns[kind]) ? columns[kind] : kind === 'computer' ? 3 : defaults[kind];
     document.body.dataset.previewColumns = String(chosen);
     grid.style.setProperty('--preview-columns', chosen);
     density.querySelectorAll('button').forEach(button => {
@@ -38,22 +38,20 @@
   }, true);
   phone.addEventListener('change', applyColumns);
   tablet.addEventListener('change', applyColumns);
+  wide.addEventListener('change', applyColumns);
   applyColumns();
 
   const meta = document.createElement('div');
   meta.className = 'preview-catalogue-meta';
-  const metaNodes = [$('#publicCatalogueFreshness'), $('#resultCount')];
-  const metaSlots = metaNodes.map(node => {
-    const marker = document.createComment('preview: catalogue metadata position');
-    node.before(marker);
-    return marker;
-  });
+  const freshness = $('#publicCatalogueFreshness');
+  const freshnessSlot = document.createComment('inventory freshness position');
+  freshness.before(freshnessSlot);
   function arrangeCatalogueMeta() {
     if (phone.matches) {
-      $('.catalog-head').after(meta);
-      metaNodes.forEach(node => meta.append(node));
+      $('.catalogue-overview').append(meta);
+      meta.append(freshness);
     } else {
-      metaNodes.forEach((node, index) => metaSlots[index].after(node));
+      freshnessSlot.after(freshness);
       meta.remove();
     }
   }
@@ -72,60 +70,16 @@
     $('#sortSelect').prepend(sharedOrder);
     $('#sortSelect').value = 'shared-order';
   }
-  filteredProducts = () => {
-    const visible = originalFilteredProducts();
+  filteredProducts = (...args) => {
+    const visible = originalFilteredProducts(...args);
     if (sharedCollectionActive && $('#sortSelect').value === 'shared-order') {
       const order = new Map([...sharedCollectionKeys].map((key, index) => [key, index]));
       return visible.sort((a, b) => order.get(productKey(a)) - order.get(productKey(b)));
     }
     return visible;
   };
-  const compareList = document.createElement('button');
-  compareList.type = 'button'; compareList.className = 'secondary preview-compare-list';
-  compareList.textContent = 'Compare my list';
-  $('.presentation-collection-actions').prepend(compareList);
-  const comparison = document.createElement('dialog');
-  comparison.className = 'preview-comparison';
-  comparison.setAttribute('aria-labelledby', 'previewComparisonTitle');
-  comparison.innerHTML = '<header><h2 id="previewComparisonTitle">Compare my list</h2><button type="button" aria-label="Close list comparison">×</button></header><div class="preview-comparison-body"></div>';
-  document.body.append(comparison);
-  comparison.querySelector('header button').addEventListener('click', () => comparison.close());
-  const returnToComparison = document.createElement('button');
-  returnToComparison.type = 'button';
-  returnToComparison.className = 'preview-return-comparison secondary';
-  returnToComparison.textContent = '← Back to comparison';
-  returnToComparison.hidden = true;
-  $('#dialogClose').after(returnToComparison);
-  returnToComparison.addEventListener('click', () => $('#productDialog').close());
-  const originalComparisonOpen = openProduct;
-  openProduct = function(...args) { const result = originalComparisonOpen(...args); returnToComparison.hidden = !comparison.open || !$('#productDialog').open; return result; };
-  comparison.addEventListener('click', event => {
-    const button = event.target.closest('[data-compare-gallery]');
-    if (!button) return;
-    openProduct(button.dataset.compareGallery);
-    returnToComparison.hidden = !$('#productDialog').open;
-  });
-  $('#productDialog').addEventListener('close', () => {returnToComparison.hidden = true;});
-
-  compareList.addEventListener('click', () => {
-    const selected = selectedPresentationProducts();
-    const rows = [
-      ['Status', product => product.reserved ? 'Reserved' : 'Available'],
-      ['Slabs', product => product.pcs ?? 'Not available'],
-      ['Area', product => product.sqm != null ? `${Number(product.sqm).toFixed(2)} m²` : 'Not available'],
-      ['Dimensions', productDimensions],
-      ['Finish', productSurfaceLabel],
-    ];
-    const headers = selected.map(product => {
-      const photo = productThumbnailImage(product);
-      return `<th scope="col">${photo?.src ? `<button type="button" class="preview-comparison-photo" data-compare-gallery="${escapeHtml(productKey(product))}" aria-label="View gallery for ${escapeHtml(product.name)}"><img src="${escapeHtml(photo.thumbSrc || photo.src)}" alt="" loading="lazy"></button>` : ''}<strong>${escapeHtml(product.name)}</strong><small>${escapeHtml(product.code)}</small></th>`;
-    }).join('');
-    comparison.querySelector('.preview-comparison-body').innerHTML = `<div class="preview-comparison-scroll" role="region" aria-label="Lot comparison. Scroll horizontally for more lots" tabindex="0"><table class="preview-comparison-table" style="--comparison-count:${selected.length}"><caption class="sr-only">Compare ${selected.length} selected bundles</caption><colgroup><col class="preview-comparison-label">${selected.map(() => '<col>').join('')}</colgroup><thead><tr><th scope="col">Details</th>${headers}</tr></thead><tbody>${rows.map(([label, value]) => `<tr><th scope="row">${label}</th>${selected.map(product => `<td>${escapeHtml(String(value(product) || 'Not available'))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    comparison.showModal();
-  });
   function decorateList() {
     const selected = selectedPresentationProducts();
-    compareList.disabled = selected.length < 2;
     $('#presentationCollectionItems').querySelectorAll(':scope > span').forEach((row, index) => {
       if (row.dataset.previewReview) return;
       const product = selected[index];
@@ -137,7 +91,10 @@
       view.setAttribute('aria-label', `View ${product.name}`);
       if (photo?.src) view.innerHTML = `<img src="${escapeHtml(photo.thumbSrc || photo.src)}" alt="" loading="lazy">`;
       else view.textContent = 'View';
-      view.addEventListener('click', () => openProduct(productKey(product)));
+      view.addEventListener('click', () => {
+        view.focus({preventScroll:true});
+        openProduct(productKey(product));
+      });
       row.prepend(view);
       const stock = document.createElement('small');
       stock.textContent = productStock(product);
@@ -156,7 +113,7 @@
           const to = keys.indexOf(productKey(other));
           [keys[from], keys[to]] = [keys[to], keys[from]];
           presentationSelection.clear(); keys.forEach(key => presentationSelection.add(key));
-          savePresentationSelection(); render();
+          savePresentationSelection(); renderPresentationCollection();
           requestAnimationFrame(() => {
             decorateList();
             const newRow = [...$('#presentationCollectionItems').children].find(item => item.dataset.previewReview === productKey(product));
@@ -178,21 +135,15 @@
     compareContent.querySelectorAll('tbody tr').forEach(row => [...row.children].forEach((cell, index) => {cell.dataset.label = labels[index];}));
   }).observe(compareContent, {childList:true});
 
-  const clearEmpty = document.createElement('button');
-  clearEmpty.type = 'button'; clearEmpty.className = 'secondary preview-clear-empty';
-  clearEmpty.textContent = 'Reset filters';
   function resetBrowsingFilters() {
     resetAllFilters();
     $('#searchInput').focus({preventScroll:true});
   }
-  clearEmpty.addEventListener('click', resetBrowsingFilters);
-  $('#emptyState').append(clearEmpty);
   const chips = $('#activeFilterChips');
   const originalRenderChips = renderActiveFilterChips;
   renderActiveFilterChips = () => {
     originalRenderChips();
     const active = activeFilterEntries().length > 0;
-    clearEmpty.hidden = !active;
     if (!active) return;
     const reset = document.createElement('button');
     reset.type = 'button'; reset.className = 'preview-reset-filters';
@@ -211,42 +162,36 @@
   }, true);
   renderActiveFilterChips();
 
-  const controlIds = ['searchInput', 'sortSelect', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', 'surfaceFilter'];
+  const controlIds = ['searchInput', 'sortSelect', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', ...Object.keys(catalogueFacetFields)];
   const saved = read('lucraResponsiveBrowsing', {});
-  let restored = false, knownProducts;
+  let restored = false;
   function saveBrowsing() {
-    if (!restored || sharedCollectionActive) return;
+    if (!restored || sharedCollectionActive || document.body.classList.contains('sales-mode')) return;
     write('lucraResponsiveBrowsing', {
       fields:Object.fromEntries(controlIds.map(id => [id, $('#' + id).value])),
       status:currentFilter,
       photos:[...catalogImageIndexes].map(([key, index]) => ({key, fileId:catalogSlabImages(products.find(product => productKey(product) === key) || {})[index]?.fileId, index})),
     });
   }
-  function restoreBrowsing() {
-    if (!hasLoadedInventory) return;
-    if (knownProducts === products) return;
-    knownProducts = products;
-    if (!restored) {
-      if (!sharedCollectionActive) controlIds.forEach(id => {
-        const field = $('#' + id), value = saved.fields?.[id];
-        if (typeof value !== 'string') return;
-        if (field.tagName !== 'SELECT' || [...field.options].some(option => option.value === value)) field.value = value;
-      });
-      if (!sharedCollectionActive && ['all', 'available', 'reserved', 'recent'].includes(saved.status)) setCatalogStatusFilter(saved.status);
-      (saved.photos || []).forEach(entry => {
-        const product = products.find(item => productKey(item) === entry.key);
-        if (!product) return;
-        const images = catalogSlabImages(product);
-        const matching = entry.fileId ? images.findIndex(image => image.fileId === entry.fileId) : entry.index;
-        if (Number.isInteger(matching) && matching >= 0 && matching < images.length) catalogImageIndexes.set(entry.key, matching);
-      });
-      restored = true;
-      render();
-    }
-  }
-  // The original async inventory load renders the grid after its live data arrives.
-  new MutationObserver(() => {restoreBrowsing(); saveBrowsing();}).observe(grid, {childList:true, subtree:true, attributes:true, attributeFilter:['data-photo-file-id']});
-  document.addEventListener('input', saveBrowsing);
-  document.addEventListener('change', saveBrowsing);
+  // Restore once, after the facet options exist but before building any cards.
+  grid.addEventListener('catalogue-ready', () => {
+    restored = true;
+    if (document.body.classList.contains('sales-mode')) return;
+    if (!sharedCollectionActive) controlIds.forEach(id => {
+      const field = $('#' + id), value = restoredCatalogFilterValue(id,saved.fields);
+      if (typeof value !== 'string') return;
+      if (field.tagName !== 'SELECT' || !field.closest('label')?.hidden && [...field.options].some(option => option.value === value)) field.value = value;
+    });
+    if (!sharedCollectionActive && saved.status) setCatalogStatusFilter(saved.status);
+    (saved.photos || []).forEach(entry => {
+      const product = products.find(item => productKey(item) === entry.key);
+      if (!product) return;
+      const images = catalogSlabImages(product);
+      const matching = entry.fileId ? images.findIndex(image => image.fileId === entry.fileId) : entry.index;
+      if (Number.isInteger(matching) && matching >= 0 && matching < images.length) catalogImageIndexes.set(entry.key, matching);
+    });
+  }, {once:true});
+  grid.addEventListener('catalogue-rendered', saveBrowsing);
+  grid.addEventListener('catalogue-photo', saveBrowsing);
   window.addEventListener('pagehide', saveBrowsing);
 })();

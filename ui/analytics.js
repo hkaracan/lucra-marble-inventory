@@ -36,11 +36,10 @@
     if(button.matches('.preview-material-category'))track('filter_material',{category:button.dataset.category});
     if(button.id==='previewList')track('open_my_list',{bundle_count:selectedPresentationProducts().length});
     if(button.matches('.preview-compare-list'))track('compare_bundles',{bundle_count:selectedPresentationProducts().length});
-    if(button.id==='whatsappProduct')track('contact_whatsapp',{bundle_code:currentProduct?.code});
   });
   // Count only validated handoffs; do not record an enquiry as actually sent.
   const originalCollect=collectShortlistQuoteRequest;
-  collectShortlistQuoteRequest=function(...args){const request=originalCollect(...args);if(request){const whatsapp=document.activeElement?.id==='whatsappShortlistQuote';track('quote_handoff',{channel:whatsapp?'whatsapp':'email',bundle_count:request.items.length});}return request;};
+  collectShortlistQuoteRequest=function(channel){const request=originalCollect();if(request)track('quote_handoff',{channel,bundle_count:request.items.length});return request;};
   const originalLoad=loadInventory;
   loadInventory=async function(...args){const result=await originalLoad(...args);if(inventoryLoadState==='error')track('inventory_load_error');return result;};
   document.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement && event.target.closest('#productGrid,#productDialog,.preview-comparison'))track('image_load_error');},true);

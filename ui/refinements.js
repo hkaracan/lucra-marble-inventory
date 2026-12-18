@@ -13,96 +13,60 @@
   render = function(...args) { const result = originalRender(...args); updateFooter(); return result; };
   updateFooter();
 
+  // A lot quote is one browser-history layer above the gallery or My List.
   const quote = document.querySelector('#shortlistQuoteDialog');
-  const email = document.querySelector('#quoteEmail');
-  const phone = document.querySelector('#quotePhone');
-  email.required = false;
-  phone.required = false;
-  const hint = document.createElement('p');
-  hint.className = 'preview-contact-hint';
-  hint.id = 'quoteContactHint';
-  hint.textContent = 'Provide an email address or a phone / WhatsApp number. Only one is required.';
-  document.querySelector('.quote-form-grid').after(hint);
-  [email, phone].forEach(field => {
-    const describedBy = field.getAttribute('aria-describedby');
-    field.setAttribute('aria-describedby', [describedBy, hint.id].filter(Boolean).join(' '));
-    field.addEventListener('input', () => email.setCustomValidity(''));
-  });
-  const originalCollect = collectShortlistQuoteRequest;
-  collectShortlistQuoteRequest = function() {
-    email.setCustomValidity('');
-    if (!email.value.trim() && !phone.value.trim()) {
-      const message = 'Please provide an email address or a phone / WhatsApp number.';
-      document.querySelector('#shortlistQuoteError').textContent = message;
-      email.setCustomValidity(message);
-      email.reportValidity();
-      return null;
-    }
-    return originalCollect();
-  };
-
-  // A quote is one browser-history layer above bundle details or My list.
   const session = `quote-${Date.now()}`;
   let activeToken = null, serial = 0, replaying = false;
-  const quantities = new Map();
+  const drafts = new Map();
   const ownState = () => history.state?.__lucraQuote?.session === session ? history.state.__lucraQuote : null;
+  function rememberQuantities(token) {
+    const draft = drafts.get(token);
+    if (draft) draft.quantities = quoteItemsFromForm().map(({product,mode,input}) => ({key:productKey(product),mode,value:input?.value}));
+  }
   const originalOpen = openShortlistQuoteDialog;
-  openShortlistQuoteDialog = function(records = selectedPresentationProducts()) {
+  openShortlistQuoteDialog = function(records = selectedPresentationProducts(), options = {}) {
     const wasOpen = quote.open;
-    email.setCustomValidity('');
-    originalOpen(records);
+    originalOpen(records, options);
     if (!quote.open || replaying || wasOpen) return;
     activeToken = ++serial;
+    drafts.set(activeToken, {options});
     history.pushState({...history.state, __lucraQuote:{session, token:activeToken, keys:records.map(productKey)}}, '', location.href);
   };
   quote.addEventListener('close', () => {
-    if (activeToken !== null) quantities.set(activeToken, [...quote.querySelectorAll('[data-quote-quantity]')].map(field => ({key:field.dataset.quoteQuantity, value:field.value})));
-    if (ownState()?.token === activeToken) history.back();
+    if (quote.open || activeToken === null) return;
+    const token = activeToken;
+    rememberQuantities(token);
     activeToken = null;
+    if (ownState()?.token === token) history.back();
   });
   window.addEventListener('popstate', () => {
     const state = ownState();
-    if (!state) { if (quote.open) quote.close(); return; }
+    if (!state) {
+      if (quote.open) {
+        rememberQuantities(activeToken);
+        activeToken = null;
+        quote.close();
+      }
+      return;
+    }
     if (quote.open) return;
+    const draft = drafts.get(state.token);
+    if (draft?.options.plan && !document.querySelector('#cbWorkspace[open]')) return;
     const records = state.keys.map(key => products.find(product => productKey(product) === key)).filter(Boolean);
     replaying = true;
-    openShortlistQuoteDialog(records);
+    openShortlistQuoteDialog(records, draft?.options);
     replaying = false;
     if (!quote.open) return;
     activeToken = state.token;
-    for (const entry of quantities.get(activeToken) || []) {
-      const field = [...quote.querySelectorAll('[data-quote-quantity]')].find(field => field.dataset.quoteQuantity === entry.key);
-      if (field) field.value = entry.value;
+    const rows = new Map(quoteItemsFromForm().map(item => [productKey(item.product), item]));
+    for (const {key,mode,value} of draft?.quantities || []) {
+      const row = rows.get(key);
+      if (!row?.input) continue;
+      row.row.querySelector('select').value = mode;
+      row.input.value = value;
     }
     updateQuoteStockWarnings();
   });
-  const button = document.querySelector('#requestQuote');
-  button.removeEventListener('click', requestProductQuote);
-  requestProductQuote = function() { if (currentProduct) openShortlistQuoteDialog([currentProduct]); };
-  button.addEventListener('click', requestProductQuote);
-})();
-
-/* Keep product specifications compact without losing packing-list detail. */
-(() => {
-  Object.assign(translations.en, {averageSize:'Average size', sizeSample:'Based on {count} slabs with size data'});
-  Object.assign(translations.tr, {averageSize:'Ortalama ölçü', sizeSample:'Ölçüsü belirtilen {count} plaka üzerinden'});
-  const value = document.querySelector('#dialogSize');
-  const label = value.previousElementSibling;
-  label.dataset.i18n = 'averageSize';
-  label.textContent = t('averageSize');
-  const originalOpen = openProduct;
-  openProduct = function(...args) {
-    const result = originalOpen(...args);
-    const average = currentProduct && window.LucraSizing.averageSize(currentProduct);
-    value.textContent = average ? `${Math.round(average.width)} × ${Math.round(average.height)} cm` : t('sizeNotProvided');
-    if (average?.partial) {
-      const note = document.createElement('small');
-      note.className = 'spec-note';
-      note.textContent = t('sizeSample').replace('{count}', String(average.slabs));
-      value.append(note);
-    }
-    return result;
-  };
 })();
 
 /* A listed size must fit both requirements on the same slab. */
@@ -114,7 +78,7 @@
   originalSize.closest('label').classList.add('preview-omitted-filter');
   const group = document.createElement('fieldset');
   group.className = 'preview-dimension-fields';
-  group.innerHTML = '<legend>Minimum slab dimensions (cm)</legend><div><label for="minSlabLength">Minimum length<input id="minSlabLength" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 290" aria-describedby="slabDimensionHint"></label><label for="minSlabWidth">Minimum width<input id="minSlabWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 190" aria-describedby="slabDimensionHint"></label></div><p id="slabDimensionHint">Shows bundles with at least one listed size that fits, in either orientation. Other slabs in the bundle may be smaller.</p>';
+  group.innerHTML = '<legend>Minimum slab dimensions (cm)</legend><div><label for="minSlabLength">Minimum length<input id="minSlabLength" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 290" aria-describedby="slabDimensionHint"></label><label for="minSlabWidth">Minimum width<input id="minSlabWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 190" aria-describedby="slabDimensionHint"></label></div><p id="slabDimensionHint">Shows lots with at least one listed size that fits, in either orientation. Other slabs in the lot may be smaller.</p>';
   originalSize.closest('label').after(group);
   const length = group.querySelector('#minSlabLength'), width = group.querySelector('#minSlabWidth');
   const storageKey = 'lucraSlabDimensions';
@@ -144,7 +108,7 @@
 
   const totals = document.createElement('dl');
   totals.className = 'preview-selection-totals';
-  totals.setAttribute('aria-label','My list totals');
+  totals.setAttribute('aria-label','My List totals');
   totals.setAttribute('aria-live','polite');
   totals.setAttribute('aria-atomic','true');
   document.querySelector('#presentationCollectionTitle').after(totals);
@@ -160,68 +124,70 @@
     if (count.missingArea) notes.push(`${count.missingArea} ${count.missingArea === 1 ? 'lot is' : 'lots are'} missing area data`);
     missing.textContent = notes.length ? `Totals include known stock only. ${notes.join('; ')}.` : '';
     missing.hidden = !notes.length;
-    document.querySelector('#presentationCollectionSummary').textContent = [count.area > 0 ? `Approx. weight: ${Math.round(count.area*58)} kg` : '',collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
+    document.querySelector('#presentationCollectionSummary').textContent = [!count.missingArea && count.area > 0 ? `Est. stone weight: ${Math.round(count.area*56)} kg` : '',collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
     return result;
   };
   render();
 })();
 
-/* Keep original list actions and handlers while shortening the browsing panel. */
+/* The catalogue toolbar and My List dialog share the original actions. */
 (() => {
   const panel = document.querySelector('#presentationCollection');
   const sheet = document.querySelector('#previewListDialog');
-  const mobile = matchMedia('(max-width:1024px)');
+  document.querySelector('#presentationCollectionName').addEventListener('change',persistCustomerCollectionTitle);
   const body = document.createElement('div');
   body.className = 'preview-list-content';
   while (panel.firstChild) body.append(panel.firstChild);
+
   const header = document.createElement('div');
   header.className = 'preview-list-summary-row';
   const review = document.createElement('button');
-  review.type = 'button'; review.className = 'secondary preview-list-review';
-  body.id = 'previewListContent';
-  review.setAttribute('aria-controls', body.id);
-  const summary = document.createElement('span');
+  review.type = 'button';
+  review.className = 'secondary preview-list-review';
+  review.textContent = 'Review list';
+  review.setAttribute('aria-haspopup', 'dialog');
+  review.setAttribute('aria-controls', sheet.id);
+  review.addEventListener('click', () => document.querySelector('#desktopMyList').click());
+
+  const summary = document.createElement('p');
   summary.className = 'preview-list-compact-totals';
+  summary.setAttribute('role', 'status');
   const primary = document.createElement('div');
   primary.className = 'preview-list-primary';
-  header.append(review, summary, primary);
-  panel.append(header, body);
-  const footer = document.createElement('footer');
-  footer.className = 'preview-sheet-footer preview-list-footer';
-  sheet.append(footer);
-  const quote = document.querySelector('#requestPresentationQuote');
-  const share = document.querySelector('.preview-share-list');
   const actions = body.querySelector('.presentation-collection-actions');
-  const compare = body.querySelector('.preview-compare-list');
-  if (compare) { compare.classList.add('preview-list-compare'); actions.before(compare); }
+  const compare = actions.querySelector('.preview-compare-list');
+  const share = actions.querySelector('.preview-share-list');
+  const container = actions.querySelector('#buildContainerFromList');
+  const quote = actions.querySelector('#requestPresentationQuote');
+  primary.append(compare, share, container, quote);
+  header.append(summary, review, primary, body.querySelector('.preview-share-feedback'));
+  panel.append(header, body);
+
   const utilities = document.createElement('details');
   utilities.className = 'preview-list-utilities';
   const utilityTitle = document.createElement('summary');
   utilityTitle.textContent = 'More actions';
-  actions.before(utilities); utilities.append(utilityTitle, actions);
-  let expanded = false;
+  actions.before(utilities);
+  utilities.append(utilityTitle, actions);
+
   function update() {
-    const count = window.LucraSizing.totals(selectedPresentationProducts());
-    const parts = [`${count.bundles} ${count.bundles === 1 ? 'lot' : 'lots'}`];
-    if (!count.missingSlabs) parts.push(`${count.slabs} slabs`);
-    if (!count.missingArea) parts.push(`${count.area.toFixed(2)} m²`);
+    const counts = window.LucraSizing.totals(selectedPresentationProducts());
+    const parts = [`${countLabel(counts.bundles,'bundleSingular','bundles')} saved`];
+    if (counts.missingSlabs < counts.bundles) {
+      parts.push(`${countLabel(counts.slabs,'slab','slabs')}${counts.missingSlabs ? ' listed' : ''}`);
+    }
+    if (counts.missingArea < counts.bundles) {
+      parts.push(`${counts.area.toFixed(2)} m²${counts.missingArea ? ' listed' : ''}`);
+    }
     summary.textContent = parts.join(' · ');
-    review.textContent = expanded ? 'Close list' : 'Review list';
-    review.setAttribute('aria-expanded', String(expanded));
-    body.hidden = !mobile.matches && !expanded;
-    header.hidden = mobile.matches;
-    footer.hidden = !mobile.matches || count.bundles === 0 || document.body.classList.contains('sales-mode');
-    const target = mobile.matches ? footer : primary;
-    if (quote.parentElement !== target) target.append(quote, share);
+    compare.disabled = counts.bundles < 2;
+    container.disabled = counts.bundles === 0;
   }
-  review.addEventListener('click', () => {
-    expanded = !expanded;
-    if (expanded) body.querySelector('.collection-review').open = true;
-    update();
-  });
   const originalCollection = renderPresentationCollection;
-  renderPresentationCollection = function(...args) { const result = originalCollection(...args); update(); return result; };
-  mobile.addEventListener('change', update);
-  sheet.addEventListener('close', update);
+  renderPresentationCollection = function(...args) {
+    const result = originalCollection(...args);
+    update();
+    return result;
+  };
   update();
 })();

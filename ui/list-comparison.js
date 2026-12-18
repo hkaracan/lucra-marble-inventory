@@ -1,0 +1,265 @@
+(() => {
+  const $ = selector => document.querySelector(selector);
+  const openButton = document.createElement('button');
+  openButton.type = 'button';
+  openButton.className = 'secondary preview-compare-list';
+  openButton.textContent = 'Compare My List';
+  openButton.disabled = true;
+  $('.presentation-collection-actions').prepend(openButton);
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'preview-comparison';
+  dialog.setAttribute('aria-labelledby', 'previewComparisonTitle');
+  dialog.innerHTML = `
+    <header class="comparison-header">
+      <h2 id="previewComparisonTitle">Compare My List</h2>
+      <button type="button" data-comparison-close aria-label="Close list comparison">×</button>
+    </header>
+    <div class="preview-comparison-body">
+      <div class="comparison-tools">
+        <label class="comparison-differences"><input type="checkbox" id="comparisonDifferences"> Show differences only</label>
+        <div class="comparison-pair"></div>
+        <label class="comparison-restore" hidden>Add lot to comparison <select id="comparisonRestore"></select></label>
+      </div>
+      <p class="comparison-feedback" role="status"></p>
+      <div class="preview-comparison-scroll" role="region" aria-label="Lot comparison" tabindex="0">
+        <table class="preview-comparison-table">
+          <caption class="sr-only">Saved lot comparison</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>`;
+  document.body.append(dialog);
+  dialog.querySelector('[data-comparison-close]').addEventListener('click', () => dialog.close());
+
+  const gallery = $('#productDialog');
+  const returnButton = document.createElement('button');
+  returnButton.type = 'button';
+  returnButton.className = 'preview-return-comparison secondary';
+  returnButton.textContent = '← Back to comparison';
+  returnButton.hidden = true;
+  $('#dialogClose').after(returnButton);
+  returnButton.addEventListener('click', () => gallery.close());
+  const originalOpenProduct = openProduct;
+  openProduct = function(...args) {
+    const result = originalOpenProduct(...args);
+    returnButton.hidden = !dialog.open || !gallery.open;
+    return result;
+  };
+  gallery.addEventListener('close', () => { returnButton.hidden = true; });
+
+  const compact = matchMedia('(max-width:720px), (max-width:1024px) and (max-height:500px) and (orientation:landscape)');
+  const table = dialog.querySelector('table');
+  const scrollRegion = dialog.querySelector('.preview-comparison-scroll');
+  const feedback = dialog.querySelector('.comparison-feedback');
+  const difference = dialog.querySelector('#comparisonDifferences');
+  const pair = dialog.querySelector('.comparison-pair');
+  const restoreSelect = dialog.querySelector('#comparisonRestore');
+  const sessionPhotos = new Map();
+  let savedLots = [];
+  let included = [];
+  let mobilePair = [];
+
+  function productsFor(keys) {
+    return keys.map(key => savedLots.find(product => productKey(product) === key)).filter(Boolean);
+  }
+  function visibleLots() {
+    return productsFor(compact.matches ? mobilePair : included);
+  }
+  function normalizePair() {
+    mobilePair = mobilePair.filter(key => included.includes(key));
+    for (const key of included) {
+      if (mobilePair.length >= 2) break;
+      if (!mobilePair.includes(key)) mobilePair.push(key);
+    }
+  }
+  function optionText(product) {
+    return [product.name, productBlockLabel(product)].filter(Boolean).join(' · ');
+  }
+  function setOptions(select, records, current = '') {
+    select.replaceChildren(...records.map(product => new Option(optionText(product),productKey(product))));
+    select.value = current;
+  }
+  function updateTools() {
+    const available = productsFor(included);
+    pair.replaceChildren();
+    if (compact.matches && available.length > 2) {
+      mobilePair.forEach((key,index) => {
+        const label = document.createElement('label');
+        label.textContent = index === 0 ? 'First lot' : 'Second lot';
+        const select = document.createElement('select');
+        select.dataset.comparisonSlot = String(index);
+        setOptions(select, available.filter(product => productKey(product) !== mobilePair[1-index]), key);
+        label.append(select);
+        pair.append(label);
+      });
+    }
+    const excluded = savedLots.filter(product => !included.includes(productKey(product)));
+    setOptions(restoreSelect, excluded);
+    restoreSelect.prepend(new Option('Choose a saved lot',''));
+    restoreSelect.value = '';
+    restoreSelect.closest('label').hidden = excluded.length === 0;
+    difference.disabled = visibleLots().length < 2;
+  }
+
+  function photoIndex(product) {
+    const remembered = sessionPhotos.get(productKey(product));
+    if (remembered !== undefined) return remembered;
+    const thumbnail = productThumbnailImage(product);
+    const index = product.images.indexOf(thumbnail);
+    return Math.max(0,index);
+  }
+  function setPhoto(header, product) {
+    const index = photoIndex(product);
+    const photo = product.images[index];
+    const image = header.querySelector('img');
+    const placeholder = header.querySelector('.comparison-photo-placeholder');
+    image.hidden = !photo;
+    placeholder.hidden = Boolean(photo);
+    if (photo) image.src = photo.thumbSrc || photo.src;
+    else image.removeAttribute('src');
+    header.querySelector('.comparison-photo-count').textContent = photo ? `${index+1} / ${product.images.length}` : '';
+  }
+  function renderHeader(records) {
+    const headings = records.map(product => {
+      const name = escapeHtml(product.name), key = escapeHtml(productKey(product));
+      const multiple = product.images.length > 1;
+      const photos = multiple ? `
+        <div class="comparison-photo-tools">
+          <button type="button" data-comparison-step="-1" aria-label="Previous photo for ${name}">‹</button>
+          <span class="comparison-photo-count" role="status"></span>
+          <button type="button" data-comparison-step="1" aria-label="Next photo for ${name}">›</button>
+        </div>` : '<span class="comparison-photo-count" hidden></span>';
+      return `<th scope="col" data-comparison-lot="${key}">
+        <button type="button" class="preview-comparison-photo" data-compare-gallery="${key}" aria-label="Open gallery for ${escapeHtml(optionText(product))}">
+          <span class="comparison-image"><img alt="" loading="lazy" decoding="async" hidden><span class="comparison-photo-placeholder" aria-hidden="true">Photo unavailable</span></span>
+          <span class="comparison-gallery-label">Open gallery</span>
+        </button>
+        ${photos}
+        <strong>${name}</strong>
+        <small class="comparison-code">${escapeHtml(productBlockLabel(product)||t('notProvided'))}</small>
+        <div class="comparison-lot-actions">
+          ${window.LucraContainerCart?.markup(productKey(product),{detail:true})||''}
+          <button type="button" class="primary comparison-quote" data-comparison-quote>Request a quote</button>
+          <button type="button" class="comparison-remove" data-comparison-remove aria-label="Remove ${name} from comparison">Remove</button>
+        </div>
+      </th>`;
+    });
+    table.tHead.innerHTML = `<tr><th scope="col" class="preview-comparison-label">Details</th>${headings.join('')}</tr>`;
+    const headers = table.tHead.querySelectorAll('[data-comparison-lot]');
+    headers.forEach((header,index) => {
+      const image = header.querySelector('img');
+      image.addEventListener('error', () => {
+        image.hidden = true;
+        header.querySelector('.comparison-photo-placeholder').hidden = false;
+      });
+      setPhoto(header,records[index]);
+    });
+  }
+
+  function sizeLabel(product) {
+    const average = window.LucraSizing.averageSize(product);
+    if (!average) return product.dimensions?.length ? productDimensions(product) : null;
+    const size = `${Math.round(average.height)} × ${Math.round(average.width)} cm`;
+    return message(average.partial ? 'cardPartialAverageSize' : 'cardAverageSize',{size});
+  }
+  function listedNumber(value) {
+    return value != null && value !== '' && Number.isFinite(Number(value));
+  }
+  function renderRows() {
+    const records = visibleLots();
+    const format = new Intl.NumberFormat(language === 'tr' ? 'tr-TR' : 'en-GB');
+    const rows = [
+      ['Status', statusLabel],
+      ...['colourFilter','patternFilter','intensityFilter'].map(id =>
+        [t(id), product => catalogueFacets(product)[id].map(visualTagLabel).join(' · ') || null, true]),
+      ['Slabs', product => listedNumber(product.pcs) ? format.format(product.pcs) : null],
+      ['Area', product => listedNumber(product.sqm) ? `${Number(product.sqm).toFixed(2)} m²` : null],
+      ['Dimensions', sizeLabel],
+      ['Finish', product => productSurfaceTypes(product).join(' · ') || null],
+      ['Thickness', product => { const value = verifiedThicknessMm(product); return value === null ? null : `${value} mm`; }, true],
+      ['Est. weight', product => { const value = productApproxWeight(product); return value === null ? null : `${format.format(Math.round(value))} kg`; }, true],
+    ];
+    const markup = rows.flatMap(([label, value, optional]) => {
+      const values = records.map(value);
+      if (optional && values.every(value => value === null)) return [];
+      if (difference.checked && !difference.disabled && new Set(values).size <= 1) return [];
+      const cells = values.map((text,index) => {
+        const status = label === 'Status';
+        const contents = escapeHtml(text ?? t('notProvided'));
+        return status ? `<td><span class="comparison-status ${lotStatus(records[index])}">${contents}</span></td>` : `<td>${contents}</td>`;
+      }).join('');
+      return [`<tr><th scope="row">${escapeHtml(label)}</th>${cells}</tr>`];
+    });
+    table.tBodies[0].innerHTML = markup.join('');
+    if (!records.length) feedback.textContent = 'Choose a saved lot to add it back to this comparison.';
+    else if (!markup.length) feedback.textContent = 'The listed specifications are the same for these lots.';
+    else feedback.textContent = '';
+  }
+  function renderComparison() {
+    normalizePair();
+    const records = visibleLots();
+    scrollRegion.hidden = records.length === 0;
+    table.style.setProperty('--comparison-count',String(records.length));
+    updateTools();
+    renderHeader(records);
+    renderRows();
+  }
+
+  openButton.addEventListener('click', () => {
+    savedLots = selectedPresentationProducts();
+    if (savedLots.length < 2) return;
+    included = savedLots.map(productKey);
+    mobilePair = [];
+    sessionPhotos.clear();
+    difference.checked = false;
+    renderComparison();
+    openButton.focus({preventScroll:true});
+    dialog.showModal();
+  });
+  difference.addEventListener('change',renderRows);
+  pair.addEventListener('change',event => {
+    const select = event.target.closest('[data-comparison-slot]');
+    if (!select) return;
+    const slot = select.dataset.comparisonSlot;
+    mobilePair[Number(slot)] = select.value;
+    renderComparison();
+    pair.querySelector(`[data-comparison-slot="${slot}"]`)?.focus();
+  });
+  restoreSelect.addEventListener('change', () => {
+    const key = restoreSelect.value;
+    if (!key) return;
+    included = savedLots.map(productKey).filter(id => id === key || included.includes(id));
+    renderComparison();
+    if (restoreSelect.closest('label').hidden) dialog.querySelector('[data-comparison-close]').focus();
+  });
+  dialog.addEventListener('click',event => {
+    const button = event.target.closest('button');
+    const header = button?.closest('[data-comparison-lot]');
+    if (!header) return;
+    const key = header.dataset.comparisonLot;
+    const product = savedLots.find(product => productKey(product) === key);
+    if (!product) return;
+    if (button.hasAttribute('data-comparison-step')) {
+      sessionPhotos.set(key,(photoIndex(product)+Number(button.dataset.comparisonStep)+product.images.length)%product.images.length);
+      setPhoto(header,product);
+    } else if (button.hasAttribute('data-compare-gallery')) {
+      // WebKit does not focus buttons on a pointer click. Remember this exact lot.
+      button.focus({preventScroll:true});
+      openProduct(key);
+      if (gallery.open && currentProduct && productKey(currentProduct) === key && product.images.length) {
+        imageIndex = photoIndex(product);
+        updateGallery();
+      }
+    } else if (button.hasAttribute('data-comparison-quote')) {
+      button.focus({preventScroll:true});
+      openShortlistQuoteDialog([product]);
+    } else if (button.hasAttribute('data-comparison-remove')) {
+      included = included.filter(id => id !== key);
+      renderComparison();
+      restoreSelect.focus();
+    }
+  });
+  compact.addEventListener('change', () => { if (dialog.open) renderComparison(); });
+})();
