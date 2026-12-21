@@ -516,6 +516,15 @@ function isKnownNebulaSourceAlias(product){
   return name==='Nebula Wave'&&folderCode==='L009'&&packingCodes.includes('L1009');
 }
 function displayProductCode(product){return isKnownNebulaSourceAlias(product)?'L1009':product?.code}
+// Bluetta's child folders start with a display order, then the actual block.
+// Keep bundle ranges on the label, but index all parts by the same block number.
+function bluettaBlock(product){
+  if(!/^bluetta\s+iceberg$/i.test(String(product.groupName||'').trim()))return null;
+  const match=String(product.folderName||'').trim().match(/^\d+\s*[-–—]\s*([a-z]*\d+)\b(.*)$/i);
+  if(!match)return null;
+  const blockNumber=match[1].toUpperCase();
+  return {name:'Bluetta Iceberg',blockNumber,code:blockNumber+match[2]};
+}
 function sourceMismatchInfo(product){
   if(isKnownNebulaSourceAlias(product))return {hasIssue:false,detail:t('noIssues')};
   const stored=Array.isArray(product.sourceWarnings)?product.sourceWarnings.filter(Boolean):[];
@@ -1697,16 +1706,17 @@ function catalogCardMarkup(p,index,columns,sizes){
   const image=catalogCardImage(p,slabImages,catalogIndex),cardSrc=image?.thumbSrc||image?.src;
   const hasCatalogNav=slabImages.length>1,specifications=cardSpecifications(p);
   const blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${blockLabel}`:'';
+  const blockMarkup=`<span class="card-code" aria-label="${escapeHtml(blockLabel)}"${blockLabel?'':' hidden'}>${blockLabel?escapeHtml(p.code):''}</span>`;
   return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
     <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" src="${escapeHtml(cardSrc)}" ${image.thumbSrc?`srcset="${escapeHtml(image.thumbSrc)} 700w, ${escapeHtml(image.src)} 1400w" sizes="${index<columns?'':'auto, '}${sizes}"`:''} alt="${escapeHtml(p.name)} · ${escapeHtml(galleryImageLabel(image)||t('photo'))}" loading="${index<columns?'eager':'lazy'}" fetchpriority="${index<columns?'high':'low'}" decoding="async" onload="this.classList.add('loaded');const container=this.closest('.card-image');container.classList.remove('is-loading');const ratio=this.naturalWidth/this.naturalHeight;container.classList.toggle('image-contained',ratio<1.38||ratio>1.78)" onerror="this.classList.add('image-failed');const container=this.closest('.card-image');container.classList.remove('is-loading');container.classList.add('image-error')"><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousSlab')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(image,catalogIndex,slabImages.length))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextSlab')} · ${p.name}`)}">›</button>`:''}
       ${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${bookmarkIcon}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
     <div class="card-info">
       <div class="lot-line">
         <span class="status-badge ${lotStatus(p)}">${escapeHtml(statusLabel(p))}</span>${freshnessBadgeMarkup(p)}
-        <span class="card-code" aria-label="${escapeHtml(blockLabel)}"${blockLabel?'':' hidden'}>${blockLabel?escapeHtml(p.code):''}</span>
+        ${p.blockNumber?'':blockMarkup}
       </div>
       <div class="stock-line">
-        <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}</a></h3></div>
+        <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}${p.blockNumber?' ·&nbsp;'+blockMarkup:''}</a></h3></div>
         <p class="card-meta">${escapeHtml(p.inProduction ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
         ${window.LucraContainerCart?.photo(productKey(p)) || ''}
       </div>
@@ -2253,6 +2263,8 @@ function listedSlabCount(p){
   return legacyFallback?null:p.pcs;
 }
 function normalizeLiveProduct(p,i){
+  const block=bluettaBlock(p);
+  if(block)p={...p,...block};
   const mediaUrl=(fileId,size=1400)=>isLocalServer?`/api/media?id=${encodeURIComponent(fileId)}&size=${size}`:`https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${size}`;
   const imageSources=fileId=>({src:mediaUrl(fileId),thumbSrc:mediaUrl(fileId,700)});
   const displayName=canonicalProductName(p.name),productForDisplay={...p,name:displayName},displayCode=displayProductCode(productForDisplay),mysticGrey=isMysticGreyProduct(productForDisplay);
