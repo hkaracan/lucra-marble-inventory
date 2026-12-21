@@ -125,7 +125,7 @@ translations.tr.searchNav='Ara';
 function message(key,values){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,String(value)),t(key))}
 Object.assign(translations.en,{slabInventory:'Slab Inventory',inventoryNav:'Inventory',myListNav:'My List',contactSales:'Contact Sales',recommendedSort:'Recommended',filteredResults:'Filtered results',listedArea:'Area listed',knownListedArea:'Known listed area',similarStock:'Ask about similar stock',cardAverageSize:'{size} avg.',cardPartialAverageSize:'{size} avg. where measured',mediaNotListed:'Media not listed'});
 Object.assign(translations.tr,{inventoryNav:'Envanter',myListNav:'Listem',contactSales:'Satış ekibiyle iletişime geçin',recommendedSort:'Önerilen',filteredResults:'Filtrelenmiş sonuçlar',listedArea:'Listelenen alan',knownListedArea:'Bilinen listelenen alan',similarStock:'Benzer stokları sorun',cardAverageSize:'Ort. {size}',cardPartialAverageSize:'Ölçülen plakalarda ort. {size}',mediaNotListed:'Medya listelenmemiş'});
-Object.assign(translations.en,{availableOnly:'Available only',matchingMaterialGroup:'Matching material group',bookmatchFilter:'Bookmatching',allBookmatching:'All lots',bookmatchedOnly:'Bookmatched',thicknessFilter:'Thickness',allThicknesses:'All thicknesses',colourFilter:'Colour',allColours:'All colours',noExactMatches:'No exact matches for “{query}”',matchingLotsFiltered:'Matching lots are outside the current filters.',ambiguousBlock:'More than one lot uses those digits. Enter the full block number, including its letter prefix.',relatedMaterials:'Did you mean one of these materials?',searchHelp:'Request help finding this material',noSearchMatchHint:'Check the spelling or enter the material name or full block number.'});
+Object.assign(translations.en,{availableOnly:'Available only',matchingMaterialGroup:'Matching material group',bookmatchFilter:'Bookmatching',allBookmatching:'All lots',bookmatchedOnly:'Bookmatched',thicknessFilter:'Thickness',allThicknesses:'All thicknesses',colourFilter:'Colour',allColours:'All colors',noExactMatches:'No exact matches for “{query}”',matchingLotsFiltered:'Matching lots are outside the current filters.',ambiguousBlock:'More than one lot uses those digits. Enter the full block number, including its letter prefix.',relatedMaterials:'Did you mean one of these materials?',searchHelp:'Request help finding this material',noSearchMatchHint:'Check the spelling or enter the material name or full block number.'});
 Object.assign(translations.tr,{availableOnly:'Yalnızca mevcut',matchingMaterialGroup:'Eşleşen malzeme grubu',bookmatchFilter:'Kitap eşleme',allBookmatching:'Tüm lotlar',bookmatchedOnly:'Kitap eşlemeli',thicknessFilter:'Kalınlık',allThicknesses:'Tüm kalınlıklar',colourFilter:'Renk',allColours:'Tüm renkler',noExactMatches:'“{query}” için tam eşleşme yok',matchingLotsFiltered:'Eşleşen lotlar mevcut filtrelerin dışında.',ambiguousBlock:'Bu rakamlar birden fazla lotta kullanılıyor. Harf önekiyle birlikte tam blok numarasını girin.',relatedMaterials:'Bu malzemelerden birini mi arıyordunuz?',searchHelp:'Bu malzemeyi bulmak için yardım isteyin',noSearchMatchHint:'Yazımı kontrol edin veya malzeme adını ya da tam blok numarasını girin.'});
 Object.assign(translations.en,{galleryStockSlabs:'Slabs in stock',gallerySurfaceFinish:'Surface finish',gallerySlab:'Slab {number}',averageSize:'Average dimensions',sizeSample:'Measured on {count} slabs',galleryPhotosAvailable:'{count} slab photographs available',galleryOnePhotoAvailable:'1 slab photograph available',gallerySlabs:'Slab photos',galleryExtra:'Extra views',galleryVideos:'Videos',galleryJumpView:'Jump to view',galleryJumpPhoto:'Jump to photo',galleryVideoInDrive:'Watch in Google Drive',galleryMoreActions:'More actions',galleryWeightBasis:'How weight is estimated',saveToMyList:'Save to My List',savedToMyList:'Saved to My List'});
 Object.assign(translations.tr,{galleryStockSlabs:'Stoktaki plaka',gallerySurfaceFinish:'Yüzey işlemi',gallerySlab:'Plaka {number}',averageSize:'Ortalama ölçüler',sizeSample:'{count} plakada ölçüldü',galleryPhotosAvailable:'{count} plaka fotoğrafı var',galleryOnePhotoAvailable:'1 plaka fotoğrafı var',gallerySlabs:'Plaka fotoğrafları',galleryExtra:'Ek görünümler',galleryVideos:'Videolar',galleryJumpView:'Görünüme git',galleryJumpPhoto:'Fotoğrafa git',galleryVideoInDrive:'Google Drive’da izle',galleryMoreActions:'Diğer işlemler',galleryWeightBasis:'Ağırlık nasıl hesaplanır',saveToMyList:'Listeme kaydet',savedToMyList:'Listeme kaydedildi'});
@@ -137,12 +137,25 @@ Object.assign(translations.tr,{
   production:'Üretimde',plannedSlabs:'Planlanan plaka',patternFilter:'Desen',allPatterns:'Tüm desenler',intensityFilter:'Görsel yoğunluk',allIntensities:'Tüm yoğunluklar',
   productionTiming:'Adet ve teslim süresini sorun',productionNote:'Üretimde. Adet ve teslim süresini Lucra ile teyit edin.',
 });
+Object.assign(translations.en,{searchPlaceholder:'Search by stone, color or block',moreFilters:'Filters',slabInventory:'Slab inventory',
+  stoneOrCode:'Stone or block code',compactSearch:'Stone, color or block',queryTerms:'Search terms',materialLabel:'Material',colourHeading:'Colors',
+  availabilityLabel:'Availability',clearChoices:'Clear all',inventorySummary:'Inventory summary',veins:'Include accents in swatch filters',minArea:'Min lot m²',maxArea:'Max lot m²',quoteAskWhatsApp:'Ask on WhatsApp',
+  photoShare:'Share this photo',copyQuestion:'Copy WhatsApp question',sizeBreakdown:'Sizes and slab quantities',thicknessUnknown:'Thickness to confirm'});
+Object.assign(translations.tr,{searchPlaceholder:'Taş, renk veya blok ara',moreFilters:'Filtreler',
+  stoneOrCode:'Taş veya blok kodu',compactSearch:'Taş, renk veya blok',queryTerms:'Arama terimleri',materialLabel:'Malzeme',colourHeading:'Renkler',
+  availabilityLabel:'Stok durumu',clearChoices:'Tümünü temizle',inventorySummary:'Stok özeti',veins:'Renk filtresine damarları da dahil et',
+  minArea:'Min lot m²',maxArea:'Maks lot m²',quoteAskWhatsApp:'WhatsApp ile sor',photoShare:'Bu fotoğrafı paylaş',
+  copyQuestion:'WhatsApp sorusunu kopyala',sizeBreakdown:'Ölçüler ve plaka adetleri',thicknessUnknown:'Kalınlık teyit edilmeli'});
+const bookmarkIcon='<svg class="preview-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.5z"/></svg>';
 const lotStatus=window.LucraLotMetadata.status;
 const availableLot=lot=>lotStatus(lot)==='available';
 const statusLabel=lot=>t(lotStatus(lot));
 const statusEnglish=lot=>translations.en[lotStatus(lot)];
 const visualTagTranslations={
-  White:'Beyaz',Black:'Siyah',Grey:'Gri',Beige:'Bej',Brown:'Kahverengi',Green:'Yeşil',Red:'Kırmızı',Blue:'Mavi',Yellow:'Sarı',Multicolour:'Çok renkli',
+  Almond:'Badem',Amber:'Kehribar',Bronze:'Bronz',Burgundy:'Bordo',Caramel:'Karamel',Charcoal:'Antrasit',
+  Copper:'Bakır',Cream:'Krem',Honey:'Bal',Ivory:'Fildişi',Peach:'Şeftali',Pink:'Pembe',Purple:'Mor',
+  Rust:'Pas',Silver:'Gümüş',Tan:'Taba',Taupe:'Vizon',Terracotta:'Kiremit',Violet:'Menekşe',
+  White:'Beyaz',Black:'Siyah',Grey:'Gri',Beige:'Bej',Brown:'Kahverengi',Green:'Yeşil',Red:'Kırmızı',Blue:'Mavi',Yellow:'Sarı',Gold:'Altın',Multicolour:'Çok renkli',
   'Fine veins':'İnce damarlı','Bold veins':'Kalın damarlı',Brecciated:'Breşik',Cloudy:'Bulutlu',Linear:'Çizgisel',Uniform:'Homojen',
   Subtle:'Hafif',Moderate:'Orta',Dramatic:'Çarpıcı',
 };
@@ -177,8 +190,7 @@ function applyLanguage(){
   if(modeLabel)modeLabel.textContent=salesUnlocked
     ?(document.body.classList.contains('sales-mode')?'Back to inventory':'Sales dashboard')
     :(language==='tr'?'Personel girişi':'Staff sign-in');
-  const filterToggle=document.querySelector('#advancedFiltersToggle');
-  if(filterToggle){const open=document.body.classList.contains('filters-open');const label=filterToggle.querySelector('[data-i18n]');if(label)label.textContent=t(open?'hideFilters':'moreFilters');filterToggle.lastElementChild.textContent=open?'⌃':'⌄';filterToggle.setAttribute('aria-expanded',String(open))}
+  setInlineFiltersOpen(document.body.classList.contains('filters-open'));
   const auditToggle=document.querySelector('#toggleAudit');
   if(auditToggle){const open=!document.querySelector('#auditPanel')?.hidden; auditToggle.textContent=t(open?'hideAudit':'openAudit');auditToggle.setAttribute('aria-expanded',String(open))}
   document.querySelector('#searchInput')?.setAttribute('aria-label',t('searchLabel'));
@@ -315,30 +327,109 @@ if(isGithubPages){
 }
 function numberFilterValue(input){const value=Number(input.value);return input.value.trim()!==''&&Number.isFinite(value)?value:null}
 function normalizeDimensionText(value){return String(value??'').toLowerCase().replace(/(?:centimeters?|cm)/g,'').replace(/[×✕✖*]/g,'x').replace(/\s*x\s*/g,'x').replace(/\s+/g,'').trim()}
-let indexedInventory, inventorySearchIndex;
+const colourChoices=new Set();
+const veinToggle=document.querySelector('#includeVeins');
+const scopedStock=()=>sharedCollectionActive?products.filter(p=>sharedCollectionKeys.has(productKey(p))):products;
+function inventoryIndex(records){
+  return window.LucraInventorySearch.createIndex(records,lucraMaterialSearchAliases,{
+    categories:[...lucraMaterialCategories.categories,{id:'other',label:'Other'}],
+    colours:window.LucraLotMetadata.colours,colourAliases:lucraColourAliases,
+    finishes:verifiedSurfaceFinishes,facets:catalogueFacets,family:window.LucraMaterials.family,
+  });
+}
+let indexedInventory, inventorySearchIndex, indexedScope;
 function catalogueSearch(){
-  if(indexedInventory!==products){
+  if(indexedInventory!==products || indexedScope!==sharedCollectionActive){
     indexedInventory=products;
-    inventorySearchIndex=window.LucraInventorySearch.createIndex(products,lucraMaterialSearchAliases);
+    indexedScope=sharedCollectionActive;
+    inventorySearchIndex=inventoryIndex(scopedStock());
   }
   return inventorySearchIndex;
 }
-function filteredProducts(query=search.value){
-  const matches=new Set(catalogueSearch().match(query).products);
+function colourState(){return {choices:[...colourChoices],veins:veinToggle.checked}}
+function restoreColours(state){
+  colourChoices.clear();
+  for(const value of state?.choices||[]) if(window.LucraLotMetadata.colours.includes(value))colourChoices.add(value);
+  veinToggle.checked=state?.veins===true;
+}
+const swatchRow=document.querySelector('#colourRow');
+const moreSwatches=document.querySelector('#extraColours');
+const swatches={White:'#faf9f6',Beige:'#deceb4',Grey:'#999fa5',Black:'#303639',Brown:'#93664e',Red:'#af473c',Blue:'#829cbc',Green:'#488564',Yellow:'#f7da69',Gold:'#caa34f',Multicolour:'linear-gradient(125deg,#bb7761,#fff2c0,#7094a5)'};
+function renderColours(){
+  const lots=scopedStock();
+  const available=new Set(lots.flatMap(p=>[p.baseColour,...(veinToggle.checked?p.veinColours:[])].filter(Boolean)));
+  const common=Object.keys(swatches).filter(c=>available.has(c));
+  search.placeholder=common.length?t(search.dataset.i18nPlaceholder):t('stoneOrCode');
+  const typed=catalogueSearch().parse(search.value).filter(p=>p.kind==='colour').map(p=>p.value);
+  if(colourFilter.value!=='all'){colourChoices.add(colourFilter.value);colourFilter.value='all';}
+  const pressed=new Set([...typed,...colourChoices]);
+  const colorGroup=document.querySelector('#colourOptions');
+  if(colorGroup)colorGroup.hidden=!common.length;
+  veinToggle.parentElement.hidden=!lots.some(p=>p.veinColours.length);
+  swatchRow.hidden=!common.length;
+  moreSwatches.hidden=common.length<=7;
+  if(swatchRow.dataset.palette!==common.join()+'-'+language){
+    swatchRow.dataset.palette=common.join()+'-'+language;
+    swatchRow.replaceChildren();
+    moreSwatches.replaceChildren();
+    for(const [i,value] of ['',...common].entries()){
+      const button=document.createElement('button');
+      button.type='button';button.dataset.colour=value;
+      button.className='colour-choice';
+      button.setAttribute('aria-label',value?visualTagLabel(value):t('allColours'));
+      if(value){
+        const dot=document.createElement('i');
+        dot.style.background=swatches[value];
+        button.append(dot,visualTagLabel(value));
+      }else button.innerHTML=language==='tr'?'Tümü':'All<span>&nbsp;colors</span>';
+      button.addEventListener('click',()=>{
+        const parts=catalogueSearch().parse(search.value);
+        if(!value)colourChoices.clear();
+        else if(colourChoices.has(value))colourChoices.delete(value);
+        else if(!parts.some(p=>p.kind==='colour'&&p.value===value))colourChoices.add(value);
+        if(parts.some(p=>p.kind==='colour'&&(!value||p.value===value))){
+          search.value=parts.filter(p=>p.kind!=='colour'||value&&p.value!==value).map(p=>p.text).join(' ');
+        }
+        render();
+      });
+      (i<=7?swatchRow:moreSwatches).append(button);
+    }
+  }
+  for(const button of document.querySelectorAll('[data-colour]')){
+    button.setAttribute('aria-pressed',String(button.dataset.colour?pressed.has(button.dataset.colour):!pressed.size));
+  }
+}
+veinToggle.addEventListener('change',render);
+
+function slabRequirements(){
+  const dimension=id=>Math.max(0,Number(document.getElementById(id)?.value)||0);
+  return [dimension('minSlabLength'),dimension('minSlabWidth'),numberFilterValue(minSlabs),numberFilterValue(maxSlabs)];
+}
+function fitLabel(product,fit){
+  if(!fit.active)return '';
+  if(fit.count==null)return language==='tr'?'Adet teyit edilmeli':'Quantity to confirm';
+  const lower=fit.complete?'':language==='tr'?'En az ':'At least ';
+  if(language==='tr')return lower+fit.count+' plaka uygun'+(product.pcs==null?'':' / '+product.pcs);
+  return lower+fit.count+(product.pcs==null?'':' of '+product.pcs)+' slabs fit';
+}
+function filteredProducts(query=search.value,partial=false){
+  const found=catalogueSearch().match(query);
+  const matches=new Set(found.nameMatches || found.products);
   const dimensionQuery=normalizeDimensionText(dimensionFilter.value);
   const minAreaValue=numberFilterValue(minArea),maxAreaValue=numberFilterValue(maxArea);
-  const minSlabsValue=numberFilterValue(minSlabs),maxSlabsValue=numberFilterValue(maxSlabs);
+  const requirements=slabRequirements();
+  const manualColours=[...colourChoices];
   const visible=products.filter(product=>{
     if(!matches.has(product)||sharedCollectionActive&&!sharedCollectionKeys.has(productKey(product)))return false;
     if(currentFilter!=='all'&&currentFilter!=='recent'&&currentFilter!==lotStatus(product))return false;
     if(currentFilter==='recent'&&!bundleFreshness(product))return false;
 
     const area=product.sqm==null||product.sqm===''?null:Number(product.sqm);
-    const slabs=product.pcs==null||product.pcs===''?null:Number(product.pcs);
+    const fit=window.LucraSizing.sizeMatch(product,...requirements);
     if(minAreaValue!==null&&(!Number.isFinite(area)||area<minAreaValue))return false;
     if(maxAreaValue!==null&&(!Number.isFinite(area)||area>maxAreaValue))return false;
-    if(minSlabsValue!==null&&(!Number.isFinite(slabs)||slabs<minSlabsValue))return false;
-    if(maxSlabsValue!==null&&(!Number.isFinite(slabs)||slabs>maxSlabsValue))return false;
+    if(!(partial ? fit.partial : fit.full))return false;
+    if(!window.LucraInventorySearch.matchesColours(product,manualColours,veinToggle.checked))return false;
     if(dimensionQuery&&!normalizeDimensionText((product.dimensions||[]).join(' ')).includes(dimensionQuery))return false;
     if(!matchesCatalogueFacets(product))return false;
     if(packingFilter.value!=='all'&&packingListSummary(product).className!==packingFilter.value)return false;
@@ -349,11 +440,18 @@ function filteredProducts(query=search.value){
   const addedTimestamp=product=>{const timestamp=Date.parse(product?.addedAt||'');return Number.isFinite(timestamp)?timestamp:0};
   const byNewest=(a,b)=>addedTimestamp(b)-addedTimestamp(a)||byName(a,b);
   const byStock=(a,b,field)=>(Number(b[field])||0)-(Number(a[field])||0)||byName(a,b);
-  // A saved sort also applies on the next visit. Keep production after stock
-  // for every catalogue sort, then use the chosen order within each group.
-  const sorted=compare=>visible.sort((a,b)=>
-    Number(Boolean(a.inProduction))-Number(Boolean(b.inProduction))||compare(a,b));
+  // The typed color takes priority over secondary swatch filters. Preserve
+  // the chosen order within each tier, including the sender's list order.
+  const accents=found.accentMatches || (veinToggle.checked && manualColours.length
+    ? new Set(visible.filter(p=>!manualColours.includes(p.baseColour))) : null);
+  const byColour=(a,b)=>window.LucraInventorySearch.compareColours(accents,a,b);
   const order=sortSelect.value;
+  if(sharedCollectionActive && order==='shared-order'){
+    const positions=new Map([...sharedCollectionKeys].map((key,index)=>[key,index]));
+    return visible.sort((a,b)=>byColour(a,b)||positions.get(productKey(a))-positions.get(productKey(b)));
+  }
+  const sorted=compare=>visible.sort((a,b)=>
+    byColour(a,b)||Number(Boolean(a.inProduction))-Number(Boolean(b.inProduction))||compare(a,b));
   if(order==='recommended'){
     const now=Date.now();
     const rank=product=>product.reserved||product.inProduction?2:bundleFreshness(product,now)?0:1;
@@ -601,9 +699,11 @@ function setAuditFilter(value){
 function salesQuickFilterMatches(product,filter=salesQuickFilter){
   return filter==='reserved'?Boolean(product.reserved):auditMatchesFilter(product,filter);
 }
-function salesSortProducts(records){
+function salesSortProducts(records,accents){
   const addedTimestamp=product=>{const timestamp=Date.parse(product?.addedAt||'');return Number.isFinite(timestamp)?timestamp:0};
   return [...records].sort((a,b)=>{
+    const colourOrder=window.LucraInventorySearch.compareColours(accents,a,b);
+    if(colourOrder)return colourOrder;
     if(salesSort==='added')return addedTimestamp(b)-addedTimestamp(a)||a.name.localeCompare(b.name)||String(a.code||'').localeCompare(String(b.code||''));
     if(salesSort==='slabs')return (Number(b.pcs)||0)-(Number(a.pcs)||0)||a.name.localeCompare(b.name);
     if(salesSort==='area')return (Number(b.sqm)||0)-(Number(a.sqm)||0)||a.name.localeCompare(b.name);
@@ -616,8 +716,13 @@ function salesVisibleProducts(visible){
   const packingVisible=showMissingPackingValue?visible:visible.filter(product=>product.packingList);
   const quickVisible=salesQuickFilter==='all'?packingVisible:packingVisible.filter(product=>salesQuickFilterMatches(product));
   const query=salesSearch.trim().toLowerCase();
+  const found=query && catalogueSearch().match(query);
+  if(found?.parts?.some(part=>part.kind==='colour')){
+    const matches=new Set(found.nameMatches || found.products);
+    return salesSortProducts(quickVisible.filter(p=>matches.has(p)),found.accentMatches);
+  }
   const searched=query?quickVisible.filter(product=>`${product.name} ${product.code} ${product.groupName||''} ${product.folderName||''} ${productDimensions(product)}`.toLowerCase().includes(query)):quickVisible;
-  return salesSortProducts(searched);
+  return salesSortProducts(searched,search.value.trim() ? catalogueSearch().match(search.value).accentMatches : null);
 }
 function renderSalesDashboard(visible){
   renderCatalogueFreshness();
@@ -792,7 +897,7 @@ function updateShortlistControls(){
 }
 function productDriveUrl(product){return product.folderId?`https://drive.google.com/drive/folders/${encodeURIComponent(product.folderId)}`:rootFolder}
 function packingListUrl(product){return product.packingListId?`https://drive.google.com/file/d/${encodeURIComponent(product.packingListId)}/view`:productDriveUrl(product)}
-function basePageUrl(){if(salesUnlocked)return publicSiteBase;const url=new URL(location.href);url.hash='';url.searchParams.delete('collection');url.searchParams.delete('title');url.searchParams.delete('v');return url.toString()}
+function basePageUrl(){if(salesUnlocked)return publicSiteBase;const url=new URL(location.href);url.hash='';url.searchParams.delete('collection');url.searchParams.delete('title');url.searchParams.delete('v');for(const key of ['photo','stone','block'])url.searchParams.delete(key);return url.toString()}
 function customerProductUrl(product){return `${basePageUrl()}#bundle-${encodeURIComponent(productKey(product))}`}
 function setCollectionParams(url,records){url.searchParams.delete('collection');records.forEach(product=>url.searchParams.append('collection',productKey(product)));return url}
 function customerCollectionUrl(records,title=''){const url=setCollectionParams(new URL(basePageUrl()),records);if(title.trim())url.searchParams.set('title',title.trim());return url.toString()}
@@ -893,6 +998,7 @@ function renderCollectionBanner(){
   }
 }
 function clearSharedCollection(){
+  facetInventory=null;window.LucraInventoryStatistics?.(products);
   sharedCollectionActive=false;sharedCollectionTitle='';sharedCollectionKeys.clear();document.body.classList.remove('shared-collection-mode');
   if(sortSelect.value==='shared-order')sortSelect.value=defaultCatalogSort;
   sortSelect.querySelector('option[value="shared-order"]')?.remove();
@@ -916,7 +1022,7 @@ function surfaceLabelLooksValid(value){
   return Boolean(text&&(/polish|honed|raw|leather|surface|finish|cilali|honlu|deri|ham|bookmatch|brushed|fircali|kumlu|patina/.test(text)||['htl','unfilled','filled'].includes(text)));
 }
 function productSurfaceTypes(product){
-  const values=Array.isArray(product?.surfaceTypes)&&product.surfaceTypes.length?product.surfaceTypes:(Array.isArray(product?.lines)?product.lines.map(line=>typeof line==='object'?(line.surfaceType||line.finish):'').filter(surfaceLabelLooksValid):[]);
+  const values=Array.isArray(product?.surfaceTypes)&&product.surfaceTypes.length?product.surfaceTypes:(Array.isArray(product?.lines)?product.lines.map(line=>line?.surfaceType||line?.finish||'').filter(surfaceLabelLooksValid):[]);
   const excluded=surfaceExclusionsByCode[String(product?.code||'').toUpperCase()]||new Set();
   return [...new Set(values.map(normalizeSurfaceLabel).filter(Boolean).map(surface=>surface.split(' · ').filter(part=>!excluded.has(part)).join(' · ')).filter(Boolean))];
 }
@@ -929,7 +1035,7 @@ function verifiedThicknessMm(product){
 function catalogueFacets(product){
   const values=productSurfaceTypes(product).flatMap(value=>value.split(' · '));
   const thickness=verifiedThicknessMm(product);
-  const colours=Array.isArray(product.colourTags)?product.colourTags.filter(value=>typeof value==='string'&&value.trim()).map(value=>value.trim()):[];
+  const colours=product.colourTags||[];
   return {
     surfaceFilter:values.filter(value=>verifiedSurfaceFinishes.has(value)),
     bookmatchFilter:values.includes('Bookmatched')?['bookmatched']:[],
@@ -949,9 +1055,9 @@ let facetInventory;
 function populateSurfaceFilter(){
   if(facetInventory===products)return;
   facetInventory=products;
-  productionFilter.hidden=!products.some(product=>product.inProduction);
+  productionFilter.hidden=!scopedStock().some(product=>product.inProduction);
   if(productionFilter.hidden&&currentFilter==='production')setCatalogStatusFilter('all');
-  const records=products.map(catalogueFacets);
+  const records=scopedStock().map(catalogueFacets);
   for(const [id,field] of Object.entries(catalogueFacetFields)){
     const selected=field.value;
     const values=[...new Set(records.flatMap(record=>record[id]))];
@@ -1185,7 +1291,7 @@ function shortlistQuoteRequestMessage(request){
       `${index+1}. ${item.product.name}${productBlockLabel(item.product)?` · ${productBlockLabel(item.product)}`:''}`,
       `   Requested: ${item.label||quoteQuantityLabel(item)}`,
       item.product.inProduction ? '   In production. Please confirm quantity and expected availability.' : `   Stock reference: ${productStock(item.product)}${item.product.reserved?' · reserved, availability to be confirmed':''}`,
-      `   Product page: ${publicCustomerProductUrl(item.product)}`,
+      `   Product page: ${quoteContext.photo||publicCustomerProductUrl(item.product)}`,
     ].join('\n')),
     `Name: ${request.contactName}`,
     request.email?`Email: ${request.email}`:'',
@@ -1262,7 +1368,7 @@ async function shareCustomerProduct(){
   await copyText(summary,shareProductButton,t('copied'));
 }
 function requestProductQuote(){
-  if(currentProduct)openShortlistQuoteDialog([currentProduct]);
+  if(currentProduct)openShortlistQuoteDialog([currentProduct],{photo:photoUrl(currentProduct)});
 }
 async function shareCustomerCollection(){
   const selected=selectedProducts();if(!selected.length)return;
@@ -1342,7 +1448,7 @@ function catalogCardImage(product,slabImages=catalogSlabImages(product),catalogI
   const preferred=productThumbnailImage(product);
   return catalogImageIndexes.has(productKey(product))?(slabImages[catalogIndex]||preferred||product.images?.[0]):(preferred||slabImages[catalogIndex]||product.images?.[0]);
 }
-function catalogImagePosition(image,index,total){return image?.type==='slab'?`Slab ${image?.label||index+1} · ${index+1} / ${total}`:(image?.label||image?.name||'Thumbnail')}
+function catalogImagePosition(image,index,total){return image?.type==='slab'?`${index+1} / ${total}`:t('photo')}
 function updateCatalogCardImage(card,product,direction){
   const images=catalogSlabImages(product);
   if(images.length<2)return;
@@ -1360,7 +1466,7 @@ function updateCatalogCardImage(card,product,direction){
   if(image.thumbSrc)imageElement.srcset=`${image.thumbSrc} 700w, ${image.src} 1400w`;
   else imageElement.removeAttribute('srcset');
   imageElement.src=image.thumbSrc||image.src;
-  imageElement.alt=`${product.name} slab ${image.label||next+1}`;
+  imageElement.alt=`${product.name} · ${galleryImageLabel(image)||galleryPhotoPosition(next+1,images.length)}`;
   const position=card.querySelector('.catalog-image-position');
   if(position)position.textContent=catalogImagePosition(image,next,images.length);
   grid.dispatchEvent(new CustomEvent('catalogue-photo',{detail:card}));
@@ -1377,7 +1483,13 @@ function setCatalogStatusFilter(value){
 }
 function activeFilterEntries(){
   const entries=[],query=search.value.trim();
-  if(query)entries.push({key:'search',label:`${t('searchFilter')}: ${query}`});
+  if(query){
+    const parts=catalogueSearch().parse(query);
+    parts.forEach((part,index)=>entries.push({key:'term-'+index,label:part.text}));
+    if(!parts.length)entries.push({key:'search',label:query});
+  }
+  for(const value of colourChoices)entries.push({key:'colour-'+value,label:visualTagLabel(value)});
+  if(veinToggle.checked)entries.push({key:'veins',label:t('veins')});
   if(currentFilter!=='all'){
     const button=document.querySelector(`.filter[data-filter="${currentFilter}"]`);
     entries.push({key:'status',label:`${t('statusFilter')}: ${button?.textContent.trim()||currentFilter}`});
@@ -1399,7 +1511,12 @@ function renderActiveFilterChips(){
   activeFilterChips.innerHTML=entries.length?`<span class="active-filter-label">${escapeHtml(t('activeFilters'))}</span>${entries.map(entry=>`<button type="button" class="filter-chip" data-clear-filter="${escapeHtml(entry.key)}" aria-label="${escapeHtml(`${t('removeFilter')}: ${entry.label}`)}">${escapeHtml(entry.label)} <span aria-hidden="true">×</span></button>`).join('')}`:'';
 }
 function clearSingleFilter(key){
-  if(key==='search')search.value='';
+  if(key.startsWith('term-')){
+    search.value=catalogueSearch().parse(search.value).filter((_,i)=>key!=='term-'+i).map(p=>p.text).join(' ');
+  }
+  else if(key.startsWith('colour-'))colourChoices.delete(key.slice(7));
+  else if(key==='veins')veinToggle.checked=false;
+  else if(key==='search')search.value='';
   else if(key==='status')setCatalogStatusFilter('all');
   else if(key==='sort')sortSelect.value=defaultCatalogSort;
   else{
@@ -1410,6 +1527,7 @@ function clearSingleFilter(key){
   render();
 }
 function resetAllFilters({keepSearch=false}={}){
+  restoreColours();
   if(!keepSearch)search.value='';
   setCatalogStatusFilter('all');
   sortSelect.value=sharedCollectionActive&&sortSelect.querySelector('[value=shared-order]')?'shared-order':defaultCatalogSort;
@@ -1417,11 +1535,7 @@ function resetAllFilters({keepSearch=false}={}){
   for(const field of Object.values(catalogueFacetFields))field.value='all';
   packingFilter.value='all';
   mediaFilter.value='all';
-  document.body.classList.remove('filters-open');
-  advancedFiltersToggle.setAttribute('aria-expanded','false');
-  const label=advancedFiltersToggle.querySelector('[data-i18n]');
-  if(label)label.textContent=t('moreFilters');
-  advancedFiltersToggle.lastElementChild.textContent='⌄';
+  setInlineFiltersOpen(false);
   render();
 }
 
@@ -1429,12 +1543,12 @@ const emptyTitle=document.querySelector('#emptySearchTitle');
 const emptyDetail=document.querySelector('#emptySearchDetail');
 const relatedMaterials=document.querySelector('#relatedMaterials');
 const emptyClearFilters=document.querySelector('#emptyClearFilters');
-const emptySearchHelp=document.querySelector('#emptySearchHelp');
+const nameMatchNotice=document.querySelector('#nameMatchNotice');
 const emptyContactSales=document.querySelector('#emptyContactSales');
 emptyContactSales.href=document.querySelector('#inventoryContactSales').href=`mailto:${lucraQuoteEmail}`;
 const inventoryContactHelp=document.querySelector('#inventoryContactHelp');
 emptyClearFilters.addEventListener('click',()=>{
-  const keepSearch=Boolean(search.value.trim()&&activeFilterEntries().some(entry=>!['search','sort'].includes(entry.key)));
+  const keepSearch=Boolean(search.value.trim()&&activeFilterEntries().some(entry=>!entry.key.startsWith('term-')&&!['search','sort'].includes(entry.key)));
   resetAllFilters({keepSearch});
   search.focus({preventScroll:true});
 });
@@ -1444,19 +1558,43 @@ function renderEmptySearch(visible){
   if(empty.hidden)return;
   const query=search.value.trim();
   const match=catalogueSearch().match(query);
-  const hasMatches=query&&match.products.some(product=>!sharedCollectionActive||sharedCollectionKeys.has(productKey(product)));
+  const candidates=match.nameMatches || match.products;
+  const hasMatches=query&&candidates.length>0;
+  const terms=match.parts||[];
+  const conflict=terms.find(part=>part.kind==='category'&&window.LucraMaterialCategory.get()!=='all'&&part.value!==window.LucraMaterialCategory.get() ||
+    part.kind==='finish'&&surfaceFilter.value!=='all'&&part.value!==surfaceFilter.value ||
+    part.kind==='colour'&&colourChoices.size&&!colourChoices.has(part.value));
+  // A code or name can also identify a lot that a manual filter excludes.
+  const excludedByChoice=hasMatches && (
+    (colourChoices.size && !candidates.some(p=>window.LucraInventorySearch.matchesColours(p,[...colourChoices],veinToggle.checked))) ||
+    !candidates.some(window.lucraMatchesMaterialCategory) ||
+    !candidates.some(matchesCatalogueFacets));
+  const conflictingTerm=conflict || (excludedByChoice && terms.find(part=>part.kind==='code'||part.kind==='name'));
   const names=query&&!hasMatches&&!match.ambiguousCode?catalogueSearch().related(query,filteredProducts('')):[];
   emptyTitle.textContent=query&&!hasMatches?message('noExactMatches',{query}):t('noMatchingBundles');
   emptyDetail.textContent=match.ambiguousCode?t('ambiguousBlock'):hasMatches?t('matchingLotsFiltered'):query?t('noSearchMatchHint'):t('tryAnother');
   emptyClearFilters.hidden=activeFilterEntries().length===0;
-  emptySearchHelp.hidden=!query;
+  emptyContactSales.href=`mailto:${lucraQuoteEmail}`;
   if(query){
     const subject=language==='tr'?'Malzeme arama desteği':'Help finding a material';
     const body=language==='tr'?`Merhaba, “${query}” için uygun stok bulmama yardımcı olabilir misiniz?`:`Hello, could you help me find stock for “${query}”?`;
-    emptySearchHelp.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    emptyContactSales.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
   relatedMaterials.hidden=names.length===0;
   relatedMaterials.replaceChildren();
+  if(conflictingTerm){
+    emptyDetail.textContent=language==='tr'?'Arama seçili filtreyle çelişiyor.':'Your search conflicts with a selected filter.';
+    const remove=document.createElement('button');
+    remove.type='button';remove.className='secondary';
+    remove.textContent=t('removeFilter')+' · '+conflictingTerm.text;
+    remove.onclick=()=>clearSingleFilter('term-'+terms.indexOf(conflictingTerm));
+    relatedMaterials.hidden=false;
+    relatedMaterials.append(remove);
+    return;
+  }
+  if(terms.some(part=>part.kind==='colour') && !scopedStock().some(p=>p.baseColour)){
+    emptyDetail.textContent=language==='tr'?'Renkler henüz doğrulanmadı. Taş adı veya blok numarasıyla arayın.':'Colors haven’t been verified yet. Try a stone name or block code.';
+  }
   if(!names.length)return;
   const heading=document.createElement('p');
   heading.textContent=t('relatedMaterials');
@@ -1475,11 +1613,16 @@ function renderEmptySearch(visible){
   }
 }
 function cardSpecifications(product){
-  const average=window.LucraSizing.averageSize(product);
-  const size=average?message(average.partial?'cardPartialAverageSize':'cardAverageSize',{size:`${Math.round(average.height)} × ${Math.round(average.width)} cm`}):'';
   const surfaces=[...new Set(productSurfaceTypes(product).flatMap(value=>value.split(' · ')))];
   const thickness=verifiedThicknessMm(product);
-  return [size,...surfaces,thickness===null?'':`${thickness} mm`].filter(Boolean).join(' · ');
+  const average=window.LucraSizing.averageSize(product);
+  const size=average?message(average.partial?'cardPartialAverageSize':'cardAverageSize',
+    {size:`${Math.round(average.height)} × ${Math.round(average.width)} cm`}):'';
+  const type=product.materialCategory==='other'?'':materialLabel(product);
+  return [size || type,...surfaces,thickness===null?'':`${thickness} mm`].filter(Boolean).join(' · ');
+}
+function materialLabel(product){
+  return lucraMaterialCategories.categories.find(c=>c.id===product.materialCategory)?.label || (language==='tr'?'Diğer':'Other');
 }
 
 function render(){
@@ -1494,6 +1637,7 @@ function render(){
   }
   populateSurfaceFilter();
   grid.dispatchEvent(new Event('catalogue-ready'));
+  renderColours();
   renderCollectionBanner();
   renderPresentationCollection();
   updateGallerySave();
@@ -1501,7 +1645,8 @@ function render(){
   const visible=filteredProducts();
   const lotCount=countLabel(visible.length,'bundleSingular','bundles');
   const isFiltered=sharedCollectionActive||activeFilterEntries().some(entry=>entry.key!=='sort');
-  const resultLabel=catalogueSearch().match(search.value).groupOnly?'matchingMaterialGroup':'filteredResults';
+  const match=catalogueSearch().match(search.value);
+  const resultLabel=match.groupOnly?'matchingMaterialGroup':'filteredResults';
   const availableCount=visible.filter(availableLot).length;
   const producing=visible.filter(lot=>lot.inProduction).length;
   const statusCounts=[
@@ -1509,13 +1654,36 @@ function render(){
     producing ? `${producing} ${t('production').toLocaleLowerCase(language)}` : '',
   ].filter(Boolean);
   count.textContent=isFiltered?[t(resultLabel),lotCount,...statusCounts].join(' · '):lotCount;
+  const concise=document.querySelector('#stockSummaryLabel');
+  if(concise)concise.parentElement.title=language==='tr'?'Stok özeti':'Inventory summary';
+  if(concise && syncedAt)document.querySelector('#stockDay').textContent=new Date(syncedAt).toLocaleDateString(language==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'short',year:'numeric'});
+  if(concise)concise.textContent=[lotCount,statusCounts[0]].join(' • ');
   count.dataset.lotCount=lotCount;
   count.classList.toggle('is-filtered',isFiltered);
+  nameMatchNotice.hidden=true;
   renderEmptySearch(visible);
   renderSalesDashboard(visible);
   renderActiveFilterChips();
   if(!document.body.classList.contains('sales-mode')){
-    renderCatalogCards(visible);
+    const [length,width]=slabRequirements();
+    const partials=length||width?filteredProducts(search.value,true):[];
+    if(match.nameMatches && (visible.length || partials.length)){
+      const words=[...new Set(match.parts.filter(part=>part.kind==='colour').map(part=>visualTagLabel(part.value)))];
+      const labels=words.map(word=>'“'+word+'”').join(language==='tr'?' veya ':' or ');
+      nameMatchNotice.textContent=language==='tr'?
+        `Adında ${labels} geçen taşlar. Renkler henüz doğrulanmadı.`:
+        `Names containing ${labels}. Stone colors are unverified.`;
+      nameMatchNotice.hidden=false;
+    }
+    renderCatalogCards(visible.concat(partials));
+    if(partials.length){
+      const divider=document.createElement('h2');
+      divider.className='partial-title';
+      divider.textContent=(language==='tr'?'Kısmi eşleşmeler · Adedi kontrol edin':'Partial matches · Check fitting quantities')+' ('+partials.length+')';
+      catalogCards.get(productKey(partials[0])).before(divider);
+      empty.hidden=true;
+      inventoryContactHelp.hidden=false;
+    }
     grid.dispatchEvent(new Event('catalogue-rendered'));
   }
 }
@@ -1530,13 +1698,21 @@ function catalogCardMarkup(p,index,columns,sizes){
   const hasCatalogNav=slabImages.length>1,specifications=cardSpecifications(p);
   const blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${blockLabel}`:'';
   return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
-    <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" src="${escapeHtml(cardSrc)}" ${image.thumbSrc?`srcset="${escapeHtml(image.thumbSrc)} 700w, ${escapeHtml(image.src)} 1400w" sizes="${index<columns?'':'auto, '}${sizes}"`:''} alt="${escapeHtml(p.name)} slab ${escapeHtml(image.label||catalogIndex+1)}" loading="${index<columns?'eager':'lazy'}" fetchpriority="${index<columns?'high':'low'}" decoding="async" onload="this.classList.add('loaded');const container=this.closest('.card-image');container.classList.remove('is-loading');const ratio=this.naturalWidth/this.naturalHeight;container.classList.toggle('image-contained',ratio<1.38||ratio>1.78)" onerror="this.classList.add('image-failed');const container=this.closest('.card-image');container.classList.remove('is-loading');container.classList.add('image-error')"><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousSlab')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(image,catalogIndex,slabImages.length))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextSlab')} · ${p.name}`)}">›</button>`:''}
-      ${window.LucraContainerCart?.photo(productKey(p)) || ''}<span class="status-badge ${lotStatus(p)}">${escapeHtml(statusLabel(p))}</span>${freshnessBadgeMarkup(p)}${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${selected?'✓':'+'}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
+    <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" src="${escapeHtml(cardSrc)}" ${image.thumbSrc?`srcset="${escapeHtml(image.thumbSrc)} 700w, ${escapeHtml(image.src)} 1400w" sizes="${index<columns?'':'auto, '}${sizes}"`:''} alt="${escapeHtml(p.name)} · ${escapeHtml(galleryImageLabel(image)||t('photo'))}" loading="${index<columns?'eager':'lazy'}" fetchpriority="${index<columns?'high':'low'}" decoding="async" onload="this.classList.add('loaded');const container=this.closest('.card-image');container.classList.remove('is-loading');const ratio=this.naturalWidth/this.naturalHeight;container.classList.toggle('image-contained',ratio<1.38||ratio>1.78)" onerror="this.classList.add('image-failed');const container=this.closest('.card-image');container.classList.remove('is-loading');container.classList.add('image-error')"><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousSlab')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(image,catalogIndex,slabImages.length))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextSlab')} · ${p.name}`)}">›</button>`:''}
+      ${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${bookmarkIcon}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
     <div class="card-info">
-      <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}</a></h3><span class="card-code"${blockLabel?'':' hidden'}>${escapeHtml(blockLabel)}</span></div>
-      <p class="card-meta">${escapeHtml(p.inProduction ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
-      ${specifications?`<p class="card-specs">${escapeHtml(specifications)}</p>`:''}
-      <p class="card-media-meta">${escapeHtml(p.media||t('mediaNotListed'))}</p>
+      <div class="lot-line">
+        <span class="status-badge ${lotStatus(p)}">${escapeHtml(statusLabel(p))}</span>${freshnessBadgeMarkup(p)}
+        <span class="card-code" aria-label="${escapeHtml(blockLabel)}"${blockLabel?'':' hidden'}>${blockLabel?escapeHtml(p.code):''}</span>
+      </div>
+      <div class="stock-line">
+        <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}</a></h3></div>
+        <p class="card-meta">${escapeHtml(p.inProduction ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
+        ${window.LucraContainerCart?.photo(productKey(p)) || ''}
+      </div>
+      <p class="fit-label" hidden></p>
+      <p class="card-specs">${escapeHtml(specifications)}</p>
+      ${p.extraImageCount||p.videos?.length?`<p class="card-media-meta">${escapeHtml([p.extraImageCount?countLabel(p.extraImageCount,'extraView','extraViews'):'',p.videos?.length?countLabel(p.videos.length,'video','videos'):''].filter(Boolean).join(' · '))}</p>`:''}
       <div class="card-actions">${p.inProduction?`<button type="button" class="secondary production-enquiry">${escapeHtml(t('requestQuote'))}</button>`:p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:''}</div>
     </div>
   </article>`;
@@ -1550,6 +1726,7 @@ function renderCatalogCards(visible){
   const reusable=cardLanguage===language&&cardShared===sharedCollectionActive;
   const template=document.createElement('template');
   const added=[];
+  const sizesRequested=slabRequirements();
   visible.forEach((product,index)=>{
     const key=productKey(product);
     const freshness=bundleFreshness(product)?.className||'';
@@ -1564,6 +1741,11 @@ function renderCatalogCards(visible){
       cardProducts.set(card,product);
       added.push(card);
     }
+    const fit=window.LucraSizing.sizeMatch(product,...sizesRequested);
+    const indicator=card.querySelector('.fit-label');
+    indicator.hidden=!fit.active;
+    indicator.textContent=fitLabel(product,fit);
+    card.classList.toggle('partial-match',fit.partial);
     next.set(key,card);
   });
   // Remove filtered results before ordering the survivors so narrowing a search
@@ -1600,7 +1782,7 @@ grid.addEventListener('click',event=>{
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
     openProduct(card.dataset.productId);
-  }else if(button.matches('.catalog-image-nav')){
+  }else if(button.matches('.catalog-image-nav,.preview-photo-position')){
     event.preventDefault();
     event.stopPropagation();
     updateCatalogCardImage(card,product,Number(button.dataset.catalogDirection));
@@ -1631,7 +1813,16 @@ copyPresentationCollectionSummaryButton.addEventListener('click',()=>{const sele
 printPresentationCollectionButton.addEventListener('click',printPresentationCollection);
 whatsappPresentationCollectionButton.addEventListener('click',()=>{const selected=selectedPresentationProducts();if(selected.length)openWhatsApp(customerCollectionSummary(selected,commitCustomerCollectionTitle()))});
 clearPresentationCollectionButton.addEventListener('click',()=>clearPresentationList());
-advancedFiltersToggle.addEventListener('click',()=>{const open=document.body.classList.toggle('filters-open');advancedFiltersToggle.setAttribute('aria-expanded',String(open));advancedFiltersToggle.querySelector('[data-i18n]').textContent=t(open?'hideFilters':'moreFilters');advancedFiltersToggle.lastElementChild.textContent=open?'⌃':'⌄'});
+function setInlineFiltersOpen(open){
+  const toggle=document.querySelector('#advancedFiltersToggle');
+  if(!toggle)return;
+  document.body.classList.toggle('filters-open',open);
+  toggle.setAttribute('aria-expanded',String(open));
+  const label=toggle.querySelector('[data-i18n]');
+  if(label)label.textContent=t(open?'hideFilters':'moreFilters');
+  toggle.lastElementChild.textContent=open?'⌃':'⌄';
+}
+advancedFiltersToggle.addEventListener('click',()=>setInlineFiltersOpen(!document.body.classList.contains('filters-open')));
 showMissingPacking.addEventListener('change',event=>{showMissingPackingValue=event.currentTarget.checked;try{localStorage.setItem('lucraShowMissingPacking',showMissingPackingValue?'1':'0')}catch(error){}render()});
 document.querySelectorAll('.sales-quick-filter').forEach(button=>button.addEventListener('click',()=>{salesQuickFilter=button.dataset.auditFilter||'all';render()}));
 salesSearchInput.addEventListener('input',event=>{salesSearch=event.currentTarget.value;render()});
@@ -1673,7 +1864,7 @@ function updateGallerySave(){
   const selected=Boolean(currentProduct&&presentationSelection.has(productKey(currentProduct)));
   gallerySave.hidden=!currentProduct||sharedCollectionActive||document.body.classList.contains('sales-mode');
   gallerySave.setAttribute('aria-pressed',String(selected));
-  gallerySave.textContent=t(selected?'savedToMyList':'saveToMyList');
+  gallerySave.innerHTML=bookmarkIcon+'<span>'+escapeHtml(t(selected?'savedToMyList':'saveToMyList'))+'</span>';
   gallerySave.title=selected?t('removeFromCollection'):t('saveToMyList');
 }
 gallerySave.addEventListener('click',()=>{
@@ -1828,8 +2019,7 @@ function openProduct(id){
   document.querySelector('#productionDetails').hidden=!product.inProduction;
   const stockCaption=document.querySelector('[data-i18n="galleryStockSlabs"]');
   stockCaption.textContent=t(product.inProduction?'plannedSlabs':'galleryStockSlabs');
-  stockCaption.closest('.specs').hidden=product.inProduction && product.pcs==null && product.sqm==null &&
-    !product.dimensions?.length && !productSurfaceTypes(product).length && verifiedThicknessMm(product)===null;
+  stockCaption.closest('.specs').hidden=false;
   document.querySelector('#dialogPcs').textContent=product.pcs!=null?String(product.pcs):t('countUnavailable');
   const stockNumber=new Intl.NumberFormat(language==='tr'?'tr-TR':'en-GB');
   const areaField=document.querySelector('#dialogSqm');
@@ -1851,12 +2041,33 @@ function openProduct(id){
     sizeField.append(note);
   }
   const thickness=verifiedThicknessMm(product);
-  document.querySelector('#dialogThicknessRow').hidden=thickness===null;
+  const row=document.querySelector('#dialogThicknessRow');
+  row.hidden=false;
+  row.querySelector('dt').textContent=thickness===null?t('thicknessUnknown'):t('thicknessFilter');
   document.querySelector('#dialogThickness').textContent=thickness===null?'':`${thickness} mm`;
+  const fit=window.LucraSizing.sizeMatch(product,...slabRequirements());
+  const summary=document.querySelector('#fitSummary');
+  summary.hidden=!fit.active;
+  summary.textContent=fitLabel(product,fit);
+  const breakdown=document.querySelector('#fittingSizes');
+  breakdown.open=false;
+  const sizes=fit.rows||window.LucraSizing.sizeMatch(product,1,0).rows;
+  breakdown.hidden=!sizes.length;
+  breakdown.querySelector('ul').replaceChildren(...sizes.map(item=>{
+    const li=document.createElement('li');
+    li.toggleAttribute('data-fits',fit.active&&item.fits);
+    const amount=item.unknown?(item.count?item.count+'+':t('countUnavailable')):countLabel(item.count,'slab','slabs');
+    li.textContent=item.size+' · '+amount+(fit.active&&item.fits?' ✓':'');
+    return li;
+  }));
   document.querySelector('#dialogSurface').textContent=productSurfaceLabel(product);
   const tags=document.querySelector('#dialogVisualTags');
   const facets=catalogueFacets(product);
-  const labels=[...facets.colourFilter,...facets.patternFilter,...facets.intensityFilter];
+  const labels=[materialLabel(product),
+    product.baseColour?(language==='tr'?'Zemin · ':'Base · ')+visualTagLabel(product.baseColour):'',
+    product.veinColours.length?(language==='tr'?'Damar · ':'Veins · ')+product.veinColours.map(visualTagLabel).join(', '):'',
+    ...facets.colourFilter.filter(v=>v!==product.baseColour&&!product.veinColours.includes(v)),
+    ...facets.patternFilter,...facets.intensityFilter].filter(Boolean);
   tags.hidden=labels.length===0;
   tags.replaceChildren(...labels.map(value=>{
     const tag=document.createElement('li');
@@ -1884,6 +2095,8 @@ function openProduct(id){
 }
 function updateGallery(){
   const selected=showingGalleryVideos?null:currentProduct.images[imageIndex];
+  photoShareButton.hidden=!selected?.fileId;
+  referenceNotice.hidden=true;
   const section=showingGalleryVideos?'video':selected?.type;
   const img=galleryImage;
   galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55;galleryPointers.clear();galleryPinchStart=null;gallerySwipeStart=null;
@@ -2015,7 +2228,7 @@ dialog.addEventListener('close',()=>{
   galleryPreloadCache.clear();
   galleryImage.removeAttribute('src');
   dialog.classList.remove('gallery-focus');bundleQrPanel.hidden=true;bundleQrPanel.innerHTML='';galleryExpandButton.textContent='⤢ Fullscreen';galleryExpandButton.title=t('fullscreen');galleryExpandButton.setAttribute('aria-label',galleryExpandButton.title);galleryExpandButton.setAttribute('aria-pressed','false');gallerySurface.setAttribute('aria-label',`${t('galleryLabel')}: ${currentProduct?.name||''}`);galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55;galleryPointers.clear();galleryPinchStart=null;gallerySwipeStart=null;galleryImage.classList.remove('zoomed','panning');galleryImage.style.transform='';updateGalleryZoomControl();updateShareMetadata();const returnFocus=dialogReturnFocus;dialogReturnFocus=null;if(returnFocus?.isConnected&&typeof returnFocus.focus==='function')requestAnimationFrame(()=>returnFocus.focus())});
-document.querySelector('#copyLink').addEventListener('click',async(e)=>{const url=customerProductUrl(currentProduct);await navigator.clipboard.writeText(url);e.currentTarget.textContent='Link copied';setTimeout(()=>e.currentTarget.textContent='Copy lot link',1400)});
+document.querySelector('#copyLink').addEventListener('click',event=>copyText(customerProductUrl(currentProduct),event.currentTarget,t('copied')));
 openPresentationCollectionButton.addEventListener('click',()=>{const selected=selectedPresentationProducts();if(selected.length){const title=commitCustomerCollectionTitle();window.open(publicCustomerCollectionUrl(selected,title),'_blank','noopener,noreferrer')}});
 requestPresentationQuoteButton.addEventListener('click',()=>openShortlistQuoteDialog());
 document.querySelector('#buildContainerFromList')?.addEventListener('click', () => {
@@ -2026,7 +2239,7 @@ shareProductButton.addEventListener('click',shareCustomerProduct);
 shareCollectionButton.addEventListener('click',shareCustomerCollection);
 document.querySelector('#printProduct').addEventListener('click',()=>printProductSheet());
 document.querySelector('#requestQuote').addEventListener('click',requestProductQuote);
-document.querySelector('#whatsappProduct').addEventListener('click',()=>{if(currentProduct)openShortlistQuoteDialog([currentProduct],{channel:'whatsapp'})});
+
 document.querySelector('#compareClose').addEventListener('click',()=>compareDialog.close());
 document.querySelector('#closeCompare').addEventListener('click',()=>compareDialog.close());
 document.querySelector('#copyCompare').addEventListener('click',()=>copyText(shortlistSummary('Lucra Marble comparison'),copyCompareButton,'Copied'));
@@ -2051,7 +2264,7 @@ function normalizeLiveProduct(p,i){
     return {...imageSources(image.fileId),fileId:image.fileId,name:image.name,label,slabNumber,type:'slab'};
   });
   const extras=(p.extraImages||[]).map(image=>({...imageSources(image.fileId),fileId:image.fileId,name:image.name,label:mysticGrey?compactMysticImageLabel(image.label||image.name):image.label||'Detail',type:'extra'}));
-  const images=[...slabImages,...extras],normalizedProduct={...p,pcs:listedSlabCount(p),name:displayName,code:displayCode,size:p.dimensions?.length?(p.dimensions.length===1?p.dimensions[0]:`${p.dimensions[0]} + ${p.dimensions.length-1} sizes`):'See packing list',images,slabImageCount:slabImages.length,extraImageCount:extras.length,stone:stones[i%stones.length],media:[slabImages.length?countLabel(slabImages.length,'slabPhoto','slabPhotos'):null,extras.length?countLabel(extras.length,'extraView','extraViews'):null,p.videos?.length?countLabel(p.videos.length,'video','videos'):null].filter(Boolean).join(' · ')};
+  const images=[...slabImages,...extras],normalizedProduct={...p,materialCategory:window.LucraMaterials.category(p),pcs:listedSlabCount(p),name:displayName,code:displayCode,size:p.dimensions?.length?(p.dimensions.length===1?p.dimensions[0]:`${p.dimensions[0]} + ${p.dimensions.length-1} sizes`):'See packing list',images,slabImageCount:slabImages.length,extraImageCount:extras.length,stone:stones[i%stones.length],media:[slabImages.length?countLabel(slabImages.length,'slabPhoto','slabPhotos'):null,extras.length?countLabel(extras.length,'extraView','extraViews'):null,p.videos?.length?countLabel(p.videos.length,'video','videos'):null].filter(Boolean).join(' · ')};
   const thumbnail=productThumbnailImage(normalizedProduct);
   return {...normalizedProduct,thumbnailFileId:thumbnail?.fileId||null,thumbnailLabel:thumbnail?.label||null};
 }
@@ -2169,23 +2382,128 @@ function fetchPublishedScriptSnapshot(){
         syncHistory=Array.isArray(historyRuns)?historyRuns:[];
         syncState=statusData||data.syncStatus||null;
         brokenPhotoIdsByProduct.clear();verifiedPhotoIdsByProduct.clear();catalogImageIndexes.clear();photoVerification.checked=0;photoVerification.failed=0;photoVerification.lastCheckedAt=null;
-        const records=window.LucraLotMetadata.apply(data.products,window.LucraLotTags||[]);
+        const records=window.LucraLotMetadata.apply(data.products,window.LucraLotTags||[],window.LucraMaterials.family);
         products=assignBundleKeys(records.map(normalizeLiveProduct));
         if(sharedCollectionActive)sharedCollectionKeys=canonicalCollectionKeys(sharedCollectionKeys,products);
         hasLoadedInventory=true;inventoryLoadState='ready';pruneShortlist();prunePresentationSelection();const reportedInventory=data.report&&Object.keys(data.report).length?data.report:deriveInventoryReport(products),sourceIssues=products.filter(product=>sourceMismatchInfo(product).hasIssue),photoIssues=products.filter(product=>photoCheck(product).hasIssue),photoCoverageNotes=products.filter(product=>imageAudit(product).mismatch);inventoryReport={...reportedInventory,photoCheckIssues:photoIssues.length,photoCoverageNotes:photoCoverageNotes.length,sourceMismatches:sourceIssues.length,sourceMismatchFolders:sourceIssues.map(product=>product.folderName)};syncedAt=data.syncedAt;
         syncStatus.innerHTML=`<i></i> ${products.length} lots · ${new Date(syncedAt).toLocaleDateString()}`;
         setSyncFeedback({...data,count:products.length,report:inventoryReport},location.protocol==='file:'?inventorySource:isGithubPages?'Last published sync':'Last sync');
-        window.LucraInventoryStatistics?.(records);
+        window.LucraInventoryStatistics?.(sharedCollectionActive?scopedStock():records);
       }catch(error){inventoryLoadState=hasLoadedInventory?'ready':'error';syncStatus.innerHTML='<i></i> Inventory unavailable';syncStatus.title='';syncFeedback.textContent='';syncHistory=[];syncState=null;}
       render();
     }
 
+const photoShareButton=document.querySelector('#sharePhoto');
+const referenceNotice=document.querySelector('#referenceNotice');
+const missingLot=document.querySelector('#missingLot');
+function photoUrl(product,publicLink=true,image=showingGalleryVideos?null:product.images[imageIndex]){
+  const url=new URL(publicLink?publicCustomerProductUrl(product):customerProductUrl(product));
+  const fileId=image?.fileId;
+  if(fileId){
+    url.searchParams.set('photo',fileId);
+    url.searchParams.set('stone',product.name);
+    if(productBlockLabel(product))url.searchParams.set('block',product.code);
+  }
+  return url.href;
+}
+photoShareButton.addEventListener('click',async()=>{
+  const url=photoUrl(currentProduct,!isLocalServer);
+  if(navigator.share){
+    try{await navigator.share({title:currentProduct.name,url});return}
+    catch(error){if(error.name==='AbortError')return}
+  }
+  await copyText(url,photoShareButton,t('copied'));
+});
+function lotQuestion(product){
+  const name=[product.name,productBlockLabel(product)?product.code:''].filter(Boolean).join(' ');
+  const tr=language==='tr';
+  const item=product.inProduction?(tr?'üretim süresini, adedi ve kalınlığı':'production timing, quantity and thickness'):
+    product.reserved?(tr?'rezervasyon durumunu ve kalınlığı':'the reservation status and thickness'):
+    product.pcs==null?(tr?'mevcut adedi ve kalınlığı':'available quantity and thickness'):
+    (tr?'stok durumunu ve kalınlığı':'availability and thickness');
+  const [l,w,min,max]=slabRequirements();
+  const needs=[];
+  if(min>0)needs.push(tr?`en az ${min} plaka`:`at least ${min} slabs`);
+  if(max!=null)needs.push(tr?`en fazla ${max} plaka`:`up to ${max} slabs`);
+  if(l||w)needs.push('minimum '+[l,w].filter(Boolean).join(' × ')+(l&&w?' cm':tr?' cm tek kenar':' cm on one side'));
+  if(thicknessFilter.value!=='all')needs.push(thicknessFilter.value+' mm');
+  if(minArea.value)needs.push('min '+minArea.value+' m²');
+  if(maxArea.value)needs.push('max '+maxArea.value+' m²');
+  return [tr?`Merhaba Lucra, ${name} için ${item} teyit edebilir misiniz?`:
+    `Hi Lucra, can you confirm ${item} for ${name}?`,
+    needs.length?(tr?'Arama kriterlerim: ':'I’m looking for ')+needs.join(', ')+'.':'',photoUrl(product)
+  ].filter(Boolean).join('\n');
+}
+document.querySelector('#copyQuestion').addEventListener('click',event=>copyText(lotQuestion(currentProduct),event.currentTarget,t('copied')));
+document.querySelector('#whatsappProduct').addEventListener('click',()=>{
+  if(currentProduct)openWhatsApp(lotQuestion(currentProduct));
+});
+function showReferencePhoto(fileId){
+  if(!fileId || !currentProduct)return;
+  const found=currentProduct.images.findIndex(image=>image.fileId===fileId);
+  if(found<0){
+    referenceNotice.hidden=false;
+    referenceNotice.textContent=language==='tr'?'Bu fotoğraf artık listelenmiyor. Aynı lotun diğer görsellerine bakabilirsiniz.':
+      'This photo is no longer listed. You’re viewing the same lot.';
+    return;
+  }
+  imageIndex=found;
+  showingGalleryVideos=false;
+  updateGallery();
+}
+function missingReference(id,params){
+  const name=(params.get('stone')||'').trim().slice(0,100);
+  const block=(params.get('block')||(/^[a-z]*\d+$/i.test(id)?id:'')).slice(0,24);
+  const label=[name,block].filter(Boolean).join(' ');
+  const url=new URL(publicSiteBase);
+  url.hash='bundle-'+encodeURIComponent(id);
+  if(params.has('photo'))url.searchParams.set('photo',params.get('photo'));
+  const tr=language==='tr';
+  const question=tr?'Merhaba Lucra, artık listelenmeyen bu lota benzer stok var mı?':'Hi Lucra, this lot is no longer listed. Do you have similar stock?';
+  const draft=[question,label,url.href].filter(Boolean).join('\n');
+  missingLot.querySelector('h2').textContent=tr?'Bu lot artık listelenmiyor':'This lot is no longer listed';
+  missingLot.querySelector('p').textContent=label;
+  const alternatives=missingLot.querySelector('.missing-options');
+  alternatives.replaceChildren();
+  for(const lot of scopedStock().filter(p=>p.name===name&&availableLot(p)).slice(0,4)){
+    const button=document.createElement('button');
+    button.className='secondary';
+    button.textContent=(tr?'Alternatif · ':'Alternative · ')+lot.name+' '+productBlockLabel(lot);
+    button.onclick=()=>{missingLot.close();openProduct(productKey(lot))};
+    alternatives.append(button);
+  }
+  document.querySelector('#askMissing').onclick=()=>openWhatsApp(draft);
+  document.querySelector('#copyMissing').onclick=event=>copyText(draft,event.currentTarget,t('copied'));
+  missingLot.showModal();
+}
 function openHashProduct(){
-  const match=location.hash.match(/^#bundle-(.+)$/);if(!match)return;
-  const id=decodeURIComponent(match[1]), product=products.find(p=>productKey(p)===id||`drive-${p.folderId}`===id)||(id!=='—'?products.find(p=>p.code===id):null);
-  if(product)openProduct(productKey(product));
+  if(!hasLoadedInventory)return;
+  const match=location.hash.match(/^#bundle-(.+)$/);
+  if(!match || dialog.open && history.state?.__lucraBundle)return;
+  let id;
+  try{id=decodeURIComponent(match[1])}catch{return}
+  const params=new URLSearchParams(location.search);
+  const scope=scopedStock();
+  const product=scope.find(p=>productKey(p)===id||'drive-'+p.folderId===id)||
+    (id!=='—'&&scope.filter(p=>p.code===id).length===1?scope.find(p=>p.code===id):null);
+  const clean=new URL(location.href);
+  clean.hash='';
+  for(const key of ['photo','stone','block'])clean.searchParams.delete(key);
+  const original=location.href;
+  if(!product){
+    history.replaceState(history.state,'',clean);
+    if(dialog.open)dialog.close();
+    missingReference(id,params);
+    return;
+  }
+  // Back returns to a clean catalogue, Forward restores this exact reference.
+  if(window.LucraGalleryHistory)history.replaceState(history.state,'',clean);
+  openProduct(productKey(product));
+  showReferencePhoto(params.get('photo'));
+  if(window.LucraGalleryHistory)history.replaceState(history.state,'',original);
 }
 window.addEventListener('hashchange',openHashProduct);
+
 
 document.querySelector('#syncButton').addEventListener('click',async(event)=>{
   const button=event.currentTarget;

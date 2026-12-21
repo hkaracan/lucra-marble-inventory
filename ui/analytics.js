@@ -28,9 +28,9 @@
   let searchTimer,dimensionsTimer;
   document.querySelector('#searchInput').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(search.value.trim())track('search_inventory',{result_count:filteredProducts().length});},1200);});
   for(const id of ['minSlabLength','minSlabWidth'])document.querySelector('#'+id)?.addEventListener('input',()=>{clearTimeout(dimensionsTimer);dimensionsTimer=setTimeout(()=>track('filter_dimensions',{length_cm:Number(document.querySelector('#minSlabLength').value)||0,width_cm:Number(document.querySelector('#minSlabWidth').value)||0,result_count:filteredProducts().length}),1200);});
+  document.querySelector('#materialFilter')?.addEventListener('change',event=>track('filter_material',{category:event.target.value}));
   document.addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
-    if(button.matches('.preview-material-category'))track('filter_material',{category:button.dataset.category});
     if(button.id==='previewList')track('open_my_list',{bundle_count:selectedPresentationProducts().length});
     if(button.matches('.preview-compare-list'))track('compare_bundles',{bundle_count:selectedPresentationProducts().length});
   });

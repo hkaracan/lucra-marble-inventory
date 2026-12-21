@@ -65,7 +65,7 @@
     const lot = products.get(id);
     if (!lot || lot.inProduction) return '';
     const { title, label, pin } = photoStatus(id);
-    return `<button type="button" class="photo-add"${lot.reserved ? ' data-reserved' : ''} data-photo-lot="${escape(id)}" title="${escape(title)}" aria-label="${escape(label)}">${icon}<span class="pin" aria-hidden="true">${pin}</span></button>`;
+    return `<button type="button" class="photo-add"${qty(id)?' data-planned':''}${lot.reserved ? ' data-reserved' : ''} data-photo-lot="${escape(id)}" title="${escape(title)}" aria-label="${escape(label)}">${icon}<span class="pin" aria-hidden="true">${pin}</span></button>`;
   }
 
   function markup(id, { detail = false } = {}) {
@@ -82,6 +82,7 @@
       if (!lot || lot.inProduction) { button.remove(); continue; }
       const { title, label, pin } = photoStatus(id);
       button.toggleAttribute('data-reserved', Boolean(lot.reserved));
+      button.toggleAttribute('data-planned',qty(id)>0);
       button.title = title;
       button.setAttribute('aria-label', label);
       button.querySelector('.pin').textContent = pin;
@@ -107,9 +108,18 @@
     syncControls(changedId);
   }
 
+  const responsive = chip.hasAttribute('data-cb-navigation');
+  const compactNav = responsive && window.matchMedia('(max-width:1024px)');
+  let navigationSummary = '';
+  function updateNavigationLabel() {
+    // Keep the accessible name in sync with the visible label on both navigation bars.
+    const compact = responsive && compactNav.matches && navigationSummary;
+    chip.setAttribute('aria-label',compact ? 'Container '+navigationSummary.replace(/^Selected lots need review/,'Review selected lots') :
+      navigationSummary ? `Container Builder ${navigationSummary}` : 'Container Builder');
+  }
+  if (responsive) compactNav.addEventListener('change',updateNavigationLabel);
   function renderNavigation({fill=0, bundleSpaces=0, needsReview=false, count=0, hasSelection=false, selectedBundles=0, canMove=false}={}) {
-    const responsive = chip.hasAttribute('data-cb-navigation');
-    const symbol = capacityIcon(fill, 0, needsReview, canMove);
+    const symbol = hasSelection ? capacityIcon(fill, 0, needsReview, canMove) : icon;
     chip.innerHTML = responsive ? `<span class="catalogue-container-icon" aria-hidden="true">${symbol}</span>
       <span class="catalogue-container-label" aria-hidden="true">Container <span>Builder</span></span>` : symbol;
     if (responsive && hasSelection) {
@@ -128,7 +138,8 @@
       needsReview && selectedBundles ? 'Selections need review' : '',
       canMove ? 'Bundles can move to an earlier container' : '',
     ].filter(Boolean).join(' · ');
-    chip.setAttribute('aria-label', hasSelection ? `Container Builder ${summary}` : 'Container Builder');
+    navigationSummary = hasSelection ? summary : '';
+    updateNavigationLabel();
     chip.title = hasSelection ? summary : 'Open Container Builder';
     chip.disabled = !records;
   }

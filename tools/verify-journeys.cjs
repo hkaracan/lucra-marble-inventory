@@ -13,20 +13,26 @@ const output = process.env.SCREENS;
 if (output) fs.mkdirSync(output, {recursive:true});
 const gallery = '#productDialog';
 const quote = '#shortlistQuoteDialog';
-async function open(browser, width, height, entry = '') {
+async function open(browser, width, height, entry = '', snapshot = inventory, staff = false) {
   const context = await browser.newContext({viewport:{width,height}, hasTouch:width<=1024, reducedMotion:'reduce', serviceWorkers:'block'});
   const errors = [], requests = [];
   await context.route('**/*', route => {
     const request = route.request(), url = new URL(request.url());
-    if (request.method() !== 'GET' || url.origin+'/' !== origin) return route.abort();
+    const publishedFixture = staff && url.origin==='https://inventory.lucramarble.com' &&
+      ['/data/inventory.json','/data/sync_history.json','/data/sync_status.json'].includes(url.pathname);
+    if (request.method() !== 'GET' || (url.origin+'/' !== origin && !publishedFixture)) return route.abort();
     const name = url.pathname.slice(1) || 'index.html';
     requests.push(name);
-    if (name === 'data/inventory.json') return route.fulfill({json:inventory});
+    if (name === 'ui/sales-entry.js' && staff) return route.fulfill({path:path.join(root,'.cloudflare/sales-session.js'),contentType:'application/javascript'});
+    if (name === 'data/inventory.json') return route.fulfill({json:snapshot});
     if (name === 'data/sync_history.json') return route.fulfill({json:inventory.syncHistory || []});
     if (name === 'data/sync_status.json') return route.fulfill({json:inventory.syncStatus || {}});
     if (name === 'api/media') {
       // Missing local photos intentionally exercise the Retry path.
       const id = url.searchParams.get('id');
+      if (process.env.STOCK_REFERENCE && /^[A-Z]\d+-[AB]$/.test(id)) {
+        return route.fulfill({path:path.join(process.env.STOCK_REFERENCE,'photos',id+'.webp'),contentType:'image/webp'});
+      }
       if (process.env.PHOTO_CACHE && /^[\w-]+$/.test(id)) {
         for (const prefix of ['v3-700-','v3-1400-','v2-']) {
           const file = path.join(process.env.PHOTO_CACHE, prefix+id+'.jpg');
@@ -55,7 +61,7 @@ async function open(browser, width, height, entry = '') {
   page.setDefaultTimeout(8000);
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(origin+entry, {waitUntil:'domcontentloaded'});
-  await page.locator('.card').first().waitFor({state:'attached'});
+  await page.locator(staff?'#salesRows .sales-row':'.card').first().waitFor({state:'attached'});
   assert.equal(requests.filter(name=>name==='data/inventory.json').length,1);
   assert.ok(!requests.includes('data/inventory.js'));
   return {page, close:async () => {await context.close(); assert.deepEqual(errors,[]);}};
@@ -286,11 +292,11 @@ async function journey(browser,engine,width,height) {
   await search.blur();
   assert.equal(await cards.count(),1);
   assert.ok(await before.evaluate(node=>node.isConnected));
-  const heart = lot.locator('.card-collection-toggle');
-  await heart.focus();
+  const bookmark = lot.locator('.card-collection-toggle');
+  await bookmark.focus();
   await p.keyboard.press('Space');
-  assert.equal(await heart.getAttribute('aria-pressed'),'true');
-  assert.ok(await heart.evaluate(el=>el===document.activeElement));
+  assert.equal(await bookmark.getAttribute('aria-pressed'),'true');
+  assert.ok(await bookmark.evaluate(el=>el===document.activeElement));
   assert.ok(await before.evaluate(node=>node.isConnected));
   const link = lot.locator('.card-product-link');
   await link.focus();
@@ -366,15 +372,21 @@ async function compactPhotos(browser,engine,width) {
   const {page:p,close} = await open(browser,width,730);
   await p.click('.catalog-view [data-columns="2"]');
   await settle(p);
-  const buttons=p.locator('.card-image [data-photo-lot]');
+  const buttons=p.locator('.stock-line [data-photo-lot]');
+  assert.ok(await buttons.count()>0);
   const collisions=await buttons.evaluateAll(elements=>elements.filter(el=>{
-    const frame=el.parentElement.getBoundingClientRect(), count=el.parentElement.querySelector('.preview-photo-position')?.getBoundingClientRect();
+    const frame=el.parentElement.getBoundingClientRect(),card=el.closest('.card');
+    const count=card.querySelector('.preview-photo-position')?.getBoundingClientRect();
+    const image=card.querySelector('.card-image').getBoundingClientRect();
+    const code=card.querySelector('.card-code').getBoundingClientRect();
     const box=el.getBoundingClientRect();
     return box.width<44 || box.height<44 || frame.right-box.right>14 || frame.bottom-box.bottom>14 ||
-      count?.width && (count.right>box.left || Math.abs(count.left+count.width/2-frame.left-frame.width/2)>1);
+      box.top<Math.max(code.bottom,image.bottom) || box.right>frame.right+1 ||
+      count?.width && (count.bottom>image.bottom || count.top<image.top ||
+        Math.abs(count.left+count.width/2-image.left-image.width/2)>1);
   }).map(el=>el.title));
   assert.deepEqual(collisions,[]);
-  const yellow=p.locator('.card-image [data-photo-lot][data-reserved][title*="Add one bundle"]').first();
+  const yellow=p.locator('.stock-line [data-photo-lot][data-reserved][title*="Add one bundle"]').first();
   await yellow.evaluate(el=>el.scrollIntoView({block:'center'}));
   await settle(p);
   await checkSize(p,engine+'-'+width+'-compact');
@@ -395,7 +407,7 @@ async function photoChecks(browser,width) {
   const add = card.locator('[data-photo-lot]');
   const checkButton = async button => {
     const box = await button.evaluate(el => {
-      const b=el.getBoundingClientRect(), frame=el.closest('.card-image,.gallery').getBoundingClientRect();
+      const b=el.getBoundingClientRect(), frame=el.closest('.stock-line,.gallery').getBoundingClientRect();
       return {right:frame.right-b.right,bottom:frame.bottom-b.bottom,w:b.width,h:b.height,
         ink:getComputedStyle(el).getPropertyValue('--photo-bg')};
     });
@@ -448,9 +460,9 @@ async function statusChecks(browser,width) {
   assert.equal(await p.locator('.card').count(),2);
   assert.match(await p.locator('.card').first().innerText(),/K5955/);
   for(const status of ['production','available']) {
-    if(width<=720)await p.click('#advancedFiltersToggle');
+    if(!await p.locator('[data-filter='+status+']').isVisible())await p.click('#advancedFiltersToggle');
     await p.click('[data-filter='+status+']');
-    if(width<=720)await p.click('#previewApply');
+    if(width<=1024)await p.click('#previewApply');
     await settle(p);
     const card=p.locator('.card');
     assert.equal(await card.count(),1);
@@ -470,7 +482,8 @@ async function statusChecks(browser,width) {
   }
   await close();
 }
-(async()=>{
+module.exports = {open,checkSize,dismiss,settle,inventory,origin};
+if (require.main===module) (async()=>{
   for (const engine of engines.length?engines:['chrome']) {
     const browser = engine==='chrome'? await playwright.chromium.launch({channel:'chrome'}):await playwright[engine].launch();
     try {

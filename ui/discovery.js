@@ -2,6 +2,7 @@
 (() => {
   const modal = document.querySelector('#productDialog');
   const session = `lucra-${Date.now()}`;
+  window.LucraGalleryHistory=true;
   const marker = '__lucraBundle';
   const layer = () => history.state?.[marker]?.session === session ? history.state[marker] : null;
   const originalOpen = openProduct;
@@ -31,7 +32,10 @@
     const current = layer();
     replaying = true;
     if (current) {
-      if (!modal.open || productKey(currentProduct) !== current.key) openProduct(current.key);
+      if (!modal.open || productKey(currentProduct) !== current.key) {
+        openProduct(current.key);
+        showReferencePhoto(new URLSearchParams(location.search).get('photo'));
+      }
       if (modal.open) originalFullscreen(current.depth === 2);
     } else if (modal.open) modal.close();
     replaying = false;

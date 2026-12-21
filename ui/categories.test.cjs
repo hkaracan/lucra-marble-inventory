@@ -23,11 +23,14 @@ function load(names, options = {}) {
     document: {createElement: () => new Element(), querySelector: id => nodes.get(id), body: {classList: {contains: () => false}}},
     window: {}, localStorage: {getItem: () => options.saved || null, setItem() {}},
     sharedCollectionActive: !!options.shared,
+    sharedCollectionKeys:new Set(names), productKey:p=>p.name,
     products: names.map(name => ({name, reserved: false, pcs: 3})),
     activeFilterEntries: () => [], clearSingleFilter() {}, resetAllFilters() {}, render() {},
   };
   context.filteredProducts = () => context.products;
   vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'material-categories.js'),'utf8'),context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'material-resolution.js'),'utf8'),context);
   const app = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
   vm.runInContext(app.match(/function canonicalProductName\(value\)\{[\s\S]*?\n\}/)[0], context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'categories.js'), 'utf8'), context);
@@ -54,14 +57,16 @@ test('Sold prefix preserves approved categories and canonical aliases', () => {
   assert.equal(JSON.stringify(context.products), before);
 });
 
-test('unknown materials remain visible under All and flagged for review', () => {
+test('new names default to Marble and only conflicting types need review', () => {
   const {context, review} = load(['Sold Amazonite', 'Sold Unconfirmed Stone', 'Unconfirmed Stone']);
+  assert.equal(review.hidden, true);
+  assert.deepEqual(results(context, 'marble'), ['Sold Amazonite','Sold Unconfirmed Stone','Unconfirmed Stone']);
+  context.products.push({name:'New Onyx Travertine'});
+  context.render();
   assert.equal(review.hidden, false);
-  assert.match(review.textContent, /2 material names need a category/);
-  assert.doesNotMatch(review.textContent, /Sold Amazonite/);
-  assert.deepEqual(results(context, 'marble'), ['Sold Amazonite']);
-  assert.deepEqual(results(context, 'other'), ['Sold Unconfirmed Stone', 'Unconfirmed Stone']);
-  assert.equal(results(context, 'all').length, 3);
+  assert.match(review.textContent, /1 material name needs a category/);
+  assert.deepEqual(results(context, 'other'), ['New Onyx Travertine']);
+  assert.equal(results(context, 'all').length, 4);
 });
 
 test('shared collections start at All while personal category choice is retained', () => {
@@ -72,15 +77,16 @@ test('shared collections start at All while personal category choice is retained
   assert.equal(context.filteredProducts().length, 2);
 });
 
-test('Other follows the full inventory and falls back to All once every name is approved', () => {
-  const {context, bar} = load(['Amazonite', 'Future lot'], {saved:'other'});
-  const button = bar.children.find(item => item.dataset.category === 'other');
+test('Other follows the full inventory and falls back to All once conflicts are gone', () => {
+  const {context, bar} = load(['Amazonite', 'Onyx Travertine'], {saved:'other'});
+  const button = bar.children.find(item => item.value === 'other');
   assert.equal(button.hidden, false);
-  assert.equal(button.attributes['aria-pressed'], 'true');
+  assert.equal(bar.value,'other');
   assert.equal(context.filteredProducts().length, 1);
   context.resetAllFilters();
   assert.equal(context.filteredProducts().length, 2);
-  button.handlers.click();
+  bar.value='other';
+  bar.handlers.change();
   assert.equal(context.activeFilterEntries()[0].label, 'Material: Other');
   context.products.pop();
   context.render();

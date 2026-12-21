@@ -101,6 +101,7 @@ test('the catalogue intersects all facets, includes secondary values and clears 
     window:{LucraLotMetadata:tags},catalogueFacetFields:fields,Option:function(text,value){this.text=text;this.value=value},
     productSurfaceTypes:()=>[],verifiedSurfaceFinishes:new Set(),visualTagLabel:v=>v,productionFilter:{},currentFilter:'production'
   });
+  context.scopedStock=()=>context.products;
   context.setCatalogStatusFilter=value=>{context.currentFilter=value};
   vm.runInContext(src.slice(src.indexOf('function verifiedThicknessMm('),src.indexOf('function restoredCatalogFilterValue(')),context);
   context.populateSurfaceFilter();
@@ -134,6 +135,8 @@ test('every catalogue sort keeps production last, even with higher counts and ne
     products,sortSelect:{value:'recommended'},currentFilter:'all',sharedCollectionActive:false,
     search:{value:''},dimensionFilter:{value:''},minArea:{},maxArea:{},minSlabs:{},maxSlabs:{},
     packingFilter:{value:'all'},mediaFilter:{value:'all'},normalizeDimensionText:s=>s,numberFilterValue:()=>null,
+    veinToggle:{checked:false},colourChoices:new Set(),slabRequirements:()=>[0,0,null,null],
+    window:{LucraSizing:require('../ui/sizing.js'),LucraInventorySearch:require('../ui/inventory-search.js')},
     catalogueSearch:()=>({match:()=>({products})}),lotStatus:tags.status,matchesCatalogueFacets:()=>true,
     Date:class extends Date { static now(){return Date.parse('2026-12-18T12:00:00Z');} },t:key=>key,
   });

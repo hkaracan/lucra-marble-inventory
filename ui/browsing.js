@@ -63,21 +63,12 @@
     const byKey = new Map(products.map(product => [productKey(product), product]));
     return [...presentationSelection].map(key => byKey.get(key)).filter(Boolean);
   };
-  const originalFilteredProducts = filteredProducts;
   if (sharedCollectionActive) {
     const sharedOrder = document.createElement('option');
     sharedOrder.value = 'shared-order'; sharedOrder.textContent = 'Shared list order';
     $('#sortSelect').prepend(sharedOrder);
     $('#sortSelect').value = 'shared-order';
   }
-  filteredProducts = (...args) => {
-    const visible = originalFilteredProducts(...args);
-    if (sharedCollectionActive && $('#sortSelect').value === 'shared-order') {
-      const order = new Map([...sharedCollectionKeys].map((key, index) => [key, index]));
-      return visible.sort((a, b) => order.get(productKey(a)) - order.get(productKey(b)));
-    }
-    return visible;
-  };
   function decorateList() {
     const selected = selectedPresentationProducts();
     $('#presentationCollectionItems').querySelectorAll(':scope > span').forEach((row, index) => {
@@ -139,27 +130,82 @@
     resetAllFilters();
     $('#searchInput').focus({preventScroll:true});
   }
+  // Shortcuts use the same state as the filter sheet and the saved browsing preferences.
+  const availableShortcut = $('#quickAvailable');
+  const sortShortcut = $('#sortShortcut');
+  const desktop = matchMedia('(min-width:1025px)');
+  function placeAvailability() {
+    if (desktop.matches) $('#materialTools').append(availableShortcut);
+    else sortShortcut.before(availableShortcut);
+  }
+  placeAvailability();
+  desktop.addEventListener('change', placeAvailability);
+  availableShortcut.addEventListener('click', () => {
+    setCatalogStatusFilter(currentFilter==='available'?'all':'available');
+    render();
+  });
+  sortShortcut.addEventListener('click', () => {
+    sortSelect.value=sharedCollectionActive?'shared-order':defaultCatalogSort;
+    sortSelect.dispatchEvent(new Event('change',{bubbles:true}));
+    $('#advancedFiltersToggle').focus({preventScroll:true});
+  });
+  grid.addEventListener('catalogue-rendered', () => {
+    availableShortcut.setAttribute('aria-pressed',String(currentFilter==='available'));
+    const order=sortSelect.value;
+    sortShortcut.hidden=order===(sharedCollectionActive?'shared-order':defaultCatalogSort);
+    const labels=language==='tr'?
+      {name:'A–Z',newest:'En yeni',oldest:'En eski',slabs:'Plaka ↓',area:'m² ↓'}:
+      {name:'A–Z',newest:'Newest',oldest:'Oldest',slabs:'Slabs ↓',area:'m² ↓'};
+    sortShortcut.textContent=labels[order]||sortSelect.selectedOptions[0]?.textContent||'';
+    sortShortcut.title=language==='tr'?'Sıralamayı sıfırla':'Reset sort order';
+    sortShortcut.setAttribute('aria-label',sortShortcut.textContent+' · '+sortShortcut.title);
+  });
+
   const chips = $('#activeFilterChips');
+  const terms = $('#queryTerms');
+  const termButtons = terms.querySelector('.term-buttons');
   const originalRenderChips = renderActiveFilterChips;
   renderActiveFilterChips = () => {
     originalRenderChips();
-    const active = activeFilterEntries().length > 0;
-    if (!active) return;
+    // Only show restrictions that aren't already visible in search or the material strip.
+    // Keep both sources intact so editing the query preserves manual choices.
+    const query = $('#searchInput').value.trim();
+    const duplicates = new Set(['sort']);
+    if (!query) duplicates.add('material-category');
+    for (const part of catalogueSearch().parse(query)) {
+      if (part.kind==='category' && part.value===$('#materialFilter').value) duplicates.add('material-category');
+      if (part.kind==='colour') duplicates.add('colour-'+part.value);
+      if (part.kind==='finish' && part.value===$('#surfaceFilter').value) duplicates.add('surfaceFilter');
+      if (part.kind==='bookmatch' && part.value===$('#bookmatchFilter').value) duplicates.add('bookmatchFilter');
+    }
+    termButtons.replaceChildren();
+    for (const button of chips.querySelectorAll('[data-clear-filter]')) {
+      const key = button.dataset.clearFilter;
+      if (key==='search' || key.startsWith('term-')) termButtons.append(button);
+      else if (duplicates.has(key)) button.remove();
+    }
+    terms.hidden = !termButtons.childElementCount;
+    chips.hidden = !chips.querySelector('[data-clear-filter]');
+    if (chips.hidden) return;
     const reset = document.createElement('button');
     reset.type = 'button'; reset.className = 'preview-reset-filters';
-    reset.textContent = 'Reset filters';
+    reset.textContent = t('clearChoices');
     reset.addEventListener('click', resetBrowsingFilters);
     chips.append(reset);
   };
-  chips.addEventListener('click', event => {
-    const button = event.target.closest('[data-clear-filter]');
-    if (!button) return;
-    const index = [...chips.querySelectorAll('[data-clear-filter]')].indexOf(button);
-    requestAnimationFrame(() => {
-      const remaining = [...chips.querySelectorAll('[data-clear-filter]')];
-      (remaining[Math.min(index, remaining.length - 1)] || $('#searchInput')).focus({preventScroll:true});
-    });
-  }, true);
+  for (const group of [chips,termButtons]) {
+    group.addEventListener('click', event => {
+      const button = event.target.closest('[data-clear-filter]');
+      if (!button) return;
+      const index = [...group.querySelectorAll('[data-clear-filter]')].indexOf(button);
+      if (group===termButtons) clearSingleFilter(button.dataset.clearFilter);
+      requestAnimationFrame(() => {
+        const remaining = [...group.querySelectorAll('[data-clear-filter]')];
+        const fallback = group===termButtons ? $('#materialFilter') : $('#searchInput');
+        (remaining[Math.min(index, remaining.length - 1)] || fallback).focus({preventScroll:true});
+      });
+    }, true);
+  }
   renderActiveFilterChips();
 
   const controlIds = ['searchInput', 'sortSelect', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', ...Object.keys(catalogueFacetFields)];
@@ -169,7 +215,7 @@
     if (!restored || sharedCollectionActive || document.body.classList.contains('sales-mode')) return;
     write('lucraResponsiveBrowsing', {
       fields:Object.fromEntries(controlIds.map(id => [id, $('#' + id).value])),
-      status:currentFilter,
+      status:currentFilter, colours:colourState(),
       photos:[...catalogImageIndexes].map(([key, index]) => ({key, fileId:catalogSlabImages(products.find(product => productKey(product) === key) || {})[index]?.fileId, index})),
     });
   }
@@ -182,6 +228,7 @@
       if (typeof value !== 'string') return;
       if (field.tagName !== 'SELECT' || !field.closest('label')?.hidden && [...field.options].some(option => option.value === value)) field.value = value;
     });
+    if (!sharedCollectionActive) restoreColours(saved.colours);
     if (!sharedCollectionActive && saved.status) setCatalogStatusFilter(saved.status);
     (saved.photos || []).forEach(entry => {
       const product = products.find(item => productKey(item) === entry.key);

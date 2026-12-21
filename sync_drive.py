@@ -17,6 +17,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from openpyxl import load_workbook
+from tools.material_rules import classify
 from tools.restore_published_inventory import catalogue_dates, merge_dates
 
 ROOT_FOLDER_ID = "1eEHJTGshR3HcP8bbW21eMIVsdM1IDemp"
@@ -161,7 +162,7 @@ def is_bundle_folder(name: str) -> bool:
     # (for example ``K6170``). Keep these as bundles even when their child
     # images have no file extension and therefore look like folders to the
     # anonymous Drive HTML parser.
-    return bool(BUNDLE_CODE_PATTERN.search(clean_name))
+    return bool(BUNDLE_CODE_PATTERN.search(clean_name) or SOURCE_CODE_PATTERN.search(clean_name))
 
 
 def is_l1014_folder(name: str) -> bool:
@@ -1001,7 +1002,9 @@ def normalize_folder(folder: dict[str, str]) -> dict:
     reserved = bool(RESERVED_PREFIX_PATTERN.match(folder_name))
     clean_name = RESERVED_PREFIX_PATTERN.sub("", folder_name).strip()
     code_match = BUNDLE_CODE_PATTERN.search(clean_name)
-    code = BUNDLE_CODE_OVERRIDES.get(folder["id"], code_match.group(1).upper() if code_match else "—")
+    embedded = SOURCE_CODE_PATTERN.search(clean_name)
+    block = code_match or embedded
+    code = BUNDLE_CODE_OVERRIDES.get(folder["id"], block.group(1).upper() if block else "—")
     display_name = canonical_display_name(clean_name[: code_match.start()].strip() if code_match else clean_name)
     if "_items" in folder:
         items = folder["_items"]
@@ -1035,7 +1038,15 @@ def normalize_folder(folder: dict[str, str]) -> dict:
         code_sources = [packing_name or ""] + [str(line.get("block") or "") for line in packing.get("lines", [])]
         nested_code = next((match.group(1).upper() for source in code_sources if (match := re.search(r"\b([AKLM]\d+)\b", source, re.I))), None)
         if nested_code:
-            code = nested_code
+            # A numeric folder suffix is a block only if packing rows corroborate
+            # its prefix. Do not promote a longer bundle identifier to a block.
+            suffix = re.search(r"\b([0-9]{3,})$", clean_name)
+            blocks = [str(line["block"]).strip().upper() for line in packing["lines"] if line.get("block")]
+            short = nested_code[:1] + suffix[1] if suffix else None
+            if short and blocks and all(re.fullmatch(short + r"[0-9]{4}", value) for value in blocks):
+                code = short
+            else:
+                code = nested_code
     if display_name == "Nebula Wave" and "L1009" in source_codes(packing_name):
         code = "L1009"
     if not display_name:
@@ -1255,6 +1266,7 @@ def sync_inventory(root_folder_id: str = ROOT_FOLDER_ID) -> dict:
             product["stableFolderId"] = migration["previousFolderId"]
             if migration.get("addedAt"):
                 product["addedAt"] = migration["addedAt"]
+    classify(products)
     def stable_id(product):
         return product.get("stableFolderId") or product.get("folderId")
     previous_by_id={stable_id(product):product for product in previous_payload.get("products",[]) if product.get("folderId")}

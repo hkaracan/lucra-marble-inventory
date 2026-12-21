@@ -81,7 +81,7 @@
   function open(records, requested = [], { hash = '', quote = false, prepared, container = 0, arrival = '' } = {}) {
     if (!records) return;
     products = core.indexLots(records);
-    pickerSearchIndex = window.LucraInventorySearch.createIndex([...products.values()], lucraMaterialSearchAliases);
+    pickerSearchIndex = inventoryIndex([...products.values()].filter(p=>!sharedCollectionActive||sharedCollectionKeys.has(productKey(p))));
     const sharedPlan = hash.startsWith('#plan=');
     saveToLocalDraft = !sharedPlan && !prepared?.separate;
     if (prepared) state = prepared.state;
@@ -224,14 +224,17 @@
     const rail = $('cbRail');
     const scroll = rail.scrollLeft;
     const query = $('cbLotSearch').value.trim();
-    const matches = query ? new Set(pickerSearchIndex.match(query).products) : null;
+    const result = query ? pickerSearchIndex.match(query) : null;
+    const matches = result ? new Set(result.products) : null;
+    const accents = result?.accentMatches;
     const saved = savedOnly ? new Set(selectedPresentationProducts().map(productKey)) : null;
-    const items = [...candidates.values()].filter(row => (!saved || saved.has(row.id)) && (!matches || matches.has(row.lot)));
-    items.sort((a,b) => Number(b.fits)-Number(a.fits) || Number(a.lot.reserved)-Number(b.lot.reserved)
+    const items = [...candidates.values()].filter(row => (!sharedCollectionActive || sharedCollectionKeys.has(row.id)) && (!saved || saved.has(row.id)) && (!matches || matches.has(row.lot)));
+    items.sort((a,b) => window.LucraInventorySearch.compareColours(accents,a.lot,b.lot)
+      || Number(b.fits)-Number(a.fits) || Number(a.lot.reserved)-Number(b.lot.reserved)
       || Number(!a.unit)-Number(!b.unit) || Number(a.target<0)-Number(b.target<0));
     const count = items.filter(row=>row.fits).length;
     $('cbFitCaption').textContent = !items.length ? savedOnly ? 'No matching bundles in My List.' : 'No matching bundles.'
-      : count ? `${plural(count,'lot')} ${count===1?'fits':'fit'} Container ${active+1}${count<items.length?' · Other materials follow':''}`
+      : count ? `${plural(count,'lot')} ${count===1?'fits':'fit'} Container ${active+1}${count<items.length&&!accents?.size?' · Other materials follow':''}`
       : `No matching bundles fit Container ${active+1}. See other options below.`;
     rail.innerHTML = items.map(({id,lot,unit,label,fits,action}) => `
       <article class="cb-material" role="listitem">

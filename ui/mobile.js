@@ -4,10 +4,7 @@
   const mobile = matchMedia('(max-width:1024px)');
   const $ = selector => document.querySelector(selector);
   if (!$('#productGrid') || !$('#previewFilters')) return;
-  const heartIcon = '<svg class="preview-heart" viewBox="0 0 24 22" aria-hidden="true" focusable="false"><path d="M12 19.5 3.3 11.2C-1.2 6.8 5.2-.8 12 5.6 18.8-.8 25.2 6.8 20.7 11.2Z" /></svg>';
-  const navHeart = $('#previewList > span');
-  if (navHeart.firstChild?.nodeType === Node.TEXT_NODE) navHeart.firstChild.remove();
-  navHeart.insertAdjacentHTML('afterbegin', heartIcon);
+  $('#previewList > span').insertAdjacentHTML('afterbegin',bookmarkIcon);
   const filterSheet = $('#previewFilters');
   const listSheet = $('#previewListDialog');
   const desktopList = $('#desktopMyList');
@@ -16,26 +13,6 @@
   const containerNavSlot = document.createComment('desktop container navigation position');
   containerNav.before(containerNavSlot);
   const desktopListCount = $('#desktopListCount');
-  const viewControls = $('#catalogueViewControls');
-  const sortLabel = $('#sortSelect').closest('label');
-  const density = $('#catalogView');
-  const sortSlot = document.createComment('inventory sort position');
-  const densitySlot = document.createComment('inventory density position');
-  sortLabel.before(sortSlot);
-  density.before(densitySlot);
-  function arrangeViewControls() {
-    const customer = !document.body.classList.contains('sales-mode');
-    const sortParent = customer && !filterSheet.open ? viewControls : sortSlot.parentElement;
-    if (sortLabel.parentElement !== sortParent) {
-      if (sortParent === viewControls) viewControls.prepend(sortLabel);
-      else sortSlot.after(sortLabel);
-    }
-    const densityParent = customer && !mobile.matches ? viewControls : densitySlot.parentElement;
-    if (density.parentElement !== densityParent) {
-      if (densityParent === viewControls) viewControls.append(density);
-      else densitySlot.after(density);
-    }
-  }
   const filterPanel = $('#advancedFilters');
   // These data-quality filters are omitted from the customer preview.
   ['#packingFilter', '#mediaFilter'].forEach(selector => {
@@ -66,7 +43,7 @@
     const wasSales = document.body.classList.contains('sales-mode');
     const result = originalSalesMode(...args);
     updateStaffAccess();
-    arrangeViewControls();
+
     if (wasSales !== document.body.classList.contains('sales-mode')) requestAnimationFrame(() => {
       const target = $(document.body.classList.contains('sales-mode') ? '#salesDashboard' : '#catalog');
       target.setAttribute('tabindex', '-1');
@@ -91,16 +68,7 @@
   filterCount.className = 'preview-filter-count';
   filterCount.setAttribute('aria-hidden', 'true');
   filterToggle.prepend(filterCount);
-  const searchRow = document.createElement('div');
-  searchRow.className = 'preview-search-row';
   const slots = new Map();
-  const statuses = $('#inventoryFilters');
-  const visibleOnPhone = new Set(['search','material-category']);
-  const quickFilters = new Set([...visibleOnPhone,'status','sort']);
-  const statusSection = document.createElement('section');
-  statusSection.className = 'preview-sheet-status';
-  statusSection.innerHTML = '<h3>Availability</h3>';
-  $('#previewFilterBody').append(statusSection);
   let lastFocus;
 
   // Move the original controls, never clone them or replace their event handlers.
@@ -127,7 +95,6 @@
       document.activeElement?.matches('.preview-list-review, #desktopMyList, #previewList') ? document.activeElement :
       mobile.matches ? $('#previewList') : desktopList;
     if (sheet === filterSheet) {
-      moveTo(statuses, statusSection);
       moveTo(filterPanel, $('#previewFilterBody'));
       filterToggle.setAttribute('aria-expanded', 'true');
     }
@@ -137,7 +104,8 @@
       if (review) review.open = true;
     }
     sheet.showModal();
-    arrangeViewControls();
+    if(sheet===filterSheet)$('#previewFilterBody').scrollTop=0;
+
     update();
   }
   [filterSheet, listSheet].forEach(sheet => {
@@ -152,14 +120,12 @@
       if (sheet === filterSheet) {
         // A queued close event may run after staff view has taken ownership.
         if (!document.body.classList.contains('sales-mode')) {
-          restore(statuses);
           restore(filterPanel);
         }
-        document.body.classList.remove('filters-open');
-        filterToggle.setAttribute('aria-expanded', 'false');
+        setInlineFiltersOpen(false);
       }
       if (sheet === listSheet) restore(selectionPanel);
-      arrangeViewControls();
+
       update();
       if (!document.querySelector('dialog[open]')) lastFocus?.focus({preventScroll:true});
     });
@@ -196,35 +162,17 @@
 
   desktopList.addEventListener('click', () => openSheet(listSheet));
 
-  const controls = $('.controls');
-  const controlsSlot = document.createComment('desktop search and categories');
-  controls.before(controlsSlot);
-  function arrangeSearch() {
-    if (phone.matches) $('.catalog-head').before(controls);
-    else controlsSlot.after(controls);
-  }
-  phone.addEventListener('change', () => { arrangeSearch(); update(); });
-
   function arrange() {
     closeSheets();
-    arrangeViewControls();
+    // A desktop panel must not stay inline under the mobile sheet after a resize.
+    if (mobile.matches) setInlineFiltersOpen(false);
+
     if (mobile.matches && containerNav.parentElement !== mobileNav) mobileNav.append(containerNav);
     if (!mobile.matches && containerNav.parentElement === mobileNav) containerNavSlot.after(containerNav);
-    if (mobile.matches) {
-      controls.prepend(searchRow);
-      moveTo($('.search'), searchRow);
-      moveTo(filterToggle, searchRow);
-    } else {
-      restore($('.search'));
-      restore(filterToggle);
-      searchRow.remove();
-    }
     update();
   }
   mobile.addEventListener('change', arrange);
-  filterToggle.setAttribute('aria-haspopup', 'dialog');
-  filterToggle.setAttribute('aria-controls', 'previewFilters');
-  filterToggle.setAttribute('aria-label', 'Open inventory filters');
+  filterToggle.addEventListener('click', updateFilterLabel);
 
   const saveBar = document.createElement('div');
   const productToolbar = document.createElement('div');
@@ -241,6 +189,20 @@
 
   function setText(element, value) {
     if (element.textContent !== value) element.textContent = value;
+  }
+  function updateFilterLabel() {
+    const count = $('#activeFilterChips').querySelectorAll('[data-clear-filter]').length;
+    setText(filterCount, String(count));
+    filterCount.hidden = count === 0;
+    if (mobile.matches) {
+      filterToggle.setAttribute('aria-haspopup', 'dialog');
+      filterToggle.setAttribute('aria-controls', 'previewFilters');
+    } else {
+      filterToggle.removeAttribute('aria-haspopup');
+      filterToggle.setAttribute('aria-controls', 'advancedFilters');
+    }
+    const filterLabel = filterToggle.querySelector('[data-i18n]').textContent;
+    filterToggle.setAttribute('aria-label', count ? `${filterLabel} · ${count} active` : filterLabel);
   }
   function update() {
     const productDialog = $('#productDialog');
@@ -260,26 +222,19 @@
     setText(badge, String(sales ? shortlist.size : total));
     badge.hidden = Number(badge.textContent) === 0;
     $('#previewList').classList.toggle('preview-has-saved', Number(badge.textContent) > 0);
-    $('#previewList').setAttribute('aria-label', `${t('myListNav')} · ${countLabel(Number(badge.textContent),'bundleSingular','bundles')}`);
+    $('#previewList').setAttribute('aria-labelledby',badge.hidden?'phoneListLabel':'previewListCount phoneListLabel');
     $('#previewListEmpty').hidden = total > 0;
     $('#previewList').hidden = sharedCollectionActive;
     desktopList.hidden = sharedCollectionActive;
+    desktopList.setAttribute('aria-label',t('myListNav')+' · '+countLabel(total,'bundleSingular','bundles'));
     setText(desktopListCount, String(total));
+    desktopListCount.hidden=!total;
     setText($('#desktopListSummary'),countLabel(total,'bundleSingular','bundles'));
-    setText($('#previewApply'), `Show ${$('#resultCount').dataset.lotCount || 'lots'}`);
-    const visible = phone.matches ? visibleOnPhone : quickFilters;
-    const count = activeFilterEntries().filter(entry => !visible.has(entry.key)).length;
-    setText(filterCount, String(count));
-    filterCount.hidden = count === 0;
-    if (mobile.matches) {
-      filterToggle.setAttribute('aria-haspopup', 'dialog');
-      filterToggle.setAttribute('aria-controls', 'previewFilters');
-    } else {
-      filterToggle.removeAttribute('aria-haspopup');
-      filterToggle.setAttribute('aria-controls', 'advancedFilters');
-    }
-    const filterLabel = filterToggle.querySelector('[data-i18n]').textContent;
-    filterToggle.setAttribute('aria-label', count ? `${filterLabel} · ${count} active` : filterLabel);
+    const lotLabel=$('#resultCount').dataset.lotCount;
+    const partials=$('#productGrid .partial-title');
+    setText($('#previewApply'), partials ? (language==='tr'?'Sonuçları göster':'Show results') :
+      language==='tr' ? (lotLabel || 'Lotları')+' göster' : 'Show '+(lotLabel || 'lots'));
+    updateFilterLabel();
     saveBar.hidden = !mobile.matches || sales;
     if (mobile.matches && !sales) {
       for (const action of galleryActions) {
@@ -302,7 +257,6 @@
   function decorateCard(card) {
     const button = card.querySelector('.card-collection-toggle');
     if (button) {
-      if (!button.firstElementChild.querySelector('.preview-heart')) button.firstElementChild.innerHTML = heartIcon;
       button.title = button.getAttribute('aria-pressed') === 'true' ? 'Saved to My List · Remove' : 'Add to My List';
     }
     const product = cardProducts.get(card);
@@ -311,13 +265,16 @@
     if (images.length < 2) return;
     let position = card.querySelector('.preview-photo-position');
     if (!position) {
-      position = document.createElement('span');
+      position = document.createElement('button');
+      position.type = 'button';
+      position.dataset.catalogDirection='1';
       position.className = 'preview-photo-position';
       position.setAttribute('aria-live', 'polite');
       card.querySelector('.card-image').append(position);
     }
     const number = catalogImageIndex(product, images) + 1;
-    setText(position, phone.matches ? `${number} / ${images.length}` : `Photo ${number} of ${images.length}`);
+    setText(position, `${number} / ${images.length}`);
+    position.setAttribute('aria-label', (language==='tr'?'Sonraki fotoğraf':'Next photo')+' · '+product.name+' · '+position.textContent);
   }
   // A photo swipe, quantity change or favourite should never rescan the entire grid.
   $('#productGrid').addEventListener('catalogue-cards', event => event.detail.forEach(decorateCard));
@@ -497,6 +454,6 @@
   }, true);
   $('#copyLink').title = 'Copy the current page link';
   $('#shareProduct').title = 'Share the public link and lot details';
-  arrangeSearch();
+
   arrange();
 })();

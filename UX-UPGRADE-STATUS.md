@@ -94,8 +94,25 @@ node tools/verify-journeys.cjs chrome webkit firefox
 
 Set `INVENTORY` to another snapshot path, `PHOTO_CACHE` to a local cache folder or `SCREENS` to a separate screenshot directory as needed. The script exercises photo fallback for files missing from the cache. These checks require no changes to the website runtime, Drive, or publishing workflow.
 
-## Next phase
+## Local buyer review, 21 December 2026
 
-**Phase 15** covers beta deployment and reporting.
+The local worktree starts at beta `6a39caa`. Main and beta have different sync and publishing histories. The buyer changes keep the existing publishing workflow, authentication, container calculations and stock sources. Review the import changes against main's current parser before any future release. No release was performed.
 
-Beta deployment requires an explicit request, a fresh remote comparison and confirmation that the Pages run stages the latest validated inventory. Production release is a separate approval.
+- The validated 05:29 UTC snapshot contains 66 lots with 3,028 known slabs. There are 54 available, 11 reserved and one in production. The owner confirmed the eight remaining families as Marble, including Star Galaxy. All names now resolve. There are 55 Marble, 4 Dolomite, 3 Onyx, 2 Travertine and 2 Traonyx. Future names follow the type word or default to Marble. See MATERIAL_CATEGORIES.md for exceptions.
+- The owner approved all 53 material palettes, covering 66 of 66 lots. The catalogue uses the verified family entries in lot-tags.json. Typed searches include accents automatically. Base matches appear before accent-only matches under every sort. Manual swatches can still filter by base alone. The separate 12-lot reference uses its own colours. Verified thickness is absent in the current stock.
+- When no verified colour matches, search can show names that contain the colour word. It labels these results as unverified. The active grid view has a dark fill. A shortcut filters available stock where space permits. An active sort has its own reset. Cards show average dimensions and bookmatching when known. Phone scrolling reserves space for the bottom navigation. Empty results have a single contextual sales link.
+- The responsive catalogue puts search and Filters together. Material shortcuts scroll on small screens and hide during a search. The desktop row also holds the summary and grid density buttons. Filters retains the material menu, removable search terms, availability, sorting and optional colour swatches. Clearing text preserves manual choices. Classic keeps its original navigation.
+- The buyer journeys cover a Travertine search combined with a matching material and name sort, clearing just the search, and changing viewport with the filters open. Fitting slab counts come from packing rows and allow rotation. Partial results stay separate. My List, quotes and planning retain lot totals.
+- Cards keep one-tap container addition below the block code. Bookmarks save lots. The desktop gallery Save action works when the adjacent container control is empty. Photo sharing and gallery inquiries preserve the selected image file ID. A missing reference has explicit recovery options.
+- Local checks covered Chrome, WebKit and Firefox, simulated staff switching and the private Worker build. Outgoing contacts were intercepted. Real staff sign-in, physical phones, Safari itself, assistive technology, physical QR scans, live video playback and actual message delivery remain unverified.
+
+Use the extracted Stock directory for the additional buyer journeys. The scripts serve fixtures through local Playwright interception. Keep the reference assets and CSV reports outside the site.
+
+```sh
+node --test tests/*.test.cjs ui/*.test.cjs .cloudflare/worker.test.mjs
+python3 -m unittest
+python3 tools/build_material_categories.py --check --inventory /path/to/inventory.json
+node tools/lot-tags.cjs --check --inventory /path/to/inventory.json
+INVENTORY=/path/to/inventory.json node tools/verify-journeys.cjs chrome webkit firefox
+INVENTORY=/path/to/inventory.json STOCK_REFERENCE=/path/to/Stock node tools/verify-buyers.cjs chrome webkit firefox
+```

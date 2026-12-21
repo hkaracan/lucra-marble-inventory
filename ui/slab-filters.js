@@ -1,0 +1,51 @@
+/* A listed size must fit both requirements on the same slab. */
+(() => {
+  const originalSize = document.querySelector('#dimensionFilter');
+  // Classic retains its free-text dimension lookup alongside the numeric filters.
+  if(document.body.classList.contains('mobile-preview')){
+    originalSize.value = '';
+    originalSize.closest('label').hidden = true;
+    originalSize.closest('label').classList.add('preview-omitted-filter');
+  }
+  const group = document.createElement('fieldset');
+  group.className = 'preview-dimension-fields';
+  group.innerHTML = '<legend>Minimum slab dimensions (cm)</legend><div><label for="minSlabLength">Minimum length<input id="minSlabLength" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 290" aria-describedby="slabDimensionHint"></label><label for="minSlabWidth">Minimum width<input id="minSlabWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 190" aria-describedby="slabDimensionHint"></label></div><p id="slabDimensionHint">Rotation allowed. Slab limits apply to fitting slabs. Area applies to the whole lot.</p>';
+  if(language==='tr'){
+    group.querySelector('legend').textContent='Minimum plaka ölçüleri (cm)';
+    group.querySelector('label').firstChild.textContent='Minimum uzunluk';
+    group.querySelector('label:last-child').firstChild.textContent='Minimum genişlik';
+    group.querySelector('p').textContent='Döndürülebilir. Adet sınırları uygun plakalara, alan sınırları lotun tamamına uygulanır.';
+  }
+  const limits = document.createElement('details');
+  limits.className='size-limits';
+  limits.innerHTML='<summary>'+(language==='tr'?'Ölçü ve adet':'Size and quantity')+'</summary><div></div>';
+  const panel=document.querySelector('#advancedFilters');
+  panel.insertBefore(limits,document.querySelector('#clearFilters'));
+  limits.lastElementChild.append(group,...[minSlabs,maxSlabs,minArea,maxArea].map(input=>input.closest('label')));
+  grid.addEventListener('catalogue-ready',()=>{
+    if(slabRequirements().some(n=>n>0)||minArea.value||maxArea.value)limits.open=true;
+  },{once:true});
+  const length = group.querySelector('#minSlabLength'), width = group.querySelector('#minSlabWidth');
+  const storageKey = 'lucraSlabDimensions';
+  const save = () => { if (!sharedCollectionActive && !document.body.classList.contains('sales-mode')) try {localStorage.setItem(storageKey, JSON.stringify({length:length.value, width:width.value}));} catch {} };
+  if (!sharedCollectionActive) try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    for (const [field, value] of [[length,saved.length],[width,saved.width]]) if (typeof value === 'string' && Number.isFinite(Number(value)) && Number(value) >= 0) field.value = value;
+  } catch {}
+  const minimum = field => field.validity.valid && field.value.trim() ? Number(field.value) : 0;
+  [length,width].forEach(field => field.addEventListener('input', () => {save(); render();}));
+  const originalEntries = activeFilterEntries;
+  activeFilterEntries = function(...args) {
+    const entries = originalEntries(...args);
+    for (const [field,label] of [[length,language==='tr'?'Minimum uzunluk':'Minimum length'],[width,language==='tr'?'Minimum genişlik':'Minimum width']]) if (minimum(field) > 0) entries.push({key:field.id,label:`${label}: ${field.value} cm`});
+    return entries;
+  };
+  const originalClear = clearSingleFilter;
+  clearSingleFilter = function(key) {
+    if (key === length.id || key === width.id) { (key === length.id ? length : width).value = ''; save(); render(); }
+    else return originalClear(key);
+  };
+  const originalReset = resetAllFilters;
+  resetAllFilters = function(...args) {length.value = ''; width.value = ''; save(); return originalReset(...args);};
+  document.querySelector('#clearFilters').addEventListener('click', event => {event.stopImmediatePropagation(); resetAllFilters();}, true);
+})();

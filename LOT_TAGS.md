@@ -23,7 +23,8 @@ Use the review workbook or a current inventory snapshot. The workbook links to p
 
 | Field | Choices |
 | --- | --- |
-| Colours | White, Black, Grey, Beige, Brown, Green, Red, Blue, Yellow, Multicolour |
+| Base colours | White, Black, Grey, Beige, Brown, Green, Red, Blue, Yellow, Gold, Multicolour |
+| Veins and accents | Any base colour, plus Almond, Amber, Bronze, Burgundy, Caramel, Charcoal, Copper, Cream, Honey, Ivory, Peach, Pink, Purple, Rust, Silver, Tan, Taupe, Terracotta and Violet |
 | Patterns | Fine veins, Bold veins, Brecciated, Cloudy, Linear, Uniform |
 | Visual intensity | Subtle, Moderate, Dramatic |
 
@@ -35,7 +36,8 @@ Copy the shape below for a confirmed row. This is an example with a fictitious I
 {
   "id": "EXAMPLE_ONLY",
   "verified": true,
-  "colours": ["White", "Grey"],
+  "baseColour": "White",
+  "veinColours": ["Grey"],
   "patterns": ["Linear", "Fine veins"],
   "intensity": "Moderate"
 }
@@ -53,4 +55,27 @@ node --test tests/*.test.cjs ui/*.test.cjs
 
 The first command validates the list, generates `ui/lot-tags.js` and updates the script version in both HTML entry points. The check is read-only. Without an inventory path, validation checks the vocabulary and generated files only. Review and commit these files together. There is no automatic publishing step.
 
-Colour, pattern and intensity appear in Filters, lot details and comparison only when the relevant values exist. Each selection matches any of the corresponding values for that lot. Different filters combine. Clearing them brings untagged lots back into view. Material categories, including Other, remain independent.
+## Approve a colour once
+
+Generate the private exception sheet from a validated inventory. Keep the output directory outside the published site.
+
+```sh
+node tools/lot-tags.cjs --check --inventory /path/to/inventory.json --review-dir /path/to/private-review
+```
+
+`color-review.csv` groups missing lots by family, ordered by number of lots and then known slabs. The English words in the cue column are unverified. Use the approval columns for staff review. Only the entries saved to `lot-tags.json` affect the catalogue.
+
+After staff review, a family record can cover several blocks. Add an ID record for an unusual block. These example names and values are fictitious.
+
+```json
+[
+  {"family":"Example Stone","verified":true,"baseColour":"Grey","veinColours":["White"]},
+  {"id":"EXAMPLE_ONLY","verified":true,"baseColour":"Beige"}
+]
+```
+
+A verified block's colour assignment replaces the family's colours as a set. Omit unknown veins. If a lot already has a production or pattern entry, add confirmed colour fields to that same entry. Legacy `colours` and `colourTags` stay visible in details. They have no base or vein role until explicitly reviewed, and prevent automatic family or folder assignments on that lot.
+
+A whole-word folder rule requires explicit approval, for example `{"verified":true,"folderColour":"Grey","excludeFamilies":["Example Stone"]}`. Use canonical names in the exception list. It applies only after lot and family checks, when exactly one distinct English colour is present. No such rule is enabled initially. Translations are search aliases only.
+
+Typed colour searches automatically include accents. Base matches appear first, then lots matching only by vein colour. The selected sort applies inside each group. A lot matching several colours appears once, with a base match taking priority. Manual swatches filter by base unless the vein option is enabled. Manual filters still narrow typed search results. Patterns and intensity remain separate filters. After each edit, run the generation and validation commands above, then regenerate the review sheet to check coverage.

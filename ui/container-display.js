@@ -26,7 +26,7 @@
     for (const char of id) index = (31 * index + char.charCodeAt(0)) % colors.length;
     return colors[index];
   }
-  const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M7 9v6m5-6v6m5-6v6"/></svg>';
+  const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 13-7 7 4v9l-13 7-7-4zM2 9l7 4 13-7M9 13v9m4-11v8m4-10v8M5.5 11v8"/></svg>';
   const reservedLabel = '<span class="cb-reserved-label">Reserved · availability unconfirmed</span>';
 
   function capacityIcon(fill, count, needsReview, canMoveBundles) {

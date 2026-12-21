@@ -1,4 +1,4 @@
-.card-image .photo-add,#photoPicker .photo-add{
+#photoPicker .photo-add{
  position:absolute;bottom:12px;right:12px;z-index:6;display:grid;place-items:center;
  background:var(--photo-bg,#fff);color:var(--photo-ink,var(--navy));height:44px;width:44px;border-radius:50%;border:1px solid #17222c14;
  box-shadow:0 2px 10px #17222c30;padding:0;cursor:pointer}
@@ -13,17 +13,15 @@ body #productGrid .card-image .preview-photo-position{bottom:18px;line-height:16
 body #productDialog .gallery .gallery-count{bottom:18px}
 #photoPicker{display:contents}
 #productDialog.gallery-focus #photoPicker,#productDialog .gallery:has(.zoomed) #photoPicker,#productDialog .gallery:has(#dialogImage[hidden]) #photoPicker,.sales-mode .photo-add{display:none}
-#productDialog #addContainerLot:empty,body.mobile-preview #productDialog .lot-actions:has(#addContainerLot:empty){display:none!important}
+#productDialog #addContainerLot:empty,body.mobile-preview #productDialog .lot-actions:has(#addContainerLot:empty):not(:has(#gallerySave:not([hidden]))){display:none!important}
 body .photo-add:focus-visible{outline:3px solid var(--focus-ring);outline-offset:3px}
 body .photo-add:hover{box-shadow:0 2px 14px #17222c55}
 .card-image,.gallery{container-type:inline-size}
 @container (max-width:300px){
- .card-image .photo-add, #photoPicker .photo-add{width:44px;height:44px;bottom:6px;right:6px;padding:0;display:grid;border-radius:50%}
+ #photoPicker .photo-add{width:44px;height:44px;bottom:6px;right:6px;padding:0;display:grid;border-radius:50%}
  body #productGrid .card-image .preview-photo-position{font-size:10px;bottom:18px;line-height:14px;padding:3px 6px}
 }
 @container (max-width:168px){
- body #productGrid .card-image .photo-add{right:2px;bottom:3px;box-shadow:none;background:radial-gradient(closest-side,var(--photo-bg,#fff) 84%,transparent 87%);border:0}
- body #productGrid .card-image .photo-add .pin{right:1px;top:1px;font-size:11px;height:16px;min-width:16px}
  body #productGrid .card-image .preview-photo-position{font-size:10px;bottom:8px;padding:2px 4px;letter-spacing:-.02em}
 }
 @container (max-width:146px){

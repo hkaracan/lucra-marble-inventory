@@ -1,7 +1,7 @@
 /* Only these event names and values may leave the inventory UI. */
 (function(root) {
   const id = 'G-LDDC1RZFHJ';
-  const categories = ['all','marble','travertine','onyx','traonyx','dolomite','other'];
+  const categories = ['all','marble','travertine','onyx','traonyx','dolomite','granite','quartzite','limestone','sandstone','basalt','slate','quartz','other'];
   const events = {
     page_view:{}, view_bundle:{bundle_code:'code'}, save_bundle:{bundle_code:'code'}, remove_bundle:{bundle_code:'code'},
     open_my_list:{bundle_count:'count'}, compare_bundles:{bundle_count:'count'}, open_quote:{bundle_count:'count'},

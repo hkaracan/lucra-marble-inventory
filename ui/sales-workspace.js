@@ -17,7 +17,7 @@
   const panels={};for(const id of ['stock','lists','checks']){const p=make('section','sales-workspace-panel');p.id='salesPanel-'+id;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','salesTab-'+id);panels[id]=p;dashboard.append(p);}
   const totals=make('details','sales-stock-totals'),totalLabel=make('summary');totals.open=false;totals.append(totalLabel,$('#salesKpis'));panels.stock.append(totals);
   const filterDetails=make('details','sales-workspace-filters'),filterLabel=make('summary'),filterBody=make('div','sales-workspace-filter-body');filterDetails.append(filterLabel,filterBody);
-  const filtersToMove=[$('.preview-material-categories'),$('#inventoryFilters'),$('#advancedFilters'),$('#collectionBanner')].filter(Boolean);filtersToMove.forEach(pin);
+  const filtersToMove=[$('#advancedFilters'),$('#collectionBanner')].filter(Boolean);filtersToMove.forEach(pin);
   filterBody.append($('.sales-quick-filters'),$('.show-missing'));
   const reset=make('button','secondary');reset.type='button';reset.addEventListener('click',clearStaffFilters);filterBody.append(reset);
   const searchControls=$('.sales-list-controls');searchControls.after(filterDetails);
@@ -130,14 +130,15 @@
     return result;};
   // Shared filter controls retain independent state for each staff view.
   const filterIds=['searchInput','sortSelect','minArea','maxArea','minSlabs','maxSlabs','dimensionFilter',...Object.keys(catalogueFacetFields),'packingFilter','mediaFilter','minSlabLength','minSlabWidth'];
-  const snapshot=()=>({fields:Object.fromEntries(filterIds.map(id=>[id,$('#'+id).value])),status:currentFilter,category:window.LucraMaterialCategory.get(),salesSearch,salesSort,salesQuickFilter,showMissingPackingValue});
+  const snapshot=()=>({fields:Object.fromEntries(filterIds.map(id=>[id,$('#'+id).value])),status:currentFilter,colours:colourState(),category:window.LucraMaterialCategory.get(),salesSearch,salesSort,salesQuickFilter,showMissingPackingValue});
   const parseFilters=key=>{try{const value=JSON.parse(read(key,'null'));return value&&typeof value==='object'&&!Array.isArray(value)?value:null}catch{return null}};
-  const defaults=snapshot();defaults.fields=Object.fromEntries(filterIds.map(id=>[id,id==='sortSelect'?defaultCatalogSort:(id in catalogueFacetFields||['packingFilter','mediaFilter'].includes(id))?'all':'']));defaults.status=defaults.category='all';
+  const defaults=snapshot();defaults.fields=Object.fromEntries(filterIds.map(id=>[id,id==='sortSelect'?defaultCatalogSort:(id in catalogueFacetFields||['packingFilter','mediaFilter'].includes(id))?'all':'']));defaults.colours={};defaults.status=defaults.category='all';
   const states={customer:parseFilters('lucraCustomerFilters')||snapshot(),sales:parseFilters('lucraSalesFilters')||defaults};
   let pendingFilters=states.customer;
   function applyFilters(state){
     if(products.length)populateSurfaceFilter();
     for(const id of filterIds){const field=$('#'+id),value=restoredCatalogFilterValue(id,state.fields);if(typeof value!=='string')continue;if(field.tagName==='SELECT'&&(field.closest('label')?.hidden||![...field.options].some(option=>option.value===value)))continue;field.value=value;}
+    restoreColours(state.colours);
     setCatalogStatusFilter(state.status);
     window.LucraMaterialCategory.set(state.category);
     salesSearch=typeof state.salesSearch==='string'?state.salesSearch:'';

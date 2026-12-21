@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=ux-13" />
-  <link rel="stylesheet" href="ui/mobile.css?v=ux-13" />
+  <link rel="stylesheet" href="ui/mobile.css?v=c36b70d14661" />
 <script src="ui/layout-choice.js?v=ux-13"></script>
   <link rel="stylesheet" href="ui/qr-labels.css?v=1">
   <link rel="stylesheet" href="ui/sales-workspace.css?v=ea1ba945b248">
@@ -35,7 +35,8 @@
   <link rel="stylesheet" href="ui/product-gallery.css?v=ux-8">
   <link rel="stylesheet" href="ui/my-list.css?v=ux-8">
   <link rel="stylesheet" href="ui/lot-tags.css?v=1">
-  <link rel="stylesheet" href="ui/container-summary.css?v=controls-21">
+  <link rel="stylesheet" href="ui/container-summary.css?v=1a316ea32836">
+  <link rel="stylesheet" href="ui/buyer.css?v=187174aca463">
 </head>
 <body class="mobile-preview inventory-loading">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -54,7 +55,7 @@
     <nav class="catalogue-nav" aria-label="Inventory navigation">
       <a class="catalogue-nav-current" href="#catalog" aria-current="page" data-i18n="inventoryNav">Inventory</a>
       <button id="desktopMyList" type="button" aria-haspopup="dialog" aria-controls="previewListDialog">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4.5 12.7a4.8 4.8 0 0 1 7-6.6l.5.5.5-.5a4.8 4.8 0 0 1 7 6.6Z"/></svg>
+        <svg class="preview-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.5z"/></svg>
         <span data-i18n="myListNav">My List</span><span id="desktopListCount" class="catalogue-nav-count" aria-hidden="true">0</span>
         <span class="sr-only" id="desktopListSummary"></span>
       </button>
@@ -66,11 +67,40 @@
   <div role="status" class="catalogue-start">Loading inventory…</div>
   <main>
     <section class="catalog" id="catalog" tabindex="-1" aria-labelledby="catalogTitle">
-      <div class="catalog-head">
-        <div>
-          <h1 id="catalogTitle" data-i18n="slabInventory">Slab Inventory</h1>
+      <h1 class="sr-only" id="catalogTitle" data-i18n="slabInventory">Slab inventory</h1>
+      <div class="collection-banner" id="collectionBanner" hidden>
+        <div class="collection-banner-copy"><p class="eyebrow" data-i18n="sharedSelection">SHARED LIST</p><strong id="collectionTitle"></strong><span id="collectionSummary" role="status" aria-live="polite"></span></div>
+        <div class="collection-banner-share"><div id="collectionQr" aria-label="QR code for this shared list"></div><div class="collection-banner-updated" id="collectionUpdated" role="status" aria-live="polite"></div></div>
+        <div class="collection-banner-actions"><button id="copySharedCollectionLink" class="secondary" type="button" data-i18n="copyListLink">Copy list link</button><button id="clearCollection" class="quiet-button" type="button" data-i18n="returnToCatalogue">Return to full catalogue</button></div>
+      </div>
+
+      <div class="discovery-bar">
+        <div class="controls">
+          <label class="search" for="searchInput">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span class="sr-only" id="searchLabel" data-i18n="searchLabel">Search material or block number</span>
+            <input id="searchInput" type="search" enterkeyhint="search" aria-labelledby="searchLabel" placeholder="Stone or block code" data-i18n-placeholder="compactSearch" autocomplete="off" />
+          </label>
+          <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><svg class="phone-filter-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
         </div>
-        <div class="catalog-head-tools">
+        <div id="materialTools">
+          <div id="materialStrip" role="group" aria-label="Material" hidden></div>
+          <button type="button" id="quickAvailable" aria-pressed="false" data-i18n="availableOnly">Available only</button>
+        </div>
+        <div id="activeFilterChips" class="active-filter-chips" aria-label="Active filters" aria-live="polite" hidden></div>
+        <div class="catalog-head">
+          <details class="stock-summary">
+            <summary><span class="sr-only" data-i18n="inventorySummary">Inventory summary</span> <span id="stockSummaryLabel"></span><time id="stockDay"></time></summary>
+            <div class="catalogue-overview">
+              <dl aria-label="Entire inventory" class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
+                <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
+                <div><dt data-i18n="available">Available</dt><dd data-stock="available"></dd></div>
+                <div><dt data-i18n="slabPhotos">Slab photos</dt><dd data-stock="photos"></dd></div>
+                <div><dt>Total area</dt><dd data-stock="area"></dd></div>
+              </dl>
+              <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
+            </div>
+          </details>
+          <button type="button" id="sortShortcut" hidden></button>
           <div class="catalog-view" id="catalogView" role="group" aria-labelledby="catalogViewLabel">
             <span id="catalogViewLabel" data-i18n="catalogView">Cards per row</span>
             <button type="button" class="catalog-view-button" data-columns="2" aria-label="2 cards per row" aria-pressed="false">2</button>
@@ -79,41 +109,29 @@
           </div>
         </div>
       </div>
-      <div class="catalogue-overview">
-        <dl aria-label="Entire inventory" class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
-          <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
-          <div><dt data-i18n="available">Available</dt><dd data-stock="available"></dd></div>
-          <div><dt data-i18n="slabPhotos">Slab photos</dt><dd data-stock="photos"></dd></div>
-          <div><dt>Total area</dt><dd data-stock="area"></dd></div>
-        </dl>
-        <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
-      </div>
-      <div class="collection-banner" id="collectionBanner" hidden>
-        <div class="collection-banner-copy"><p class="eyebrow" data-i18n="sharedSelection">SHARED LIST</p><strong id="collectionTitle"></strong><span id="collectionSummary" role="status" aria-live="polite"></span></div>
-        <div class="collection-banner-share"><div id="collectionQr" aria-label="QR code for this shared list"></div><div class="collection-banner-updated" id="collectionUpdated" role="status" aria-live="polite"></div></div>
-        <div class="collection-banner-actions"><button id="copySharedCollectionLink" class="secondary" type="button" data-i18n="copyListLink">Copy list link</button><button id="clearCollection" class="quiet-button" type="button" data-i18n="returnToCatalogue">Return to full catalogue</button></div>
-      </div>
-
-      <div class="controls">
-          <label class="search" for="searchInput">
-          <span aria-hidden="true">⌕</span><span class="sr-only" id="searchLabel" data-i18n="searchLabel">Search material or block number</span>
-          <input id="searchInput" type="search" enterkeyhint="search" aria-labelledby="searchLabel" placeholder="Material or block number" data-i18n-placeholder="searchPlaceholder" autocomplete="off" />
-        </label>
-        <div class="filters" id="inventoryFilters" role="group" aria-labelledby="inventoryFiltersLabel">
-          <span class="sr-only" id="inventoryFiltersLabel" data-i18n="inventoryFiltersLabel">Inventory filters</span>
-          <button class="filter active" data-filter="all" data-i18n="allBundles" type="button" aria-pressed="true">All lots</button>
-          <button class="filter" data-filter="available" data-i18n="availableOnly" type="button" aria-pressed="false">Available only</button>
-          <button class="filter" data-filter="reserved" data-i18n="reserved" type="button" aria-pressed="false">Reserved</button>
-          <button class="filter" data-filter="production" data-i18n="production" type="button" aria-pressed="false" hidden>In production</button>
-          <button class="filter" data-filter="recent" data-i18n="recentlyAdded" type="button" aria-pressed="false">Recently added</button>
-        </div>
-      </div>
-      <div class="catalogue-toolbar">
-        <div id="catalogQuickFilters" class="catalogue-quick-filters"></div>
-        <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><svg class="phone-filter-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
-        <div id="catalogueViewControls" class="catalogue-view-controls"></div>
-      </div>
       <div class="advanced-filters" id="advancedFilters" aria-label="More inventory filters">
+        <section id="queryTerms" hidden>
+          <h3 data-i18n="queryTerms">Search terms</h3>
+          <div class="term-buttons"></div>
+        </section>
+        <label id="materialField"><span data-i18n="materialLabel">Material</span></label>
+        <section id="colourOptions" hidden>
+          <h3 data-i18n="colourHeading">Colors</h3>
+          <div id="colourRow" role="group" aria-label="Base colors" hidden></div>
+          <label class="vein-option" hidden><input id="includeVeins" type="checkbox"><span data-i18n="veins">Include accents in swatch filters</span></label>
+          <div id="extraColours" role="group" aria-label="More colors" hidden></div>
+        </section>
+        <section id="catalogQuickFilters" class="catalogue-quick-filters preview-sheet-status">
+          <h3 data-i18n="availabilityLabel">Availability</h3>
+          <div class="filters" id="inventoryFilters" role="group" aria-labelledby="inventoryFiltersLabel">
+            <span class="sr-only" id="inventoryFiltersLabel" data-i18n="inventoryFiltersLabel">Inventory filters</span>
+            <button class="filter active" data-filter="all" data-i18n="allBundles" type="button" aria-pressed="true">All lots</button>
+            <button class="filter" data-filter="available" data-i18n="availableOnly" type="button" aria-pressed="false">Available only</button>
+            <button class="filter" data-filter="reserved" data-i18n="reserved" type="button" aria-pressed="false">Reserved</button>
+            <button class="filter" data-filter="production" data-i18n="production" type="button" aria-pressed="false" hidden>In production</button>
+            <button class="filter" data-filter="recent" data-i18n="recentlyAdded" type="button" aria-pressed="false">Recently added</button>
+          </div>
+        </section>
         <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="recommended" data-i18n="recommendedSort">Recommended</option><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
         <label><span data-i18n="minArea">Min m²</span> <input id="minArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" /></label>
         <label><span data-i18n="maxArea">Max m²</span> <input id="maxArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" /></label>
@@ -123,14 +141,13 @@
         <label><span data-i18n="surfaceFilter">Surface</span> <select id="surfaceFilter"><option value="all" data-i18n="allSurfaces">All surfaces</option></select></label>
         <label hidden><span data-i18n="bookmatchFilter">Bookmatching</span> <select id="bookmatchFilter"><option value="all" data-i18n="allBookmatching">All lots</option><option value="bookmatched" data-i18n="bookmatchedOnly">Bookmatched</option></select></label>
         <label hidden><span data-i18n="thicknessFilter">Thickness</span> <select id="thicknessFilter"><option value="all" data-i18n="allThicknesses">All thicknesses</option></select></label>
-        <label hidden><span data-i18n="colourFilter">Colour</span> <select id="colourFilter"><option value="all" data-i18n="allColours">All colours</option></select></label>
+        <label class="legacy-colour" hidden><span data-i18n="colourFilter">Colour</span> <select id="colourFilter"><option value="all" data-i18n="allColours">All colours</option></select></label>
         <label hidden><span data-i18n="patternFilter">Pattern</span> <select id="patternFilter"><option value="all" data-i18n="allPatterns">All patterns</option></select></label>
         <label hidden><span data-i18n="intensityFilter">Visual intensity</span> <select id="intensityFilter"><option value="all" data-i18n="allIntensities">All intensities</option></select></label>
         <label><span data-i18n="packing">Packing</span> <select id="packingFilter"><option value="all" data-i18n="allData">All data</option><option value="connected" data-i18n="connected">Connected</option><option value="partial" data-i18n="fileFound">File found</option><option value="missing" data-i18n="missing">Missing</option></select></label>
         <label><span data-i18n="photos">Photos</span> <select id="mediaFilter"><option value="all" data-i18n="allPhotos">All photos</option><option value="with-images" data-i18n="withImages">With images</option><option value="missing" data-i18n="missingImages">Missing images</option></select></label>
         <button id="clearFilters" class="quiet-button" type="button" data-i18n="resetAll">Reset all</button>
       </div>
-      <div id="activeFilterChips" class="active-filter-chips" aria-label="Active filters" aria-live="polite" hidden></div>
       <p class="sync-feedback sales-only" id="syncFeedback" role="status" aria-live="polite"></p>
 
       <section class="presentation-collection" id="presentationCollection" hidden aria-labelledby="presentationCollectionTitle">
@@ -248,6 +265,7 @@
       </section>
 
       <p class="result-count" id="resultCount" role="status"></p>
+      <p class="name-match-notice" id="nameMatchNotice" role="status" hidden></p>
       <div class="grid" id="productGrid"></div>
       <div class="empty" id="emptyState" hidden>
         <p id="emptySearchTitle" data-i18n="noMatchingBundles">No matching lots</p>
@@ -255,13 +273,8 @@
         <div id="relatedMaterials" class="related-materials" hidden></div>
         <div id="emptySearchActions" class="empty-search-actions">
           <button id="emptyClearFilters" type="button" class="secondary" data-i18n="clearFilters">Clear filters</button>
-          <a id="emptySearchHelp" class="secondary" data-i18n="searchHelp">Request help finding this material</a>
-        </div>
-        <section class="contact-help">
-          <h3 data-i18n="contactHelpTitle">Can’t find what you’re looking for?</h3>
-          <p class="contact-help-copy" data-i18n="contactHelpCopy">Send us a reference photo or tell us about your project. Our team can help you find suitable materials.</p>
           <a id="emptyContactSales" class="primary" data-i18n="contactSales">Contact Sales</a>
-        </section>
+        </div>
       </div>
       <section id="inventoryContactHelp" class="contact-help">
         <h3 data-i18n="contactHelpTitle">Can’t find what you’re looking for?</h3>
@@ -277,6 +290,13 @@
     <span>Last update unavailable</span>
   </footer>
 
+  <dialog id="missingLot" aria-labelledby="missingTitle">
+    <h2 id="missingTitle">This lot is no longer listed</h2>
+    <p></p><div class="missing-options"></div>
+    <button type="button" class="primary" id="askMissing">Ask on WhatsApp</button>
+    <button type="button" class="secondary" id="copyMissing">Copy question</button>
+    <form method="dialog"><button class="quiet-button">Browse inventory</button></form>
+  </dialog>
   <dialog id="productDialog" aria-labelledby="dialogName" aria-describedby="galleryCount">
     <div class="dialog-shell">
       <button class="dialog-close" id="dialogClose" type="button" aria-label="Close gallery">×</button>
@@ -290,6 +310,8 @@
             <button class="gallery-tool" id="galleryZoom" type="button" aria-keyshortcuts="Z">＋ Zoom</button>
             <button class="gallery-tool" id="galleryExpand" type="button" aria-pressed="false" aria-keyshortcuts="F">⤢ Fullscreen</button>
           </div>
+          <button id="sharePhoto" type="button" data-i18n="photoShare" hidden>Share this photo</button>
+          <p id="referenceNotice" role="status" hidden></p>
           <div id="photoPicker"></div><div class="gallery-count" id="galleryCount" role="status" aria-live="polite"></div>
           <p class="gallery-hint" id="galleryHint" role="status" aria-live="polite" hidden></p>
           <span class="gallery-loading-label" id="galleryLoadingLabel" role="status" aria-live="polite" hidden data-i18n="imageLoading">Loading image…</span>
@@ -316,6 +338,8 @@
           <div id="dialogThicknessRow" hidden><dt data-i18n="thicknessFilter">Thickness</dt><dd id="dialogThickness"></dd></div>
           <div><dt data-i18n="approxWeight">Est. weight</dt><dd id="dialogWeight"></dd></div>
         </dl>
+        <p id="fitSummary" class="fit-label" hidden></p>
+        <details id="fittingSizes" hidden><summary data-i18n="sizeBreakdown">Sizes and slab quantities</summary><ul></ul></details>
         <ul id="dialogVisualTags" class="visual-tags" aria-label="Visual characteristics" hidden></ul>
         <p id="galleryPhotoCoverage" class="gallery-photo-coverage" hidden></p>
         <div class="dialog-actions enquiry-actions">
@@ -331,6 +355,7 @@
           <details id="galleryMoreActions" class="preview-more-actions">
             <summary data-i18n="galleryMoreActions">More actions</summary>
             <div class="dialog-actions">
+              <button id="copyQuestion" class="secondary" type="button" data-i18n="copyQuestion">Copy WhatsApp question</button>
               <button id="copyLink" class="primary" type="button" data-i18n="copyLink">Copy lot link</button>
               <a id="openProductLink" class="secondary" target="_blank" rel="noopener noreferrer" data-i18n="openLink">Open link</a>
               <button id="printProduct" class="secondary" type="button" data-i18n="printSheet">Print lot sheet</button>
@@ -398,52 +423,54 @@
     </div>
   </dialog>
 
-  <script src="ui/sizing.js?v=6f49d8278ac1"></script>
-  <script src="ui/lot-metadata.js?v=1"></script>
-  <script src="ui/lot-tags.js?v=efc406bb7db1"></script>
+  <script src="ui/material-categories.js?v=0bce0d6ea5aa"></script>
+  <script src="ui/material-resolution.js?v=20485f2df05a"></script>
+  <script src="ui/sizing.js?v=87a557d72d28"></script>
+  <script src="ui/lot-metadata.js?v=f36124030d04"></script>
+  <script src="ui/lot-tags.js?v=adb6b59cd177"></script>
   <script src="ui/inventory-statistics.js?v=ux-3"></script>
   <script src="ui/container-core.js?v=plan-17"></script>
-  <script src="ui/container-display.js?v=controls-21"></script>
+  <script src="ui/container-display.js?v=35d1d25763da"></script>
   <script src="ui/container-summary.js?v=controls-21"></script>
-  <script src="ui/container-cart.js?v=controls-21"></script>
-  <script src="ui/material-search-aliases.js?v=1"></script>
-  <script src="ui/inventory-search.js?v=2"></script>
+  <script src="ui/container-cart.js?v=0647023187c0"></script>
+  <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
+  <script src="ui/inventory-search.js?v=174df30afdf3"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
-  <script src="app.js?v=access-24"></script>
+  <script src="app.js?v=2792115f096b"></script>
+  <script src="ui/categories.js?v=fb0b23cf7387"></script>
   <script src="ui/container-selection.js?v=1"></script>
   <script src="ui/container-links.js?v=quote-20"></script>
   <script src="ui/container-quote.js?v=quote-20"></script>
-  <script src="ui/container-builder.js?v=controls-21"></script>
+  <script src="ui/container-builder.js?v=e486a144ca11"></script>
   <script src="ui/container-list.js?v=plan-17"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
     <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span class="preview-nav-label" data-i18n="inventoryNav">Inventory</span></button>
     <button type="button" id="previewSearch" aria-controls="searchInput"><span class="preview-nav-search-icon" aria-hidden="true"></span><span class="preview-nav-label" data-i18n="searchNav">Search</span></button>
-    <button type="button" id="previewList" aria-haspopup="dialog" aria-controls="previewListDialog"><span aria-hidden="true">♡<small id="previewListCount" hidden>0</small></span><span class="preview-nav-label" data-i18n="myListNav">My List</span></button>
+    <button type="button" id="previewList" aria-haspopup="dialog" aria-controls="previewListDialog"><span><small id="previewListCount" hidden>0</small> </span><span id="phoneListLabel" class="preview-nav-label" data-i18n="myListNav">My List</span></button>
   </nav>
   <dialog id="previewFilters" class="preview-sheet" aria-labelledby="previewFiltersTitle">
-    <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close filters">×</button><h2 id="previewFiltersTitle">Filters</h2></header>
+    <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close filters">×</button><h2 id="previewFiltersTitle" data-i18n="moreFilters">Filters</h2></header>
     <div class="preview-sheet-body" id="previewFilterBody"></div>
-    <footer class="preview-sheet-footer"><button type="button" id="previewReset">Clear all</button><button type="button" class="primary" id="previewApply">Show lots</button></footer>
+    <footer class="preview-sheet-footer"><button type="button" id="previewReset" data-i18n="clearChoices">Clear all</button><button type="button" class="primary" id="previewApply">Show lots</button></footer>
   </dialog>
   <dialog id="previewListDialog" class="preview-sheet" aria-labelledby="previewListTitle">
     <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close My List">×</button><h2 id="previewListTitle">My List</h2></header>
-    <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the heart on a photo. Your sharing, quote, and print options will appear here.</p></div>
+    <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the bookmark on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
-  <script src="ui/material-categories.js?v=c10d1246e668"></script>
-  <script src="ui/categories.js?v=ux-3"></script>
-  <script src="ui/mobile.js?v=access-24"></script>
-  <script src="ui/browsing.js?v=ux-13"></script>
-  <script src="ui/list-comparison.js?v=ux-13"></script>
+  <script src="ui/mobile.js?v=ddad948829f1"></script>
+  <script src="ui/browsing.js?v=451bc71532aa"></script>
+  <script src="ui/list-comparison.js?v=7e9fb5f1bf31"></script>
   <script src="ui/reliability.js?v=ux-13"></script>
 
 
-  <script src="ui/discovery.js?v=ux-2"></script>
+  <script src="ui/discovery.js?v=12ad0e054b0d"></script>
   <script src="ui/quality.js?v=ux-13"></script>
-<script src="ui/refinements.js?v=ux-10"></script>
-<script src="ui/analytics-policy.js?v=7293e8d5464a"></script>
-<script src="ui/analytics.js?v=access-24"></script>
+  <script src="ui/slab-filters.js?v=0cace219a7b8"></script>
+<script src="ui/refinements.js?v=e7dc46c0c7a3"></script>
+<script src="ui/analytics-policy.js?v=ae147089134c"></script>
+<script src="ui/analytics.js?v=199e3e686d1d"></script>
   <script src="ui/qr-labels.js?v=1"></script>
-  <script src="ui/sales-workspace.js?v=access-24"></script>
+  <script src="ui/sales-workspace.js?v=a3207257d7ce"></script>
   <script src="ui/list-undo.js?v=ux-13"></script>
 </body>
 </html>

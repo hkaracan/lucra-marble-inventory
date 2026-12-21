@@ -4,5 +4,500 @@ window.LucraLotTags = [
     "id": "1xSkpUxv6-D2yx5tPaiSqXB7UHrDIREqA",
     "verified": true,
     "inProduction": true
+  },
+  {
+    "family": "Alexander Black",
+    "verified": true,
+    "baseColour": "Black",
+    "veinColours": [
+      "White"
+    ]
+  },
+  {
+    "family": "Appennino River",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "White",
+      "Brown",
+      "Rust"
+    ]
+  },
+  {
+    "family": "Arabescato Imperiale",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Grey",
+      "Brown",
+      "Gold"
+    ]
+  },
+  {
+    "family": "Bella Rosa",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Ivory",
+      "Pink"
+    ]
+  },
+  {
+    "family": "Bianco Dolomite",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Grey"
+    ]
+  },
+  {
+    "family": "Breccia Montagna",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "White",
+      "Charcoal"
+    ]
+  },
+  {
+    "family": "Bronz Terra",
+    "verified": true,
+    "baseColour": "Brown",
+    "veinColours": [
+      "Bronze",
+      "Rust"
+    ]
+  },
+  {
+    "family": "Brown Terazzo",
+    "verified": true,
+    "baseColour": "Brown",
+    "veinColours": [
+      "Black",
+      "Amber",
+      "Cream"
+    ]
+  },
+  {
+    "family": "Cafe Amore",
+    "verified": true,
+    "baseColour": "Brown",
+    "veinColours": [
+      "Gold",
+      "Taupe"
+    ]
+  },
+  {
+    "family": "Calacatta Vintage",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Grey",
+      "Brown",
+      "Gold",
+      "Rust"
+    ]
+  },
+  {
+    "family": "Calacatta Wave",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Grey"
+    ]
+  },
+  {
+    "family": "Ceppo Beige",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Cream",
+      "Taupe"
+    ]
+  },
+  {
+    "family": "Ceppo Sicilia",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Brown",
+      "Cream",
+      "Peach"
+    ]
+  },
+  {
+    "family": "Crema Luna",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Ivory",
+      "Tan"
+    ]
+  },
+  {
+    "family": "Diamond Grey",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "Gold",
+      "Honey",
+      "Ivory"
+    ]
+  },
+  {
+    "family": "Diana Royal",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "White",
+      "Cream"
+    ]
+  },
+  {
+    "family": "Euromosa Garden",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Beige",
+      "Copper",
+      "Pink"
+    ]
+  },
+  {
+    "family": "Flinders White",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Grey",
+      "Charcoal"
+    ]
+  },
+  {
+    "family": "Giallo Siena Dolomite",
+    "verified": true,
+    "baseColour": "Gold",
+    "veinColours": [
+      "White",
+      "Beige",
+      "Yellow"
+    ]
+  },
+  {
+    "family": "Golden Roots",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "White",
+      "Brown",
+      "Gold"
+    ]
+  },
+  {
+    "family": "Green Olive",
+    "verified": true,
+    "baseColour": "Green",
+    "veinColours": [
+      "White",
+      "Charcoal"
+    ]
+  },
+  {
+    "family": "Ice Bloom",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Black",
+      "Grey",
+      "Beige"
+    ]
+  },
+  {
+    "family": "Invisible Blue",
+    "verified": true,
+    "baseColour": "Blue",
+    "veinColours": [
+      "White",
+      "Black",
+      "Grey"
+    ]
+  },
+  {
+    "family": "Jupiter Marble",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Pink",
+      "Terracotta"
+    ]
+  },
+  {
+    "family": "Karmania Traonyx",
+    "verified": true,
+    "baseColour": "Brown",
+    "veinColours": [
+      "White",
+      "Grey",
+      "Gold",
+      "Caramel"
+    ]
+  },
+  {
+    "family": "Lifora Onyx",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Grey",
+      "Brown",
+      "Ivory"
+    ]
+  },
+  {
+    "family": "Lilac Extra",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Black",
+      "Purple"
+    ]
+  },
+  {
+    "family": "Luce Marone",
+    "verified": true,
+    "baseColour": "Brown",
+    "veinColours": [
+      "Charcoal",
+      "Tan"
+    ]
+  },
+  {
+    "family": "Mandorlato",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Almond",
+      "Cream"
+    ]
+  },
+  {
+    "family": "Marine Grey",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "White",
+      "Taupe"
+    ]
+  },
+  {
+    "family": "Moon Cream",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Grey",
+      "Cream"
+    ]
+  },
+  {
+    "family": "Naturella",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Ivory"
+    ]
+  },
+  {
+    "family": "Nebula Wave",
+    "verified": true,
+    "baseColour": "Multicolour",
+    "veinColours": [
+      "Black",
+      "Ivory",
+      "Taupe"
+    ]
+  },
+  {
+    "family": "Nimbus White",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Grey",
+      "Beige"
+    ]
+  },
+  {
+    "family": "Nordic Ice",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "White",
+      "Charcoal"
+    ]
+  },
+  {
+    "family": "Onyx",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Green",
+      "Cream",
+      "Honey"
+    ]
+  },
+  {
+    "family": "Polar White",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Grey",
+      "Gold"
+    ]
+  },
+  {
+    "family": "Red Jasper",
+    "verified": true,
+    "baseColour": "Red",
+    "veinColours": [
+      "Cream",
+      "Peach",
+      "Rust"
+    ]
+  },
+  {
+    "family": "Rosso Levanto",
+    "verified": true,
+    "baseColour": "Red",
+    "veinColours": [
+      "White",
+      "Grey",
+      "Burgundy"
+    ]
+  },
+  {
+    "family": "Silver River",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "Brown",
+      "Taupe"
+    ]
+  },
+  {
+    "family": "Silver Roots",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "White",
+      "Brown",
+      "Charcoal"
+    ]
+  },
+  {
+    "family": "Silver Travertine",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "Beige",
+      "Cream"
+    ]
+  },
+  {
+    "family": "Star Galaxy",
+    "verified": true,
+    "baseColour": "Black",
+    "veinColours": [
+      "White",
+      "Charcoal"
+    ]
+  },
+  {
+    "family": "Sunset Dolomite",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "White",
+      "Gold",
+      "Peach"
+    ]
+  },
+  {
+    "family": "Travertine",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Ivory",
+      "Tan"
+    ]
+  },
+  {
+    "family": "Tundra Grey",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "White",
+      "Silver"
+    ]
+  },
+  {
+    "family": "Tundra Grey Light",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "White",
+      "Silver"
+    ]
+  },
+  {
+    "family": "Tundra Light",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "Ivory",
+      "Silver"
+    ]
+  },
+  {
+    "family": "Vanilla Beige",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Cream",
+      "Tan"
+    ]
+  },
+  {
+    "family": "Vanilla Ice",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Grey",
+      "Beige"
+    ]
+  },
+  {
+    "family": "Velluto Onyx",
+    "verified": true,
+    "baseColour": "Beige",
+    "veinColours": [
+      "Grey",
+      "Cream",
+      "Honey"
+    ]
+  },
+  {
+    "family": "Verde Levanto",
+    "verified": true,
+    "baseColour": "Green",
+    "veinColours": [
+      "White",
+      "Black"
+    ]
+  },
+  {
+    "family": "Violet",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Charcoal",
+      "Violet"
+    ]
   }
 ];

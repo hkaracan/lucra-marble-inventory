@@ -1,92 +1,105 @@
-/* Material taxonomy is maintained separately from generated stock data. */
+// Use the same resolved category for the menu, the staff report and results.
 (() => {
-  const taxonomy = lucraMaterialCategories;
-  // Availability words in Drive names do not change the material category.
-  const normalize = value => canonicalProductName(String(value ?? '').replace(/^\s*sold\b[\s-]+/i, '')).toLocaleLowerCase().replace(/\s+/g, ' ').trim();
-  const assignments = new Map(Object.entries(taxonomy.materials).map(([name, category]) => [normalize(name), category]));
-  // Other is a view of the unmapped names, never an assignment in the taxonomy.
   const other = {id:'other', label:document.documentElement?.lang === 'tr' ? 'Diğer' : 'Other'};
-  const categories = [...taxonomy.categories, other];
-  const labels = new Map(categories.map(category => [category.id, category.label]));
+  const categories = [...lucraMaterialCategories.categories,other];
+  const labels = new Map(categories.map(c=>[c.id,c.label]));
   const storageKey = 'lucraMaterialCategory';
-  let selected = 'all';
-  try { const saved = localStorage.getItem(storageKey); if (!sharedCollectionActive && labels.has(saved)) selected = saved; } catch {}
-  const categoryOf = product => assignments.get(normalize(product.name)) || other.id;
-  window.lucraMatchesMaterialCategory = product => selected === 'all' || categoryOf(product) === selected;
-  window.LucraMaterialCategory = {get:()=>selected, set:value=>{selected=value==='all'||labels.has(value)?value:'all';}};
-  const remember = () => {if(document.body.classList.contains('sales-mode'))return;try {localStorage.setItem(storageKey, selected);} catch {}};
-  const bar = document.createElement('div');
-  bar.className = 'preview-material-categories';
-  bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'Material categories');
-  for (const category of [{id:'all', label:'All'}, ...categories]) {
-    const button = document.createElement('button');
-    button.hidden = category === other;
-    button.type = 'button';
-    button.className = 'preview-material-category';
-    button.dataset.category = category.id;
-    button.textContent = category.label;
-    button.setAttribute('aria-pressed', String(category.id === selected));
-    button.addEventListener('click', () => {
-      selected = category.id;
-      remember();
-      render();
-    });
-    bar.append(button);
+  let selected='all';
+  try {
+    const saved=localStorage.getItem(storageKey);
+    if (!sharedCollectionActive && labels.has(saved)) selected=saved;
+  } catch {}
+  const categoryOf = window.LucraMaterials.category;
+  const remember = () => {
+    if (sharedCollectionActive || document.body.classList.contains('sales-mode')) return;
+    try { localStorage.setItem(storageKey,selected); } catch {}
+  };
+  window.lucraMatchesMaterialCategory = lot => selected==='all' || categoryOf(lot)===selected;
+  window.LucraMaterialCategory = {get:()=>selected,set:value=>{selected=labels.has(value)?value:'all';}};
+  const menu=document.createElement('select');
+  menu.id='materialFilter';
+  menu.className='preview-material-categories';
+  menu.setAttribute('aria-label','Material');
+  const options = new Map();
+  for (const category of [{id:'all',label:document.documentElement?.lang==='tr'?'Tüm malzemeler':'All materials'},...categories]) {
+    const option=document.createElement('option');
+    option.value=category.id;
+    option.textContent=category.label;
+    options.set(option.value,option);
+    menu.append(option);
   }
-  const statuses = document.querySelector('#inventoryFilters');
-  statuses.before(bar);
-  document.querySelector('#catalogQuickFilters').append(statuses);
-  const review = document.createElement('p');
-  review.className = 'sales-only preview-category-review';
+  menu.addEventListener('change',()=>{selected=menu.value;remember();render();});
+  const statuses=document.querySelector('#inventoryFilters');
+  const field=document.querySelector('#materialField');
+  if(field)field.append(menu);
+  else statuses.before(menu); // Classic keeps its original in-line menu.
+
+  // The shortcuts and the filter panel share the same selection and change event.
+  const strip=document.querySelector('#materialStrip');
+  if(strip){
+    const shortcuts=new Map();
+    for (const [key,option] of options){
+      const button=document.createElement('button');
+      button.type='button';
+      button.dataset.material=key;
+      button.textContent=key==='all'?(language==='tr'?'Tümü':'All'):option.textContent;
+      button.addEventListener('click',()=>{
+        menu.value=key===selected?'all':key;
+        menu.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      strip.append(button);
+      shortcuts.set(key,button);
+    }
+    grid.addEventListener('catalogue-rendered',()=>{
+      strip.hidden=!!search.value.trim();
+      if(strip.hidden)return;
+      for(const [key,button] of shortcuts){
+        button.hidden=options.get(key).disabled;
+        button.setAttribute('aria-pressed',String(key===selected));
+      }
+      const active=shortcuts.get(selected);
+      const left=active.offsetLeft;
+      if(selected==='all')strip.scrollLeft=0;
+      else if(left<strip.scrollLeft || left+active.offsetWidth>strip.scrollLeft+strip.clientWidth)
+        strip.scrollLeft=left-16;
+    });
+  }
+  const review=document.createElement('p');
+  review.className='sales-only preview-category-review';
   document.querySelector('#healthSummary').before(review);
-  const originalFilter = filteredProducts;
-  filteredProducts = function(...args) { return originalFilter(...args).filter(window.lucraMatchesMaterialCategory); };
-  const originalEntries = activeFilterEntries;
-  activeFilterEntries = function() {
-    const entries = originalEntries();
-    if (selected !== 'all') entries.unshift({key:'material-category', label:`Material: ${labels.get(selected)}`});
+  const originalFilter=filteredProducts;
+  filteredProducts=(...args)=>originalFilter(...args).filter(window.lucraMatchesMaterialCategory);
+  const originalEntries=activeFilterEntries;
+  activeFilterEntries=()=>{
+    const entries=originalEntries();
+    if (selected!=='all') entries.unshift({key:'material-category',label:'Material: '+labels.get(selected)});
     return entries;
   };
-  const originalClear = clearSingleFilter;
-  clearSingleFilter = function(key) {
-    if (key === 'material-category') { selected = 'all'; remember(); render(); }
+  const originalClear=clearSingleFilter;
+  clearSingleFilter=key=>{
+    if(key==='material-category'){selected='all';remember();render();}
     else originalClear(key);
   };
-  const originalReset = resetAllFilters;
-  resetAllFilters = function(...args) { selected = 'all'; remember(); return originalReset(...args); };
-  const originalRender = render;
-  // Reveal a saved choice or reset inside the horizontal strip only.
-  function revealSelection() {
-    if (!bar.clientWidth || bar.scrollWidth <= bar.clientWidth) return;
-    const active = bar.querySelector('[aria-pressed="true"]:not([hidden])');
-    if (!active) return;
-    const edge = bar.getBoundingClientRect();
-    const rect = active.getBoundingClientRect();
-    if (rect.left < edge.left || rect.right > edge.right) {
-      bar.scrollLeft += (rect.left + rect.right - edge.left - edge.right) / 2;
+  const originalReset=resetAllFilters;
+  resetAllFilters=(...args)=>{selected='all';remember();return originalReset(...args);};
+  const originalRender=render;
+  render=(...args)=>{
+    const scoped=sharedCollectionActive ? products.filter(p=>sharedCollectionKeys.has(productKey(p))) : products;
+    const counts=new Map();
+    for (const lot of scoped) {
+      const type=categoryOf(lot);
+      counts.set(type,(counts.get(type)||0)+1);
     }
-  }
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(revealSelection).observe(bar);
-  let lastSelection;
-  render = function(...args) {
-    const unmatched = [...new Set(products.filter(product => categoryOf(product) === other.id).map(product => product.name))];
-    if (products.length && !unmatched.length && selected === other.id) {
-      selected = 'all';
-      remember();
+    if (products.length && selected!=='all' && !counts.has(selected)) {selected='all';remember();}
+    for (const [key,option] of options) {
+      option.hidden=key!=='all' && !counts.has(key);
+      option.disabled=option.hidden;
     }
-    bar.querySelectorAll('button').forEach(button => {
-      if (button.dataset.category === other.id) button.hidden = !unmatched.length;
-      const active = button.dataset.category === selected;
-      button.setAttribute('aria-pressed', String(active));
-    });
-    if (products.length && lastSelection !== selected) {
-      lastSelection = selected;
-      if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(revealSelection);
-    }
-    review.hidden = unmatched.length === 0;
-    review.textContent = unmatched.length ? `${unmatched.length} material ${unmatched.length===1?'name needs':'names need'} a category: ${unmatched.join(', ')}. These lots appear in Other and All.` : '';
+    menu.value=selected;
+    const unmatched=[...new Set(scoped.filter(p=>categoryOf(p)==='other').map(p=>p.name))];
+    review.hidden=!unmatched.length;
+    review.textContent=unmatched.length ? unmatched.length+' material '+(unmatched.length===1?'name needs':'names need')+' a category: '+unmatched.join(', ')+'. These lots appear in Other and All.' : '';
     return originalRender(...args);
   };
-  if (products.length) render();
+  if(products.length) render();
 })();

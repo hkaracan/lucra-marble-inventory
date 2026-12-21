@@ -172,7 +172,10 @@
     const format = new Intl.NumberFormat(language === 'tr' ? 'tr-TR' : 'en-GB');
     const rows = [
       ['Status', statusLabel],
-      ...['colourFilter','patternFilter','intensityFilter'].map(id =>
+      ['Material',materialLabel],
+      [language==='tr'?'Zemin':'Base color',p=>p.baseColour?visualTagLabel(p.baseColour):null,true],
+      [language==='tr'?'Damar':'Vein colors',p=>p.veinColours.map(visualTagLabel).join(' · ')||null,true],
+      ...['patternFilter','intensityFilter'].map(id =>
         [t(id), product => catalogueFacets(product)[id].map(visualTagLabel).join(' · ') || null, true]),
       ['Slabs', product => listedNumber(product.pcs) ? format.format(product.pcs) : null],
       ['Area', product => listedNumber(product.sqm) ? `${Number(product.sqm).toFixed(2)} m²` : null],
@@ -254,7 +257,7 @@
       }
     } else if (button.hasAttribute('data-comparison-quote')) {
       button.focus({preventScroll:true});
-      openShortlistQuoteDialog([product]);
+      openShortlistQuoteDialog([product],{photo:photoUrl(product,true,product.images[photoIndex(product)] || null)});
     } else if (button.hasAttribute('data-comparison-remove')) {
       included = included.filter(id => id !== key);
       renderComparison();

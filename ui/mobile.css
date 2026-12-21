@@ -281,11 +281,11 @@ body.mobile-preview #previewListDialog #requestPresentationQuote{background:#eaf
 body.mobile-preview #presentationCollection .presentation-collection-actions>button:not(.preview-share-list):not(#whatsappPresentationCollection){background:#eaf7fb;border:1px solid #cce8ef;color:#235969}
 body.mobile-preview #presentationCollection #whatsappPresentationCollection{background:#12803c;border-color:#12803c;color:white}
 
-/* Keep hearts compact and independent of platform font glyphs. */
-.preview-heart{display:block;width:22px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Keep bookmarks compact and independent of platform font glyphs. */
+.preview-bookmark{display:block;width:22px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body.mobile-preview .card-collection-toggle>span:first-child{display:inline-flex;align-items:center;justify-content:center;width:22px;height:20px;font-size:0;line-height:1}
-.card-collection-toggle[aria-pressed="true"] .preview-heart{fill:currentColor}
-#previewList>span>.preview-heart{margin:5px 0}
+.card-collection-toggle[aria-pressed="true"] .preview-bookmark{fill:currentColor}
+#previewList>span>.preview-bookmark{margin:5px 0}
 
 /* Give the mobile catalogue more room and keep availability guidance on demand. */
 .preview-availability-info{position:relative;margin:0 0 12px;color:#4d616b;z-index:9}
@@ -320,7 +320,7 @@ body.mobile-preview .preview-clear-empty[hidden]{display:none}
 body.mobile-preview .card-collection-toggle{width:44px;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;gap:0;border-radius:50%;background:white;color:#233248;border:1px solid #dce5e9}
 body.mobile-preview .card-collection-toggle>span:last-child{display:none}
 body.mobile-preview .card-collection-toggle.selected{background:#eaf7fb;color:#235969;border:2px solid #235969}
-#previewList.preview-has-saved .preview-heart{fill:currentColor}
+#previewList.preview-has-saved .preview-bookmark{fill:currentColor}
 .preview-list-toast:popover-open{max-width:calc(100vw - 32px);gap:10px;padding:10px 14px}
 .preview-list-toast>span{min-width:0;max-width:40ch;line-height:1.5;overflow-wrap:anywhere}
 .preview-list-toast>button{flex:none}
