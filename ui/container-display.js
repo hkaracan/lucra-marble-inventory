@@ -3,8 +3,15 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
   const lotLabel = lot => lot ? lot.name + (lot.code && lot.code !== '—' ? ' · Block ' + lot.code : '') : 'Unavailable lot';
   const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+  function fitDescription(unit) {
+    if(unit.confirm==null)return '';
+    const tr=document.documentElement.lang==='tr';
+    const matching=unit.matching==null ? (tr?'Adet teyit edilmeli':'Fit count unknown') :
+      tr ? unit.matching+' / '+unit.slabs+' uygun' : unit.matching+' of '+unit.slabs+' fit';
+    return ' · '+matching+(unit.confirm?(tr?' · Satış teyidi gerekli':' · Confirm with Sales'):'');
+  }
   const bundleEstimate = unit => `${plural(unit.slabs, 'slab')} · ${Number.isFinite(unit.kg)
-    ? `≈${Math.round(unit.kg).toLocaleString('en-GB')} kg` : 'Weight unavailable'}`;
+    ? `≈${Math.round(unit.kg).toLocaleString('en-GB')} kg` : 'Weight unavailable'}${fitDescription(unit)}`;
   const colors = ['#79ddd2', '#f2bc86', '#a9cafa', '#d7bdf3', '#b7d98e', '#efa9ad', '#f3da91', '#f3b4dc'];
   const planColors = new Map();
   function assignLotColors(shipment) {

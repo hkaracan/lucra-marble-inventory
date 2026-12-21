@@ -98,7 +98,7 @@
       if (state.lots.some(item => item.id === id)) continue;
       const lot = products.get(id);
       if (lot?.reserved && lot.units.length) reserved++;
-      else if (core.setQuantity(state, id, lot, 1)) entering.push(id + ':1');
+      else if (core.setQuantity(state, id, lot, 1,false,needsFor(id))) entering.push(id + ':1');
       else skipped++;
     }
     const saved = !prepared || !saveToLocalDraft || saveDraft();
@@ -130,6 +130,10 @@
     return `<span class="cb-lot-photo" aria-hidden="true"><span class="cb-photo-placeholder">No photo</span>
       ${src ? `<img src="${escape(src)}" alt="" loading="${lazy ? 'lazy' : 'eager'}" referrerpolicy="no-referrer">` : ''}</span>`;
   }
+  function needsFor(id){
+    const item=state.lots.find(entry=>entry.id===id);
+    return item ? item.needs : savedOnly ? LucraNeeds.list(id) : LucraNeeds.current(id);
+  }
   function renderLots() {
     const multi = shipment.plans.length > 1;
     const loaded = shipment.plans[active].units;
@@ -144,9 +148,10 @@
       const confirm = core.needsReservedConfirmation(state, item.id, lot);
       const shared = multi && qty !== units.length;
       const measure = units.length ? `${plural(sum(units,'slabs'),'slab')} · ${format.format(sum(units,'sqm'))} m² · ${roundKg(sum(units,'kg'))}` : 'Needs review';
-      const controls = !lot?.units.length ? '' : confirm
+      const plannedSources = lot && core.sources(lot,item.needs);
+      const controls = !plannedSources?.length ? '' : confirm
         ? '<button class="cb-link" data-review-reserved>Review reserved lot</button>'
-        : quantityMarkup(qty, lot.units.length, lotLabel(lot), lot.reserved, !lot.units[0].length);
+        : quantityMarkup(qty, plannedSources.length, lotLabel(lot), lot.reserved, !plannedSources[0].length);
       return `<article class="cb-lot" data-id="${escape(item.id)}">
         <div class="cb-lot-row">
           <button class="cb-visual" data-photo="${escape(item.id)}" aria-label="View ${name}" ${lot?.images?.length ? '' : 'disabled'}>${lotThumbnail(lot)}</button>
@@ -157,6 +162,7 @@
           ${shared ? `<button class="cb-link" data-manage>${plural(qty,'bundle')} total</button>` : !confirm ? controls : ''}
           <p class="cb-lot-measure">${measure}</p>
         </div>
+        ${lot ? `<button class="needs-control" data-requirements>${escape(LucraNeeds.report(lot,item.needs,units.length ? units : shipment.selected.get(item.id)) || (language==='tr'?'Ölçü ekle':'Add requirements'))}</button>` : ''}
         ${issues ? `<p class="cb-lot-issue">${escape([...issues.reasons].join(' · '))}</p>` : ''}
         ${confirm ? controls : ''}
         <details class="cb-bundle-details"><summary>Bundle details</summary>
@@ -201,8 +207,9 @@
     const empty = core.planShipment({containers:[core.nextContainerConfig(state)], lots:[]},products).plans[0];
     const fitsNew = core.suggestionCheck(empty);
     for (const [id, lot] of products) {
-      if (core.enquiryOnly(lot) || !lot.units.length || quantity(id) >= lot.units.length) continue;
-      const pool = shipment.available.get(id) ?? lot.units.slice(quantity(id));
+      const sources=core.sources(lot,needsFor(id));
+      if (core.enquiryOnly(lot) || !sources.length || quantity(id) >= sources.length) continue;
+      const pool = shipment.available.get(id) ?? sources.slice(quantity(id));
       if (!pool.length) continue;
       let target = active;
       let unit = pool.find(checks[active]);
@@ -212,7 +219,7 @@
       }
       const reserved = core.needsReservedConfirmation(state,id,lot);
       const fits = target === active && !lot.reserved;
-      const label = lot.reserved ? 'Reserved' : fits ? 'Fits here' : !unit ? 'Needs review'
+      const label = lot.reserved ? 'Reserved' : unit?.confirm ? 'Confirm sizes' : fits ? 'Fits here' : !unit ? 'Needs review'
         : target < 0 ? 'New container' : 'Fits Container ' + (target+1);
       const action = !unit ? 'Review details' : reserved ? 'Check availability' : target < 0 ? 'Add to new container'
         : target !== active ? 'Add to Container '+(target+1) : 'Add bundle';
@@ -245,6 +252,7 @@
         <h3>${escape(lot.name)}</h3>
         <p>${escape(lot.code || '—')}${unit ? ' · ' + plural(unit.slabs,'slab') : ''}</p>
         <p>${unit ? format.format(unit.sqm)+' m² · '+roundKg(unit.kg) : 'Packing details needed'}</p>
+        ${unit?.confirm!=null?`<p class="cb-fit-note">${escape(LucraNeeds.report(lot,needsFor(id),[unit]))}</p>`:''}
         <button class="cb-material-add" ${unit?'data-suggest':'data-photo'}="${escape(id)}" aria-label="${escape(action+' · '+lotLabel(lot))}">${unit?plus:''}${escape(action)}</button>
       </article>`).join('');
     rail.scrollLeft = reset ? 0 : scroll;
@@ -261,6 +269,7 @@
   $('cbSaved').addEventListener('click', () => {
     savedOnly = !savedOnly;
     $('cbSaved').setAttribute('aria-pressed',String(savedOnly));
+    buildCandidates();
     renderRail(true);
   });
   $('cbSuggestions').addEventListener('click',event=>{
@@ -529,7 +538,7 @@
   function setBundleCount(id, requested, includeReserved = false, target = active) {
     const before = quantity(id);
     const plan = shipment.plans[active];
-    if (!core.setQuantity(state, id, products.get(id), requested, includeReserved)) return false;
+    if (!core.setQuantity(state, id, products.get(id), requested, includeReserved,needsFor(id))) return false;
     const after = quantity(id);
     const leaving = plan.units.filter(unit => unit.lotId === id && unit.number > after)
       .map(unit => id + ':' + unit.number);
@@ -554,6 +563,17 @@
     const delta = event.target.closest('[data-cb-quantity]');
     const remove = event.target.closest('[data-remove]');
     const id = event.target.closest('[data-id]')?.dataset.id;
+    if (id && event.target.closest('[data-requirements]')) {
+      const item=state.lots.find(entry=>entry.id===id);
+      LucraNeeds.editor(products.get(id),item.needs,needs=>{
+        if(JSON.stringify(item.needs??null)===JSON.stringify(needs))return;
+        if(needs)item.needs=needs;else delete item.needs;
+        item.adjustments=[];
+        state.placements=state.placements?.filter(p=>p.lotId!==id);
+        render({nextShipment:persist(),feedback:language==='tr'?'Yük güncellendi.':'Requirements updated. Review the new load.'});
+      },true);
+      return;
+    }
     if (id && event.target.closest('[data-manage]')) {
       const details = event.target.closest('[data-id]').querySelector('details');
       details.open = !details.open;

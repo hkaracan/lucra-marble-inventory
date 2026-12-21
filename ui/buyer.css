@@ -23,7 +23,7 @@ body.mobile-preview:not(.sales-mode):not(.search-keyboard-open) #catalog .contro
   display:grid;grid-template-columns:minmax(0,1fr) auto;
   width:100%;gap:10px;align-items:center;padding:0;margin:0;background:none;box-shadow:none;border:0
 }
-@media(min-width:1025px){
+@media(min-width:960px){
   .discovery-bar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 32px}
   .discovery-bar .controls {max-width:820px}
   .discovery-bar .catalog-head {grid-row:1;grid-column:2}
@@ -179,7 +179,7 @@ body #productGrid .partial-title {grid-column:1/-1;font:600 17px/1.35 Manrope,"D
 #missingLot {width:min(420px,94vw);padding:24px;border-radius:16px;text-align:center}
 #missingLot button {margin:6px;min-height:44px}
 #missingLot h2 {font:700 23px Manrope,Arial,sans-serif}
-@media(max-width:1024px) {
+@media(max-width:959px) {
   body.mobile-preview:not(.sales-mode) .site-header {height:66px;padding:6px 5%;gap:4px;border-bottom:0;box-shadow:none}
   body.mobile-preview:not(.sales-mode) .site-header .brand img {width:106px;max-height:46px;object-fit:contain}
   body.mobile-preview:not(.sales-mode) .site-header .catalogue-nav {display:flex;gap:3px}
@@ -262,7 +262,7 @@ body #productGrid .card .card-image .preview-photo-position {
 .size-limits .preview-dimension-fields {grid-column:1/-1}
 #advancedFilters .size-limits label {min-width:0}
 #advancedFilters :is(input,select):not([type=checkbox]),#previewFilters :is(button,label,h2,h3) {font-family:"DM Sans",Arial,sans-serif}
-@media(min-width:1025px) {
+@media(min-width:960px) {
   .filters-open #catalog #materialTools {display:none}
   #catalog #advancedFilters {align-items:center;column-gap:16px;row-gap:8px;padding-bottom:6px}
   #catalog #advancedFilters select {max-width:185px}

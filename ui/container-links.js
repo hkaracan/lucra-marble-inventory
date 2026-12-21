@@ -48,7 +48,7 @@
     if (!lots.length || !byRef || lots.some(lot=>byRef.get(lot.id.slice(-6))!==lot.id)) {
       // Unknown or colliding references must keep their complete IDs.
       if (preview) url.searchParams.set('view','quote');
-      const selection = lots.map(item=>[item.id,item.qty,item.includeReserved?1:0,item.adjustments||[]]);
+      const selection = lots.map(item=>[item.id,item.qty,item.includeReserved?1:0,item.adjustments||[],item.needs]);
       url.hash = 'plan=b1.'+encode([equipment,selection,coords]);
       return url.href;
     }
@@ -66,8 +66,9 @@
       positions = coords.every(row=>row.every(n=>Number.isInteger(n) && n>=0 && n<36))
         ? coords.map(row=>row.map(n=>n.toString(36)).join('')).join('') : coords;
     }
-    const extra = standard && positions===null && !cuts.length ? ''
-      : '~'+encode([standard?null:equipment,positions,cuts]);
+    const needs = lots.flatMap((item,i)=>item.needs?[[i,item.needs]]:[]);
+    const extra = standard && positions===null && !cuts.length && !needs.length ? ''
+      : '~'+encode([standard?null:equipment,positions,cuts,needs]);
     const text = (preview?'q2.':'b2.')+keys.join('.')+extra;
     url.hash = 'plan='+text+'.'+checksum(text,lots);
     return url.href;
@@ -91,7 +92,8 @@
       return {id,qty:Math.floor(value/2)||null,includeReserved:Boolean(value%2),adjustments:[]};
     });
     if (lots.length>100 || checksum(text,lots)!==raw.slice(end+1)) throw Error('Incomplete link');
-    const [equipment,positions,cuts] = extra ? decode(extra) : [null,null,[]];
+    const [equipment,positions,cuts,needs=[]] = extra ? decode(extra) : [null,null,[]];
+    for (const [i,values] of needs) lots[i].needs=values;
     for (const [i,slot,source,slabs] of cuts) lots[i].adjustments.push({slot,source,slabs});
     let coords = positions ?? sequential(lots);
     if (typeof coords==='string') {
@@ -106,7 +108,7 @@
       if (/^[bq]2\./.test(raw)) return readCompact(raw,products);
       if (!raw.startsWith('b1.')) return core.restoreDraft(decodeURIComponent(raw));
       const [equipment,selection,coords] = decode(raw.slice(3));
-      const lots = selection.map(([id,qty,flag,adjustments])=>({id,qty,includeReserved:flag===1,adjustments}));
+      const lots = selection.map(([id,qty,flag,adjustments,needs])=>({id,qty,includeReserved:flag===1,adjustments,needs}));
       return restore(equipment,lots,coords);
     } catch { return core.restoreDraft(); }
   }

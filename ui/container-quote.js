@@ -56,8 +56,15 @@
     const totals = loads.length && join([total,sqm]);
     const blocks = blockLine(all,products,visual?4:Infinity);
     const pendingLine = review.length && join(['Pending review',blockLine(shipment.unplaced,products,visual?3:Infinity)]);
-    const message = [intro,totals,blocks,pendingLine].filter(Boolean).join('\n');
-    const details = [intro,
+    const requirements=state.lots.flatMap(item=>{
+      const lot=products.get(item.id);
+      if(!item.needs || !lot || core.enquiryOnly(lot))return [];
+      const units=shipment.selected.get(item.id)||[];
+      const requested=units.length?plural(count(units,'slabs'),'slab'):plural(item.qty||0,'bundle');
+      return [lotLabel(lot)+' · '+requested+' · '+window.LucraNeeds.report(lot,item.needs,units)];
+    });
+    const message = [intro,totals,blocks,pendingLine,...requirements].filter(Boolean).join('\n');
+    const details = [intro,...requirements,
       ...loads.map(({title,scale,rows})=>[title+' · '+scale,...rows.map(({lot,line,note})=>'• '+join([lotLabel(lot),line,note]))].join('\n')),
       review.length && ['Pending review (excluded from load totals)',...review.map(r=>'• '+r)].join('\n'),
     ].filter(Boolean).join('\n\n');
@@ -69,15 +76,17 @@
     let body = withPlan(message);
     let attached = Boolean(visual);
     if (!fits(body)) {
-      const short = [intro,totals,review.length && 'Some items need review.'].filter(Boolean).join('\n');
+      const short = [intro,totals,...requirements,review.length && 'Some items need review.'].filter(Boolean).join('\n');
       if (visual && fits(withPlan(short))) body = withPlan(short);
       else {
         attached = false;
         const summary = [short,blockLine(all,products,Infinity),'I will share the full breakdown separately.'].filter(Boolean).join('\n');
-        body = fits(summary) ? summary : short+'\nI will share the full breakdown separately.';
+        const handoff='I will share the full breakdown separately.';
+        body = fits(summary) ? summary : fits(short+'\n'+handoff) ? short+'\n'+handoff :
+          [intro,totals,'Please confirm the per-lot dimensions and fitting quantities in my breakdown.',handoff].filter(Boolean).join('\n');
       }
     }
-    return {loads,review,total,message,details,visual,area:sqm,weight,body,attached};
+    return {loads,review,total,message,details,requirements,visual,area:sqm,weight,body,attached};
   }
 
   const dialog = document.createElement('dialog');
@@ -115,6 +124,7 @@
       <button data-close aria-label="Back to plan">×</button></header>
       <div class="cq-body">
         ${loads.length?`<div class="cq-total"><b>${total}</b><p>${data.area} · ${data.weight} estimated</p></div>`:''}
+        ${data.requirements.map(line=>`<p class="plan-requirements">${escape(line)}</p>`).join('')}
         ${loads.map(requestCard).join('')}
         ${review.length?`<aside><h3>Pending review</h3><p>Excluded from load totals</p>${review.map(line=>`<p>${escape(line)}</p>`).join('')}</aside>`:''}
         <p class="cq-note">Quantities and weights are estimates. Lucra will confirm availability, packing and prices.</p>
@@ -126,7 +136,12 @@
     if (dialog.open) { dialog.scrollTop=0; return; }
     const previousTitle = document.title;
     document.title = subject;
-    dialog.addEventListener('close', () => { document.title = previousTitle; }, {once:true});
+    const restoreTitle=new MutationObserver(()=>{
+      if(dialog.open)return;
+      restoreTitle.disconnect();
+      if(document.title===subject)document.title=previousTitle;
+    });
+    restoreTitle.observe(dialog,{attributes:true,attributeFilter:['open']});
     dialog.showModal();
     dialog.scrollTop=0;
   }

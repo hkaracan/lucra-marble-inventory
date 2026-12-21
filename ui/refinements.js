@@ -21,6 +21,7 @@
   const ownState = () => history.state?.__lucraQuote?.session === session ? history.state.__lucraQuote : null;
   function rememberQuantities(token) {
     const draft = drafts.get(token);
+    if (draft) draft.options={...draft.options,requirements:new Map(quoteLots.map(item=>[productKey(item.product),item.needs]))};
     if (draft) draft.quantities = quoteItemsFromForm().map(({product,mode,input}) => ({key:productKey(product),mode,value:input?.value}));
   }
   const originalOpen = openShortlistQuoteDialog;

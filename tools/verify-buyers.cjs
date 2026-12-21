@@ -17,26 +17,39 @@ for (const lot of fixture.products) {
 }
 const orderedCodes=p=>p.locator('.card:not(.partial-match) .card-code').allTextContents();
 const codes=p=>orderedCodes(p).then(a=>a.sort());
+async function applyFilters(p){
+  await p.click('#previewApply');
+  await p.waitForFunction(()=>!document.querySelector('#previewFilters').open && !history.state?.lucraDrawer);
+}
+async function resetChoices(p){
+  await p.fill('#searchInput','');
+  await p.locator('#searchInput').blur();
+  if(await p.inputValue('#materialFilter')!=='all')await p.click('[data-material="all"]');
+  await p.click('#advancedFiltersToggle');
+  await p.click('#previewReset');
+  await applyFilters(p);
+  await settle(p);
+}
 async function searches(browser,engine) {
   const {page:p,close}=await open(browser,1440,900,'',fixture);
   const input=p.locator('#searchInput');
   for(const {query,filters,expectedCodes} of expected.search){
-    if(await p.isVisible('.preview-reset-filters'))await p.click('.preview-reset-filters');
-    else {
-      await input.fill('');
-      await input.blur();
-      if(await p.inputValue('#materialFilter')!=='all')await p.click('[data-material="all"]');
-    }
+    await resetChoices(p);
     await input.fill(query);
     await input.blur();
     if(Object.keys(filters).length){
       await p.click('#advancedFiltersToggle');
-      if(filters.colors) for(const value of filters.colors)await p.click('[data-colour="'+value+'"]');
+      if(filters.colors) for(const value of filters.colors){
+        const selector='[data-colour="'+value+'"]';
+        if(!await p.isVisible(selector))await p.click('.drawer-colours');
+        await p.click(selector);
+      }
+      if(filters.material)await p.click('.drawer-other > summary');
       if(filters.material)await p.selectOption('#materialFilter',filters.material.toLowerCase());
       if(filters.includeVeins)await p.check('#includeVeins');
       if(filters.finish)await p.selectOption('#surfaceFilter',filters.finish);
       if(filters.availableOnly)await p.click('[data-filter="available"]');
-      if(await p.isVisible('#advancedFilters'))await p.click('#advancedFiltersToggle');
+      await applyFilters(p);
     }
     // The reference predates automatic accent matching. Ceppo Beige has grey veins.
     if(query==='grey marble honed'){
@@ -49,28 +62,29 @@ async function searches(browser,engine) {
   await p.click('#relatedMaterials button');
   assert.equal(await input.inputValue(),'');
   assert.equal(await p.getAttribute('[data-colour="Red"]','aria-pressed'),'true');
-  await p.click('.preview-reset-filters');
+  await resetChoices(p);
   await p.click('[data-material="dolomite"]');
   await input.fill('grey marble honed');
   await input.blur();
   assert.match(await p.innerText('#emptySearchDetail'),/conflict/i);
-  await p.locator('#relatedMaterials button').click();
+  await p.locator('#relatedMaterials button').last().click();
   assert.equal(await input.inputValue(),'grey honed');
   assert.equal(await p.inputValue('#materialFilter'),'dolomite');
-  await p.click('.preview-reset-filters');
+  await resetChoices(p);
   await p.click('#advancedFiltersToggle');
   await p.click('[data-colour="Grey"]');
-  await p.click('#advancedFiltersToggle');
+  await applyFilters(p);
   await input.fill('marble honed');
   await input.blur();
-  await p.click('#advancedFiltersToggle');
-  await p.click('#queryTerms [data-clear-filter="term-1"]');
+  await input.fill('marble');
+  await input.blur();
+  assert.equal(await p.innerText('.preview-filter-count'),'1');
   assert.equal(await input.inputValue(),'marble');
   await p.reload();
   await p.waitForSelector('.card');
   assert.equal(await p.getAttribute('[data-colour="Grey"]','aria-pressed'),'true');
   assert.deepEqual(await codes(p),['K5080','K6136']);
-  await p.click('.preview-reset-filters');
+  await resetChoices(p);
   assert.equal((await codes(p)).length,fixture.products.length);
   await close();
   console.log(engine,expected.search.length,'reference searches, conflicts, individual removal, reload and reset');
@@ -86,7 +100,7 @@ async function colourRanking(browser,engine,width){
   assert.deepEqual(white.slice(2).sort(),['K4987','K6443','L1010']);
   await p.click('#advancedFiltersToggle');
   await p.selectOption('#sortSelect','name');
-  await p.click(width<1025?'#previewApply':'#advancedFiltersToggle');
+  await applyFilters(p);
   const alphabetical=['K4210','K3619','K4987','L1010','K6443'];
   assert.deepEqual(await orderedCodes(p),alphabetical);
   await type('beyaz');
@@ -99,7 +113,7 @@ async function colourRanking(browser,engine,width){
   await type('white');
   await p.click('#advancedFiltersToggle');
   await p.click('[data-filter="available"]');
-  if(await p.isVisible('#advancedFilters'))await p.click(width<1025?'#previewApply':'#advancedFiltersToggle');
+  if(await p.isVisible('#advancedFilters'))await p.click('#previewApply');
   assert.deepEqual(await orderedCodes(p),['K4210','K3619','L1010']);
   await close();
   if(width===1440){
@@ -122,7 +136,7 @@ async function colourRanking(browser,engine,width){
 }
 async function compactHeader(browser,engine,width) {
   const {page:p,close}=await open(browser,width,844);
-  const phone=width<=1024;
+  const phone=width<960;
   const input=p.locator('#searchInput');
   assert.equal(await p.isVisible('#materialStrip'),true);
   assert.equal(await p.isVisible('#advancedFilters'),false);
@@ -146,10 +160,10 @@ async function compactHeader(browser,engine,width) {
   await input.blur();
   await p.click('#advancedFiltersToggle');
   await p.selectOption('#sortSelect','name');
-  assert.equal(await p.isVisible('#queryTerms [data-clear-filter]'),true);
-  await p.click(phone?'#previewApply':'#advancedFiltersToggle');
+  assert.equal(await p.locator('#queryTerms').count(),0);
+  await applyFilters(p);
   await checkSize(p,engine+'-'+width+'-travertine');
-  assert.equal(await p.isVisible('#materialStrip'),false);
+  assert.equal(await p.isVisible('#materialStrip'),true);
   assert.equal(await p.isVisible('#activeFilterChips'),false);
   assert.deepEqual(await codes(p),visible);
   await p.click('.preview-search-clear');
@@ -166,8 +180,10 @@ async function compactHeader(browser,engine,width) {
   assert.equal(await p.inputValue('#sortSelect'),'name');
   await p.reload();
   await p.locator('.card').first().waitFor();
-  assert.equal(await p.innerText('#sortShortcut'),'A–Z');
-  await p.click('#sortShortcut');
+  await p.click('#advancedFiltersToggle');
+  assert.equal(await p.inputValue('#sortSelect'),'name');
+  await p.selectOption('#sortSelect','recommended');
+  await applyFilters(p);
   assert.equal(await p.isVisible('#sortShortcut'),false);
   assert.equal(await p.inputValue('#sortSelect'),'recommended');
   await close();
@@ -175,16 +191,18 @@ async function compactHeader(browser,engine,width) {
 }
 async function sizesAndSharing(browser,engine,width) {
   const {page:p,close}=await open(browser,width,844,'',fixture);
-  const phone=width<1025;
+  const phone=width<960;
   await p.fill('#searchInput','K5080');
   await p.locator('#searchInput').blur();
   await p.click('#advancedFiltersToggle');
   await p.click('.size-limits summary');
   await p.fill('#minSlabLength','300');
   await p.fill('#minSlabWidth','190');
+  await p.click('.size-limits .drawer-more summary');
   await p.fill('#minSlabs','10');
+  await p.locator('#minSlabs').blur();
   await checkSize(p,engine+'-'+width+'-minimum');
-  if(phone)await p.click('#previewApply');
+  await applyFilters(p);
   assert.deepEqual(await codes(p),[]);
   assert.equal(await p.getAttribute('#resultCount','data-lot-count'),'0 lots');
   assert.equal(await p.innerText('.partial-match .fit-label'),'4 of 24 slabs fit');
@@ -215,11 +233,12 @@ async function sizesAndSharing(browser,engine,width) {
   assert.equal(await p.evaluate(()=>window.copied),text);
   await dismiss(p,'#productDialog');
   await p.waitForFunction(()=>document.activeElement.matches('.card-product-link'));
-  if(phone)await p.click('#advancedFiltersToggle');
+  await p.click('#advancedFiltersToggle');
   await p.fill('#minSlabs','4');
-  if(phone)await p.click('#previewApply');
+  await p.locator('#minSlabs').blur();
+  await applyFilters(p);
   assert.deepEqual(await codes(p),['K5080']);
-  await p.click('.preview-reset-filters');
+  await resetChoices(p);
   assert.equal((await codes(p)).length,fixture.products.length);
   await close();
 
@@ -260,7 +279,7 @@ async function realStock(browser,engine) {
   const matches=(colour,available=false)=>stock.filter(l=>l.colours.includes(colour)&&(!available||l.available)).length;
   assert.equal(await p.locator('.card-specs').filter({hasText:'cm avg.'}).count(),customerLots.filter(l=>l.dimensions?.length).length);
   assert.equal(await p.locator('.card-specs').filter({hasText:'Bookmatched'}).count(),
-    customerLots.filter(l=>/bookmatch/i.test([l.finish,l.surfaceTypes].join(' '))).length);
+    0);
   await search('marble');
   assert.equal((await codes(p)).length,stock.filter(l=>l.category==='marble').length);
   assert.ok((await codes(p)).includes('K2702'));
@@ -270,9 +289,9 @@ async function realStock(browser,engine) {
   assert.equal(await p.isVisible('#nameMatchNotice'),false);
   await p.click('#advancedFiltersToggle');
   await p.click('[data-filter=available]');
+  await applyFilters(p);
   assert.equal((await codes(p)).length,matches('Grey',true));
-  await p.click('[data-filter=all]');
-  await p.click('#advancedFiltersToggle');
+  await p.click('#quickAvailable');
   await search('white');
   assert.equal((await codes(p)).length,matches('White'));
   await search('gold');

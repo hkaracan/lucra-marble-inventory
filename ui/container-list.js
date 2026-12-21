@@ -68,6 +68,7 @@
     existing = selection.hasDraft(saved);
     records = getRecords();
     products = core.indexLots(records);
+    for(const [id,lot] of products)lot.listNeeds=LucraNeeds.list(id);
   }
 
   function measured(total, missing, bundles, unit, approximate = false) {
@@ -90,6 +91,12 @@
         `${plural(prepared.packed,'bundle')} placed in the preview`,
         pending ? `${plural(pending,'bundle')} still ${pending===1?'needs':'need'} review or space` : '',
       ].filter(Boolean).join(' · ') : '';
+    for(const row of rows.children){
+      const id=row.dataset.lot;
+      const item=prepared?.state?.lots.find(l=>l.id===id);
+      const lot=products.get(id);
+      row.querySelector('[data-needs]').textContent=LucraNeeds.report(lot,item?item.needs:lot?.listNeeds,prepared?.shipment?.selected.get(id));
+    }
     $('cbListConfirm').disabled = !totals?.bundles;
   }
 
@@ -121,7 +128,7 @@
     $('cbListConfirm').disabled = true;
     if (typeof Worker === 'function' && location.protocol !== 'file:') {
       try {
-        const calculation = new Worker('ui/container-selection-worker.js?v=floor-16');
+        const calculation = new Worker('ui/container-selection-worker.js?v=e6a061b0ab5f');
         worker = calculation;
         calculation.addEventListener('message',event => {
           if (worker !== calculation) return;
@@ -134,7 +141,7 @@
           stopCalculation();
           fallbackTimer = setTimeout(runLocally,0);
         });
-        const lots = new Map([...products].map(([id,{ units,reserved,sold,inProduction,upcoming,example }]) => [id,{ units,reserved,sold,inProduction,upcoming,example }]));
+        const lots = new Map([...products].map(([id,{ units,reserved,sold,inProduction,upcoming,example,code,lines,pcs,listNeeds }]) => [id,{ units,reserved,sold,inProduction,upcoming,example,code,lines,pcs,listNeeds }]));
         calculation.postMessage({ base:state,lots,amounts });
         return;
       } catch { stopCalculation(); }
@@ -181,7 +188,7 @@
       const value = preset === 'one' ? Math.min(1,max) : preset === 'all' ? max : Math.min(amounts.get(id) || 0,max);
       amounts.set(id,value);
       return `<div class="cb-list-lot" data-lot="${escape(id)}">
-        <span><strong>${name}</strong><small>${escape(reason)}</small></span>
+        <span><strong>${name}</strong><small>${escape(reason)}</small><small data-needs></small></span>
         ${max ? `<div class="cb-list-stepper">
           <button type="button" aria-label="Remove one bundle from ${name}" data-bundle-step="-1">−</button>
           <input type="number" min="0" max="${max}" step="1" value="${value}" inputmode="numeric" required aria-label="Estimated bundles to add · ${name}">

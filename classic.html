@@ -26,11 +26,12 @@
   <link rel="stylesheet" href="styles.css?v=ux-13" />
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
   <link rel="stylesheet" href="ui/container-builder.css?v=controls-21">
-<script src="ui/layout-choice.js?v=ux-13"></script>
+<script src="ui/layout-choice.js?v=0272a3e22a08"></script>
   <link rel="stylesheet" href="ui/product-gallery.css?v=ux-8">
-  <link rel="stylesheet" href="ui/lot-tags.css?v=61d188cac546">
+  <link rel="stylesheet" href="ui/lot-tags.css?v=36d97bcb8576">
   <link rel="stylesheet" href="ui/container-summary.css?v=1a316ea32836">
-  <link rel="stylesheet" href="ui/buyer.css?v=4a6c39595b6f">
+  <link rel="stylesheet" href="ui/buyer.css?v=9f7b9d534e49">
+  <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
 </head>
 <body data-layout="classic">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -113,7 +114,6 @@
         <label><span data-i18n="maxSlabs">Max slabs</span> <input id="maxSlabs" type="number" min="0" step="1" inputmode="numeric" placeholder="—" /></label>
         <label><span data-i18n="size">Size</span> <input id="dimensionFilter" type="search" data-i18n-placeholder="sizePlaceholder" placeholder="e.g. 190 × 290" /></label>
         <label><span data-i18n="surfaceFilter">Surface</span> <select id="surfaceFilter"><option value="all" data-i18n="allSurfaces">All surfaces</option></select></label>
-        <label hidden><span data-i18n="bookmatchFilter">Bookmatching</span> <select id="bookmatchFilter"><option value="all" data-i18n="allBookmatching">All lots</option><option value="bookmatched" data-i18n="bookmatchedOnly">Bookmatched</option></select></label>
         <label hidden><span data-i18n="thicknessFilter">Thickness</span> <select id="thicknessFilter"><option value="all" data-i18n="allThicknesses">All thicknesses</option></select></label>
         <label class="vein-option" hidden><input id="includeVeins" type="checkbox"><span data-i18n="veins">Include accents in swatch filters</span></label>
         <div id="extraColours" role="group" aria-label="More colors" hidden></div>
@@ -315,6 +315,7 @@
           <div><dt data-i18n="totalArea">Total area</dt><dd id="dialogSqm"></dd></div>
           <div><dt data-i18n="averageSize">Average dimensions</dt><dd id="dialogSize"></dd></div>
           <div><dt data-i18n="gallerySurfaceFinish">Surface finish</dt><dd id="dialogSurface"></dd></div>
+          <div id="dialogPairing" hidden><dt>Pairing</dt><dd></dd></div>
           <div id="dialogThicknessRow" hidden><dt data-i18n="thicknessFilter">Thickness</dt><dd id="dialogThickness"></dd></div>
           <div><dt data-i18n="approxWeight">Est. weight</dt><dd id="dialogWeight"></dd></div>
         </dl>
@@ -403,6 +404,7 @@
         <div class="dialog-actions quote-actions">
           <button id="emailShortlistQuote" class="primary" type="submit" data-i18n="quoteEmailDraft">Open email draft</button>
           <button id="whatsappShortlistQuote" class="secondary" type="submit" data-i18n="quoteWhatsAppDraft">Open WhatsApp draft</button>
+          <button id="copyQuoteDraft" type="button" class="quiet-button">Copy draft</button>
           <button id="closeShortlistQuote" class="quiet-button" type="button" data-i18n="cancel">Cancel</button>
         </div>
       </form>
@@ -411,24 +413,25 @@
 
   <script src="ui/material-categories.js?v=974b1bba41c9"></script>
   <script src="ui/material-resolution.js?v=76bc8fde7be0"></script>
-  <script src="ui/sizing.js?v=87a557d72d28"></script>
+  <script src="ui/sizing.js?v=5af26d68aa17"></script>
   <script src="ui/lot-metadata.js?v=eb51e3208cf7"></script>
   <script src="ui/lot-tags.js?v=7443e465c791"></script>
   <script src="ui/inventory-statistics.js?v=ux-3"></script>
-  <script src="ui/container-core.js?v=7a5a7e90bc4a"></script>
-  <script src="ui/container-display.js?v=35d1d25763da"></script>
+  <script src="ui/container-core.js?v=cbd4a7585468"></script>
+  <script src="ui/container-display.js?v=cb500d161262"></script>
   <script src="ui/container-summary.js?v=controls-21"></script>
-  <script src="ui/container-cart.js?v=e54d3d3dd378"></script>
+  <script src="ui/container-cart.js?v=57c5ca058a9d"></script>
   <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
   <script src="ui/inventory-search.js?v=4fb487f38c80"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
-  <script src="app.js?v=c99bdba5c2ba"></script>
-  <script src="ui/categories.js?v=fb0b23cf7387"></script>
-  <script src="ui/slab-filters.js?v=0cace219a7b8"></script>
-  <script src="ui/container-selection.js?v=1"></script>
-  <script src="ui/container-links.js?v=quote-20"></script>
-  <script src="ui/container-quote.js?v=quote-20"></script>
-  <script src="ui/container-builder.js?v=b468099f4945"></script>
-  <script src="ui/container-list.js?v=3dac2eda2b2d"></script>
+  <script src="ui/buyer-needs.js?v=13dbc3bb5917"></script>
+  <script src="app.js?v=ffe20afa334f"></script>
+  <script src="ui/categories.js?v=33d5de43714f"></script>
+  <script src="ui/slab-filters.js?v=0341b8fadde0"></script>
+  <script src="ui/container-selection.js?v=e3d1da505104"></script>
+  <script src="ui/container-links.js?v=24782daa76c9"></script>
+  <script src="ui/container-quote.js?v=a284c541d703"></script>
+  <script src="ui/container-builder.js?v=6ab0a6862833"></script>
+  <script src="ui/container-list.js?v=1215cb4a9e3b"></script>
 </body>
 </html>

@@ -1,12 +1,8 @@
 /* A listed size must fit both requirements on the same slab. */
 (() => {
   const originalSize = document.querySelector('#dimensionFilter');
-  // Classic retains its free-text dimension lookup alongside the numeric filters.
-  if(document.body.classList.contains('mobile-preview')){
-    originalSize.value = '';
-    originalSize.closest('label').hidden = true;
-    originalSize.closest('label').classList.add('preview-omitted-filter');
-  }
+  // Keep the existing size text lookup in More filters.
+  if(document.body.classList.contains('mobile-preview')) originalSize.closest('label').querySelector('span').textContent=language==='tr'?'Listelenen ölçü':'Listed size';
   const group = document.createElement('fieldset');
   group.className = 'preview-dimension-fields';
   group.innerHTML = '<legend>Minimum slab dimensions (cm)</legend><div><label for="minSlabLength">Minimum length<input id="minSlabLength" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 290" aria-describedby="slabDimensionHint"></label><label for="minSlabWidth">Minimum width<input id="minSlabWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 190" aria-describedby="slabDimensionHint"></label></div><p id="slabDimensionHint">Rotation allowed. Slab limits apply to fitting slabs. Area applies to the whole lot.</p>';
@@ -28,6 +24,7 @@
   const length = group.querySelector('#minSlabLength'), width = group.querySelector('#minSlabWidth');
   const storageKey = 'lucraSlabDimensions';
   const save = () => { if (!sharedCollectionActive && !document.body.classList.contains('sales-mode')) try {localStorage.setItem(storageKey, JSON.stringify({length:length.value, width:width.value}));} catch {} };
+  window.persistSlabDimensions=save;
   if (!sharedCollectionActive) try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
     for (const [field, value] of [[length,saved.length],[width,saved.width]]) if (typeof value === 'string' && Number.isFinite(Number(value)) && Number(value) >= 0) field.value = value;

@@ -15,7 +15,7 @@
     try { localStorage.setItem(storageKey,selected); } catch {}
   };
   window.lucraMatchesMaterialCategory = lot => selected==='all' || categoryOf(lot)===selected;
-  window.LucraMaterialCategory = {get:()=>selected,set:value=>{selected=labels.has(value)?value:'all';}};
+  window.LucraMaterialCategory = {get:()=>selected,set:(value,save=false)=>{selected=labels.has(value)?value:'all';if(save)remember();}};
   const menu=document.createElement('select');
   menu.id='materialFilter';
   menu.className='preview-material-categories';
@@ -51,8 +51,7 @@
       shortcuts.set(key,button);
     }
     grid.addEventListener('catalogue-rendered',()=>{
-      strip.hidden=!!search.value.trim();
-      if(strip.hidden)return;
+      strip.hidden=false;
       for(const [key,button] of shortcuts){
         button.hidden=options.get(key).disabled;
         button.setAttribute('aria-pressed',String(key===selected));
@@ -68,7 +67,10 @@
   review.className='sales-only preview-category-review';
   document.querySelector('#healthSummary').before(review);
   const originalFilter=filteredProducts;
-  filteredProducts=(...args)=>originalFilter(...args).filter(window.lucraMatchesMaterialCategory);
+  filteredProducts=(query,partial,filters)=>originalFilter(query,partial,filters).filter(lot=>{
+    const choice=filters?.category??selected;
+    return choice==='all'||categoryOf(lot)===choice;
+  });
   const originalEntries=activeFilterEntries;
   activeFilterEntries=()=>{
     const entries=originalEntries();

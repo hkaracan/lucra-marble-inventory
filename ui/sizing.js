@@ -70,6 +70,41 @@
     const full=count>0 && within(count,complete);
     return {active,full,partial:listed && !full && total!==0,count,complete,rows:[...rows.values()]};
   }
+  // A compact, version-tolerant snapshot. A null snapshot means unrestricted.
+  // Length, width, minimum/maximum slabs, minimum/maximum whole lot m², thickness.
+  function requirements(input) {
+    if (!Array.isArray(input)) return null;
+    const values=Array.from({length:7},(_,i)=>{
+      const n=knownNumber(input[i]);
+      return n!=null && (n>0 || i===3 || i===5) ? n : null;
+    });
+    return values.some(n=>n!=null) ? values : null;
+  }
+  function describe(input,tr=false) {
+    const [l,w,min,max,low,high,mm]=requirements(input)||[];
+    return [
+      l||w ? [l,w].filter(Boolean).join(' × ')+' cm'+(l&&w?'':tr?' tek kenar':' on one side'):'',
+      min ? '≥ '+min+(tr?' plaka':' slabs'):'',
+      max!=null ? '≤ '+max+(tr?' plaka':' slabs'):'',
+      low ? (tr?'lot':'whole lot')+' ≥ '+low+' m²':'',
+      high!=null ? (tr?'lot':'whole lot')+' ≤ '+high+' m²':'',
+      mm ? mm+' mm':''
+    ].filter(Boolean).join(' · ');
+  }
+  function shortfall(product,request,amount,tr=false) {
+    const [l,w,min,max]=requirements(request)||[];
+    if(!l&&!w)return '';
+    const fit=sizeMatch(product,l,w,min,max);
+    const size=describe([l,w],tr);
+    const wanted=Math.max(min||0,Number.isInteger(amount)?amount:0);
+    if(!fit.complete && (fit.count==null || wanted>fit.count || max!=null))
+      return tr?'Ölçüler eksik. Uygun adedi satış ile teyit edin.':'Measurements are incomplete. Ask Sales to confirm the fitting quantity.';
+    if(wanted>fit.count) return tr
+      ? 'Yalnızca '+fit.count+' plaka '+size+' ölçüsüne uygun. Kalan '+(wanted-fit.count)+' plaka için satışa danışın.'
+      : 'Only '+fit.count+' slabs meet '+size+'. Ask Sales about the remaining '+(wanted-fit.count)+'.';
+    if(max!=null && amount>max)return tr?'İstek, seçilen üst sınırı aşıyor.':'Request exceeds your selected slab limit.';
+    return '';
+  }
   function totals(records) {
     const result = {bundles:records.length, slabs:0, area:0, missingSlabs:0, missingArea:0};
     for (const product of records) {
@@ -79,7 +114,7 @@
     }
     return result;
   }
-  const api = {sizeMatch, fits, sizes, totals, averageSize};
+  const api = {requirements,describe,shortfall,sizeMatch, fits, sizes, totals, averageSize};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LucraSizing = api;
 })(typeof window !== 'undefined' ? window : this);

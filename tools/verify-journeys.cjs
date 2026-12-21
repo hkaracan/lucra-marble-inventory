@@ -112,7 +112,7 @@ async function layout(browser, engine, width, height) {
     const img = card.querySelector('img');
     return !img || (img.loading === (i<count?'eager':'lazy') && Math.abs(parseInt(img.sizes)-img.width)<=2);
   }), columns));
-  const list = width<=1024 ? '#previewList' : '#desktopMyList';
+  const list = width<960 ? '#previewList' : '#desktopMyList';
   for (const selector of [list,'#cbCartButton','#advancedFiltersToggle']) {
     const box = await p.locator(selector).boundingBox();
     assert.ok(box && box.width>=40 && box.height>=40,selector+' too small '+JSON.stringify(box));
@@ -301,7 +301,7 @@ async function keyboardJourney(browser,engine) {
 async function journey(browser,engine,width,height) {
   const {page:p,close} = await open(browser,width,height);
   const label = engine+'-'+width;
-  const list = width<=1024 ? '#previewList' : '#desktopMyList';
+  const list = width<960 ? '#previewList' : '#desktopMyList';
   const search = p.locator('#searchInput');
   const cards = p.locator('.card');
   const lot = cards.filter({hasText:'K6235'}).first();
@@ -475,8 +475,9 @@ async function statusChecks(browser,width) {
     assert.equal(await upcoming.count(),expected.length);
     assert.equal(await upcoming.locator('[data-cb-id], [data-photo-lot]').count(),0);
     if(!await p.locator('[data-filter=upcoming]').isVisible())await p.click('#advancedFiltersToggle');
+    if(!await p.isVisible('[data-filter=upcoming]'))await p.click('.drawer-other > summary');
     await p.click('[data-filter=upcoming]');
-    if(width<=1024)await p.click('#previewApply');
+    await p.click('#previewApply');
     await settle(p);
     assert.equal(await p.locator('.card').count(),expected.length);
     const link=upcoming.first().locator('.card-product-link');
@@ -486,13 +487,16 @@ async function statusChecks(browser,width) {
     assert.equal(await p.locator('#productDialog [data-photo-lot], #addContainerLot button').count(),0);
     await dismiss(p,'#productDialog');
     if(!await p.locator('[data-filter=all]').isVisible())await p.click('#advancedFiltersToggle');
+    if(!await p.isVisible('#inventoryFilters [data-filter=all]'))await p.click('.drawer-other > summary');
     await p.click('#inventoryFilters [data-filter=all]');
-    if(width<=1024)await p.click('#previewApply');
+    await p.click('#previewApply');
     await settle(p);
   }
   const sort=p.locator('#sortSelect');
   for(const mode of ['name','oldest','area','slabs','newest']) {
-    await sort.selectOption(mode,{force:true});
+    await p.click('#advancedFiltersToggle');
+    await sort.selectOption(mode);
+    await p.click('#previewApply');
     const groups=await p.locator('.card .status-badge').evaluateAll(nodes=>nodes.map(node=>
       node.classList.contains('production') ? 3 : node.classList.contains('upcoming') ? 2 : 0));
     assert.deepEqual(groups,order.map(rank=>rank>1?rank:0),mode);
@@ -507,8 +511,9 @@ async function statusChecks(browser,width) {
   assert.match(await p.locator('.card').first().innerText(),/K5955/);
   for(const status of ['production','available']) {
     if(!await p.locator('[data-filter='+status+']').isVisible())await p.click('#advancedFiltersToggle');
+    if(!await p.isVisible('[data-filter='+status+']'))await p.click('.drawer-other > summary');
     await p.click('[data-filter='+status+']');
-    if(width<=1024)await p.click('#previewApply');
+    await p.click('#previewApply');
     await settle(p);
     const card=p.locator('.card');
     assert.equal(await card.count(),1);

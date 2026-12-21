@@ -136,13 +136,13 @@ test('every catalogue sort keeps production last, even with higher counts and ne
     products,sortSelect:{value:'recommended'},currentFilter:'all',sharedCollectionActive:false,
     search:{value:''},dimensionFilter:{value:''},minArea:{},maxArea:{},minSlabs:{},maxSlabs:{},
     packingFilter:{value:'all'},mediaFilter:{value:'all'},normalizeDimensionText:s=>s,numberFilterValue:()=>null,
-    veinToggle:{checked:false},colourChoices:new Set(),slabRequirements:()=>[0,0,null,null],
+    document:{getElementById:()=>null},catalogueFacetFields:{},colourState:()=>({choices:[],veins:false}),
     window:{LucraSizing:require('../ui/sizing.js'),LucraInventorySearch:require('../ui/inventory-search.js')},
     catalogueSearch:()=>({match:()=>({products})}),lotStatus:tags.status,matchesCatalogueFacets:()=>true,
     Date:class extends Date { static now(){return Date.parse('2026-12-18T12:00:00Z');} },t:key=>key,
   });
   vm.runInContext(src.slice(src.indexOf('const JUST_IN_WINDOW_DAYS'),src.indexOf('function freshnessBadgeMarkup('))+
-    src.slice(src.indexOf('function filteredProducts('),src.indexOf('function packingListSummary(')),context);
+    src.slice(src.indexOf('function catalogueChoices('),src.indexOf('function packingListSummary(')),context);
   const order=()=>context.filteredProducts().map(lot=>lot.name).join('');
   assert.equal(order(),'EDCBA');
   context.currentFilter='production';

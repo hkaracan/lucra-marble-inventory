@@ -9,7 +9,8 @@
   }
 
   function remaining(state, id, lot) {
-    return lot && !lot.reserved ? lot.units.length - core.quantity(state, id, lot) : 0;
+    const existing=state.lots.find(item=>item.id===id);
+    return lot && !lot.reserved ? core.sources(lot,existing ? existing.needs : lot.listNeeds).length - core.quantity(state,id,lot) : 0;
   }
 
   function summarize(units) {
@@ -45,7 +46,7 @@
     const entering = new Set();
     for (const { id, lot, count } of changes) {
       const before = core.quantity(state,id,lot);
-      core.setQuantity(state,id,lot,before + count);
+      core.setQuantity(state,id,lot,before + count,false,lot.listNeeds);
       for (let slot=before+1;slot<=before+count;slot++) entering.add(id + ':' + slot);
     }
 

@@ -177,10 +177,12 @@
       [language==='tr'?'Damar':'Vein colors',p=>p.veinColours.map(visualTagLabel).join(' · ')||null,true],
       ...['patternFilter','intensityFilter'].map(id =>
         [t(id), product => catalogueFacets(product)[id].map(visualTagLabel).join(' · ') || null, true]),
+      [language==='tr'?'Ölçüler':'Requirements',p=>LucraNeeds.report(p,LucraNeeds.list(productKey(p)))||null,true],
       ['Slabs', product => listedNumber(product.pcs) ? format.format(product.pcs) : null],
-      ['Area', product => listedNumber(product.sqm) ? `${Number(product.sqm).toFixed(2)} m²` : null],
+      [language==='tr'?'Lot alanı':'Whole lot area', product => listedNumber(product.sqm) ? `${Number(product.sqm).toFixed(2)} m²` : null],
       ['Dimensions', sizeLabel],
-      ['Finish', product => productSurfaceTypes(product).join(' · ') || null],
+      [language==='tr'?'Yüzey işlemi':'Finish', product => finishLabels(product).join(' · ') || null],
+      [language==='tr'?'Eşleme':'Pairing', product => bookmatchLabel(product)||null,true],
       ['Thickness', product => { const value = verifiedThicknessMm(product); return value === null ? null : `${value} mm`; }, true],
       ['Est. weight', product => { const value = productApproxWeight(product); return value === null ? null : `${format.format(Math.round(value))} kg`; }, true],
     ];
