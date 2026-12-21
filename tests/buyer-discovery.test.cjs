@@ -73,6 +73,33 @@ test('approved palettes cover the material variants and protect full names from 
   assert.deepEqual(search.match('silver').products,[lots[1]]);
   assert.deepEqual(search.match('gold').products,[lots[9],lots[8]]);
 });
+test('approved Bluetta and Aqua Terra palettes match by family, with base hits first',()=>{
+  const [first,split,aqua,giallo,other,child]=metadata.apply([
+    {groupName:'BLUETTA ICEBERG',folderName:'01 - 7446'},
+    {groupName:'Bluetta Iceberg',folderName:'33 - M6984 (1-2. Bandıl)'},
+    {folderName:'Aqua Terra K6412'},
+    {folderName:'Giallo Siena Dolomite K1442'},
+    {groupName:'Unmapped group',folderName:'01 - 7446'},
+    {groupName:'Bluetta Iceberg',folderName:'Aqua Terra K6412'}
+  ],require('../lot-tags.json'),materials.family);
+  for(const lot of [first,split]){
+    assert.equal(lot.baseColour,'White');
+    assert.deepEqual(new Set(lot.veinColours),new Set(['Grey','Charcoal','Gold']));
+  }
+  assert.equal(other.baseColour,null);
+  for(const lot of [aqua,child]){
+    assert.equal(lot.baseColour,'Grey');
+    assert.deepEqual(new Set(lot.veinColours),new Set(['Beige','Brown','Charcoal']));
+  }
+  const search=createIndex([first,split,aqua,giallo],[],{...options,family:materials.family});
+  assert.deepEqual(search.match('grey').products,[aqua,first,split]);
+  assert.deepEqual(search.match('gold').products,[giallo,first,split]);
+  assert.deepEqual(search.match('charcoal').products,[first,split,aqua]);
+  assert.deepEqual(search.match('Bluetta Iceberg white').products,[first,split]);
+  assert.deepEqual(search.match('Aqua Terra beige').products,[aqua]);
+  assert.deepEqual(search.match('Aqua Terra brown').products,[aqua]);
+  assert.deepEqual(search.match('Bluetta Iceberg brown').products,[]);
+});
 test('manual swatches retain base-only filtering and name cues are kept separate',()=>{
   assert.equal(matchesColours(black,['White']),false);
   assert.equal(matchesColours(black,['White'],true),true);

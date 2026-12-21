@@ -24,6 +24,16 @@ window.LucraLotTags = [
     ]
   },
   {
+    "family": "Aqua Terra",
+    "verified": true,
+    "baseColour": "Grey",
+    "veinColours": [
+      "Beige",
+      "Brown",
+      "Charcoal"
+    ]
+  },
+  {
     "family": "Arabescato Imperiale",
     "verified": true,
     "baseColour": "White",
@@ -48,6 +58,16 @@ window.LucraLotTags = [
     "baseColour": "White",
     "veinColours": [
       "Grey"
+    ]
+  },
+  {
+    "family": "Bluetta Iceberg",
+    "verified": true,
+    "baseColour": "White",
+    "veinColours": [
+      "Grey",
+      "Charcoal",
+      "Gold"
     ]
   },
   {

@@ -55,9 +55,11 @@ const lucraMaterialCategories = {
   "materials": {
     "Alaskan Blue": "marble",
     "Alexander Black": "marble",
+    "Aqua Terra": "marble",
     "Arabescato Imperiale": "marble",
     "Astana Grey": "marble",
     "Bianco Dolomite": "dolomite",
+    "Bluetta Iceberg": "marble",
     "Breccia Montagna": "marble",
     "Bruno Perla": "marble",
     "Cafe Amore": "marble",
@@ -134,7 +136,9 @@ const lucraMaterialCategories = {
     "Velluto Onyx Cross Cut": "Velluto Onyx"
   },
   "variants": {},
-  "parents": {},
+  "parents": {
+    "Bluetta Iceberg": "Bluetta Iceberg"
+  },
   "defaultCategory": "marble",
   "rules": {
     "status": "^(?:(?:sold|reserved|reseved) +)+",

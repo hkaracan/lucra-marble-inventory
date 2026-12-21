@@ -54,9 +54,11 @@
   "materials": {
     "Alaskan Blue": "marble",
     "Alexander Black": "marble",
+    "Aqua Terra": "marble",
     "Arabescato Imperiale": "marble",
     "Astana Grey": "marble",
     "Bianco Dolomite": "dolomite",
+    "Bluetta Iceberg": "marble",
     "Breccia Montagna": "marble",
     "Bruno Perla": "marble",
     "Cafe Amore": "marble",
@@ -133,7 +135,9 @@
     "Velluto Onyx Cross Cut": "Velluto Onyx"
   },
   "variants": {},
-  "parents": {},
+  "parents": {
+    "Bluetta Iceberg": "Bluetta Iceberg"
+  },
   "lotOverrides": {},
   "defaultCategory": "marble"
 }

@@ -16,7 +16,13 @@
       while (!materials.has(key) && !aliases.has(key) && metadata.test(key)) key = key.replace(metadata,'');
       return normalize(aliases.get(key) || key);
     }
-    const family = lot => canonical(childName(lot));
+    function family(lot) {
+      const key = canonical(childName(lot));
+      if (materials.has(key)) return key;
+      // Numbered block folders can inherit a mapped parent's palette.
+      const parent = parents.get(normalize(lot.groupName));
+      return parent ? normalize(parent) : key;
+    }
     function category(lot) {
       // Imported decisions include private corrections. Re-evaluate legacy Other.
       if (categories.some(c => c.id === lot.materialCategory)) return lot.materialCategory;
