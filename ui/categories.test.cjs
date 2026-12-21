@@ -88,3 +88,17 @@ test('Other follows the full inventory and falls back to All once every name is 
   assert.equal(context.window.LucraMaterialCategory.get(), 'all');
   assert.equal(context.filteredProducts().length, 1);
 });
+
+test('reviewed December lots leave Other without changing the remaining stone types', () => {
+  const marble = ['Aqua Terra', 'BRONZ TERRA 2053', 'CEPPO SICILIA', 'Euromosa Garden Production',
+    'Jupiter Marble', 'Mandorlato', 'Marine Grey', 'Star Galaxy', 'Tundra Grey Light', 'VIOLET', 'Bluetta Iceberg'];
+  const {context, bar, review} = load([...marble, 'ONYX 5508', 'Karmania Traonyx', 'Bianco Dolomite', 'Travertine'], {saved:'other'});
+  assert.equal(context.window.LucraMaterialCategory.get(), 'all');
+  assert.equal(bar.children.find(button => button.dataset.category === 'other').hidden, true);
+  assert.equal(review.hidden, true);
+  assert.deepEqual(results(context, 'onyx'), ['ONYX 5508']);
+  assert.deepEqual(results(context, 'marble'), marble);
+  assert.deepEqual(results(context, 'traonyx'), ['Karmania Traonyx']);
+  assert.deepEqual(results(context, 'dolomite'), ['Bianco Dolomite']);
+  assert.deepEqual(results(context, 'travertine'), ['Travertine']);
+});

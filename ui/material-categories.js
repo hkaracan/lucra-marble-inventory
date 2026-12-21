@@ -1,7 +1,7 @@
 // Generated from material-categories.json; independent of inventory sync.
 const lucraMaterialCategories = {
   "schemaVersion": 1,
-  "approvedOn": "2026-11-30",
+  "approvedOn": "2026-12-21",
   "categories": [
     {
       "id": "marble",
@@ -88,6 +88,20 @@ const lucraMaterialCategories = {
     "Lifora Onyx Veincut": "onyx",
     "Tundra Grey Exclusive": "marble",
     "Vanilla Beige": "marble",
-    "Bella Rosa": "marble"
+    "Bella Rosa": "marble",
+    "Aqua Terra": "marble",
+    "Bronz Terra 2053": "marble",
+    "Ceppo Sicilia": "marble",
+    "Euromosa Garden Production": "marble",
+    "Jupiter Marble": "marble",
+    "Mandorlato": "marble",
+    "Marine Grey": "marble",
+    "Star Galaxy": "marble",
+    "Tundra Grey Light": "marble",
+    "Violet": "marble",
+    "Bronz Terra": "marble",
+    "Bluetta Iceberg": "marble",
+    "Onyx": "onyx",
+    "Onyx 5508": "onyx"
   }
 };
