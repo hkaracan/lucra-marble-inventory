@@ -1705,7 +1705,7 @@ function catalogCardMarkup(p,index,columns,sizes){
   const slabImages=catalogSlabImages(p),catalogIndex=catalogImageIndex(p,slabImages);
   const image=catalogCardImage(p,slabImages,catalogIndex),cardSrc=image?.thumbSrc||image?.src;
   const hasCatalogNav=slabImages.length>1,specifications=cardSpecifications(p);
-  const blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${blockLabel}`:'';
+  const blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${p.blockNumber?p.code:blockLabel}`:'';
   const blockSuffix=p.blockNumber?p.code.slice(p.blockNumber.length).trim():'';
   const blockMarkup=`<span class="card-code" aria-label="${escapeHtml(blockLabel)}"${blockLabel?'':' hidden'}>${blockLabel?escapeHtml(p.blockNumber||p.code):''}${blockSuffix?` <span class="block-suffix">${escapeHtml(blockSuffix)}</span>`:''}</span>`;
   return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
