@@ -99,13 +99,14 @@ test('the catalogue intersects all facets, includes secondary values and clears 
   const context=vm.createContext({
     products:tags.apply([{folderId:'stable'},{folderId:'factory'}],[sample,production]),
     window:{LucraLotMetadata:tags},catalogueFacetFields:fields,Option:function(text,value){this.text=text;this.value=value},
-    productSurfaceTypes:()=>[],verifiedSurfaceFinishes:new Set(),visualTagLabel:v=>v,productionFilter:{},currentFilter:'production'
+    productSurfaceTypes:()=>[],verifiedSurfaceFinishes:new Set(),visualTagLabel:v=>v,upcomingFilter:{},productionFilter:{},currentFilter:'production'
   });
   context.setCatalogStatusFilter=value=>{context.currentFilter=value};
   vm.runInContext(src.slice(src.indexOf('function verifiedThicknessMm('),src.indexOf('function restoredCatalogFilterValue(')),context);
   context.populateSurfaceFilter();
   assert.equal(fields.thicknessFilter.closest().hidden,true);
   assert.equal(context.productionFilter.hidden,false);
+  assert.equal(context.upcomingFilter.hidden,true);
   fields.colourFilter.value='Blue';
   fields.patternFilter.value='Linear';
   fields.intensityFilter.value='Moderate';
@@ -154,4 +155,50 @@ test('every catalogue sort keeps production last, even with higher counts and ne
   context.currentFilter='production';
   context.sortSelect.value='oldest';
   assert.equal(order(),'FA');
+  products.push({name:'G',upcoming:true,addedAt:'2026-12-19',pcs:500,sqm:2000});
+  context.currentFilter='all';
+  for(const mode of ['recommended','newest','oldest','name','slabs','area']){
+    context.sortSelect.value=mode;
+    assert.match(order(),/G(AF|FA)$/,mode);
+  }
+  context.currentFilter='upcoming';
+  assert.equal(order(),'G');
+  context.currentFilter='available';
+  assert.deepEqual([...order()].sort(),['C','D','E']);
+});
+
+test('material titles use consistent casing while block identifiers remain separate', () => {
+  const src=fs.readFileSync(require.resolve('../app.js'),'utf8');
+  const ctx=vm.createContext({});
+  for(const fn of ['canonicalProductName','bluettaBlock']){
+    const start=src.indexOf('function '+fn+'(');
+    vm.runInContext(src.slice(start,src.indexOf('\n}',start)+2),ctx);
+  }
+  for(const [input,expected] of [
+    ['  BIANCO  DOLOMITE ','Bianco Dolomite'],['Calacatta wave','Calacatta Wave'],
+    ['bronz terra 2053','Bronz Terra 2053'],['CAFÉ ONYX (RAW)','Café Onyx (Raw)'],
+    ['vein-CUT','Vein-Cut'],['SUNSET DLOMITE','Sunset Dolomite']
+  ]) assert.equal(ctx.canonicalProductName(input),expected);
+  const lot={groupName:'BLUETTA ICEBERG',folderName:'Z33 - M6984 (1-2. Bandıl)'};
+  assert.deepEqual({...ctx.bluettaBlock(lot)},{name:'Bluetta Iceberg',blockNumber:'M6984',code:'M6984 (1-2. Bandıl)'});
+});
+
+test('Z positions are quote-only across syncs, even with complete packing data', () => {
+  const lot=Object.freeze({name:'Z20',folderName:'Z20 - K4997',folderId:'same',pcs:12,sqm:60,
+    lines:[{pcs:12,sqm:60,widthCm:250,heightCm:200}]});
+  const [upcoming,lowercase,named,ordinary]=tags.apply([
+    lot,{folderName:'z02 – 8869'},{folderName:'Zebra White K2015'},{folderName:'Onyx Z20'}
+  ],[]);
+  assert.deepEqual([upcoming,lowercase,named,ordinary].map(tags.status),['upcoming','upcoming','available','available']);
+  assert.equal(statistics([upcoming,named]).available,1);
+  const [stock]=tags.apply([{...upcoming,folderName:'20 - K4997'}],[]);
+  assert.equal(tags.status(stock),'available');
+  const state=core.restoreDraft(), key='drive-same', lots=core.indexLots([upcoming]);
+  assert.deepEqual(core.bundlePlan(upcoming),[]);
+  assert.equal(core.setQuantity(state,key,lots.get(key),1,true),false);
+  assert.equal(core.setQuantity(state,key,core.indexLots([stock]).get(key),1),true);
+  const shipment=core.planSavedShipment(state,lots);
+  assert.equal(shipment.unplaced[0].reason,'Upcoming');
+  assert.ok(shipment.plans.every(plan=>!plan.units.length));
+  assert.equal(state.lots.length,1);
 });

@@ -35,9 +35,10 @@
     const aliasGroups = aliases.map(group => group.map(normalize).filter(Boolean));
     const entries = products.map(product => {
       const name = normalize(product.name);
-      const code = normalize(product.code).replace(/ /g, '');
+      const code = normalize(product.blockNumber || product.code).replace(/ /g, '');
       const group = normalize(product.groupName);
       const terms = new Set([name]);
+      if (product.blockNumber && product.code !== product.blockNumber) terms.add(normalize(name+' '+product.code));
       for (const aliasGroup of aliasGroups) {
         for (const alias of aliasGroup) {
           const wrapped = ` ${name} `;
@@ -56,8 +57,14 @@
       if (block) {
         const [, prefix, digits] = block;
         if (!prefix) {
+          // A real numeric block takes precedence over a prefix-free shorthand.
+          const numeric = entries.filter(entry => entry.code === digits);
+          if (numeric.length) return { products: numeric.map(entry => entry.product), ambiguousCode: false };
           const exact = entries.filter(entry => /^[a-z]+\d+$/.test(entry.code) &&
             entry.code.replace(/^[a-z]+/, '') === digits);
+          if (exact.length && exact.every(entry => entry.product.blockNumber && entry.code === exact[0].code)) {
+            return { products: exact.map(entry => entry.product), ambiguousCode: false };
+          }
           return { products: exact.length === 1 ? [exact[0].product] : [], ambiguousCode: exact.length > 1 };
         }
         const code = prefix + digits;

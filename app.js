@@ -130,14 +130,18 @@ Object.assign(translations.tr,{availableOnly:'Yalnızca mevcut',matchingMaterial
 Object.assign(translations.en,{galleryStockSlabs:'Slabs in stock',gallerySurfaceFinish:'Surface finish',gallerySlab:'Slab {number}',averageSize:'Average dimensions',sizeSample:'Measured on {count} slabs',galleryPhotosAvailable:'{count} slab photographs available',galleryOnePhotoAvailable:'1 slab photograph available',gallerySlabs:'Slab photos',galleryExtra:'Extra views',galleryVideos:'Videos',galleryJumpView:'Jump to view',galleryJumpPhoto:'Jump to photo',galleryVideoInDrive:'Watch in Google Drive',galleryMoreActions:'More actions',galleryWeightBasis:'How weight is estimated',saveToMyList:'Save to My List',savedToMyList:'Saved to My List'});
 Object.assign(translations.tr,{galleryStockSlabs:'Stoktaki plaka',gallerySurfaceFinish:'Yüzey işlemi',gallerySlab:'Plaka {number}',averageSize:'Ortalama ölçüler',sizeSample:'{count} plakada ölçüldü',galleryPhotosAvailable:'{count} plaka fotoğrafı var',galleryOnePhotoAvailable:'1 plaka fotoğrafı var',gallerySlabs:'Plaka fotoğrafları',galleryExtra:'Ek görünümler',galleryVideos:'Videolar',galleryJumpView:'Görünüme git',galleryJumpPhoto:'Fotoğrafa git',galleryVideoInDrive:'Google Drive’da izle',galleryMoreActions:'Diğer işlemler',galleryWeightBasis:'Ağırlık nasıl hesaplanır',saveToMyList:'Listeme kaydet',savedToMyList:'Listeme kaydedildi'});
 Object.assign(translations.en,{
+  upcoming:'Upcoming',upcomingNote:'Upcoming. This lot is not in stock. Ask Lucra about pricing and availability.',listedSlabs:'Listed slabs',
   production:'In production',plannedSlabs:'Planned slabs',patternFilter:'Pattern',allPatterns:'All patterns',intensityFilter:'Visual intensity',allIntensities:'All intensities',
   productionTiming:'Ask about quantities and timing',productionNote:'In production. Contact Lucra to confirm quantities and timing.',
 });
 Object.assign(translations.tr,{
+  upcoming:'Yakında',upcomingNote:'Yakında. Bu lot şu anda stokta değil. Fiyat ve temin süresi için Lucra ile iletişime geçin.',listedSlabs:'Listelenen plaka',
   production:'Üretimde',plannedSlabs:'Planlanan plaka',patternFilter:'Desen',allPatterns:'Tüm desenler',intensityFilter:'Görsel yoğunluk',allIntensities:'Tüm yoğunluklar',
   productionTiming:'Adet ve teslim süresini sorun',productionNote:'Üretimde. Adet ve teslim süresini Lucra ile teyit edin.',
 });
 const lotStatus=window.LucraLotMetadata.status;
+const enquiryOnly=window.LucraContainerCore.enquiryOnly;
+const availabilityNote=lot=>t(lot.upcoming?'upcomingNote':'productionNote');
 const availableLot=lot=>lotStatus(lot)==='available';
 const statusLabel=lot=>t(lotStatus(lot));
 const statusEnglish=lot=>translations.en[lotStatus(lot)];
@@ -219,7 +223,7 @@ function bundleFreshness(product,referenceTime=Date.now()){
 }
 function freshnessBadgeMarkup(product,compact=false){
   const freshness=bundleFreshness(product);
-  if(!freshness||product.inProduction)return '';
+  if(!freshness||enquiryOnly(product))return '';
   return `<span class="${compact?'sales-':''}freshness-badge ${freshness.className}">${escapeHtml(freshness.label)}</span>`;
 }
 let hasLoadedInventory=false, inventoryLoadState='loading';
@@ -241,6 +245,7 @@ const colourFilter=document.querySelector('#colourFilter');
 const patternFilter=document.querySelector('#patternFilter');
 const intensityFilter=document.querySelector('#intensityFilter');
 const catalogueFacetFields={surfaceFilter,bookmatchFilter,thicknessFilter,colourFilter,patternFilter,intensityFilter};
+const upcomingFilter=document.querySelector('.filter[data-filter="upcoming"]');
 const productionFilter=document.querySelector('.filter[data-filter="production"]');
 const advancedFiltersToggle=document.querySelector('#advancedFiltersToggle');
 const showMissingPacking=document.querySelector('#showMissingPacking');
@@ -349,14 +354,15 @@ function filteredProducts(query=search.value){
   const addedTimestamp=product=>{const timestamp=Date.parse(product?.addedAt||'');return Number.isFinite(timestamp)?timestamp:0};
   const byNewest=(a,b)=>addedTimestamp(b)-addedTimestamp(a)||byName(a,b);
   const byStock=(a,b,field)=>(Number(b[field])||0)-(Number(a[field])||0)||byName(a,b);
-  // A saved sort also applies on the next visit. Keep production after stock
+  // A saved sort also applies on the next visit. Keep upcoming and production after stock
   // for every catalogue sort, then use the chosen order within each group.
+  const stockOrder=lot=>lot.inProduction?2:lot.upcoming?1:0;
   const sorted=compare=>visible.sort((a,b)=>
-    Number(Boolean(a.inProduction))-Number(Boolean(b.inProduction))||compare(a,b));
+    stockOrder(a)-stockOrder(b)||compare(a,b));
   const order=sortSelect.value;
   if(order==='recommended'){
     const now=Date.now();
-    const rank=product=>product.reserved||product.inProduction?2:bundleFreshness(product,now)?0:1;
+    const rank=product=>(product.reserved||stockOrder(product))?2:bundleFreshness(product,now)?0:1;
     const ranks=new Map(visible.map(product=>[product,rank(product)]));
     return sorted((a,b)=>ranks.get(a)-ranks.get(b)||(ranks.get(a)===0?byNewest(a,b):byName(a,b)));
   }
@@ -376,6 +382,7 @@ function packingListSummary(product){
 }
 
 function productStock(product){
+  if(product.upcoming)return t('productionTiming');
   const slabs=product.pcs!=null?countLabel(product.pcs,'slab','slabs'):t('countUnavailable');
   const area=product.sqm!=null?` · ${Number(product.sqm).toFixed(2)} m²`:` · ${product.dimensions?.length?t('areaNotProvided'):t('areaAndSizeNotListed')}`;
   return `${slabs}${area}`;
@@ -411,13 +418,24 @@ function canonicalProductName(value){
   const text=String(value??'').trim();
   if(/^nebula\s+wave$/i.test(text))return 'Nebula Wave';
   if(/^sunset\s+dlomite$/i.test(text))return 'Sunset Dolomite';
-  return text;
+  // Apply casing to material words only. Block codes and bundle suffixes stay separate.
+  return text.replace(/\s+/g,' ').replace(/[\p{L}\p{M}]+/gu,word=>
+    word[0].toUpperCase()+word.slice(1).replace(/İ/g,'i').toLowerCase());
 }
 function isKnownNebulaSourceAlias(product){
   const name=canonicalProductName(product?.name),folderCode=sourceCodesIn(product?.folderName)[0]||'',packingCodes=sourceCodesIn(product?.packingList);
   return name==='Nebula Wave'&&folderCode==='L009'&&packingCodes.includes('L1009');
 }
 function displayProductCode(product){return isKnownNebulaSourceAlias(product)?'L1009':product?.code}
+// Bluetta's folders start with a sort position (01 or Z01), then the actual block.
+// Keep bundle ranges on the label, but index all parts by the same block number.
+function bluettaBlock(product){
+  if(!/^bluetta\s+iceberg$/i.test(String(product.groupName||'').trim()))return null;
+  const match=String(product.folderName||'').trim().match(/^z?\d+\s*[-–—]\s*([a-z]*\d+)\b(.*)$/i);
+  if(!match)return null;
+  const blockNumber=match[1].toUpperCase();
+  return {name:'Bluetta Iceberg',blockNumber,code:blockNumber+match[2]};
+}
 function sourceMismatchInfo(product){
   if(isKnownNebulaSourceAlias(product))return {hasIssue:false,detail:t('noIssues')};
   const stored=Array.isArray(product.sourceWarnings)?product.sourceWarnings.filter(Boolean):[];
@@ -647,6 +665,7 @@ function renderSalesDashboard(visible){
     [t('shownBundles'),dashboardVisible.length],
     [t('available'),dashboardVisible.filter(availableLot).length],
     [t('reserved'),dashboardVisible.filter(product=>product.reserved).length],
+    ...(!upcomingFilter.hidden ? [[t('upcoming'),dashboardVisible.filter(product=>product.upcoming).length]] : []),
     ...(!productionFilter.hidden ? [[t('production'),dashboardVisible.filter(product=>product.inProduction).length]] : []),
     [t(dashboardVisible.some(p=>p.pcs==null)?'knownSlabs':'slabs'),totalSlabs||'—'],
     [t('knownArea'),knownArea.length?`${totalArea.toFixed(2)} m²`:'—'],
@@ -949,6 +968,8 @@ let facetInventory;
 function populateSurfaceFilter(){
   if(facetInventory===products)return;
   facetInventory=products;
+  upcomingFilter.hidden=!products.some(product=>product.upcoming);
+  if(upcomingFilter.hidden&&currentFilter==='upcoming')setCatalogStatusFilter('all');
   productionFilter.hidden=!products.some(product=>product.inProduction);
   if(productionFilter.hidden&&currentFilter==='production')setCatalogStatusFilter('all');
   const records=products.map(catalogueFacets);
@@ -978,7 +999,7 @@ function productSurfaceLabel(product){
 }
 function productSummary(product){
   const packing=packingListSummary(product),media=productMediaSummary(product);
-  return `${product.name} ${product.code} — ${statusEnglish(product)}\nStock: ${productStock(product)}\nApprox. weight: ${productWeightLabel(product)}\nWeight basis: ${productWeightAssumption(product)}\nSurface: ${productSurfaceLabel(product)}\nSizes: ${productDimensions(product)}\nPacking list: ${packing.label} (${packing.detail})\nMedia: ${media.label} (${media.detail})\nDrive: ${productDriveUrl(product)}`;
+  return `${product.name} ${product.code} — ${statusEnglish(product)}\n${product.upcoming?'Availability':'Stock'}: ${productStock(product)}\nApprox. weight: ${productWeightLabel(product)}\nWeight basis: ${productWeightAssumption(product)}\nSurface: ${productSurfaceLabel(product)}\nSizes: ${productDimensions(product)}\nPacking list: ${packing.label} (${packing.detail})\nMedia: ${media.label} (${media.detail})\nDrive: ${productDriveUrl(product)}`;
 }
 function shortlistSummary(title='Lucra Marble shortlist'){
   return [title,...selectedProducts().map((product,index)=>`${index+1}. ${productSummary(product)}`)].join('\n\n');
@@ -991,7 +1012,7 @@ function customerProductSummary(product,usePublicLink=false,includeDrive=false){
   return [
     `Lucra Marble · ${product.name}${code}`,
     product.reserved?'Currently reserved':statusEnglish(product),
-    `Stock: ${stock}${area}`,
+    product.upcoming?translations.en.upcomingNote:`Stock: ${stock}${area}`,
     `Approx. weight: ${productWeightLabel(product)}`,
     `Weight basis: ${productWeightAssumption(product)}`,
     `Surface: ${productSurfaceLabel(product)}`,
@@ -1031,7 +1052,7 @@ function quoteQuantityLabel(item) {
   if (item.mode === 'bundles') return `${t('quoteBundles')} · ${item.quantity}`;
   if (item.mode === 'entire') {
     const stock = Number(item.product.pcs);
-    return t('quoteEntire') + (item.product.pcs != null && item.product.pcs !== '' && Number.isSafeInteger(stock) && stock > 0
+    return t('quoteEntire') + (!item.product.upcoming && item.product.pcs != null && item.product.pcs !== '' && Number.isSafeInteger(stock) && stock > 0
       ? ` · ${countLabel(stock,'slab','slabs')}` : '');
   }
   return t('quoteUndecided');
@@ -1045,7 +1066,7 @@ function renderShortlistQuoteItems() {
     const modes = { entire:'quoteEntire', slabs:'quoteSlabs', ...(bundles ? { bundles:'quoteBundles' } : {}), undecided:'quoteUndecided' };
     const planItem = planItems?.get(productKey(product));
     return `<div class="quote-item"><div><strong>${name}</strong>
-      <small>${escapeHtml(product.inProduction?t('productionNote'):`${t('quoteListed')} · ${productStock(product)}`)}</small>
+      <small>${escapeHtml(enquiryOnly(product)?availabilityNote(product):`${t('quoteListed')} · ${productStock(product)}`)}</small>
       ${product.reserved ? `<small class="quote-reserved">${escapeHtml(t('quoteReserved'))}</small>` : ''}</div>
       ${planItem ? `<p class="quote-plan-quantity">${escapeHtml(planItem)}</p>` : `<div class="quote-item-controls">
         <label><span>${escapeHtml(t('quoteMode'))}</span><select required data-quote-mode="${id}" aria-label="${escapeHtml(t('quoteMode'))} · ${name}">
@@ -1088,7 +1109,7 @@ function updateQuoteStockWarnings(){
     input.required=hasAmount;
     input.closest('[data-quote-amount]').hidden=!hasAmount;
     const note=row.querySelector('.quote-stock-warning');
-    const copy=mode==='slabs'?quoteStockWarning(quantity,product.inProduction?null:product.pcs):
+    const copy=mode==='slabs'?quoteStockWarning(quantity,enquiryOnly(product)?null:product.pcs):
       mode==='bundles'?`${t('quoteEstimatedStock')} · ${bundles}`:'';
     if(note.textContent!==copy)note.textContent=copy;
     note.hidden=!copy;
@@ -1184,6 +1205,7 @@ function shortlistQuoteRequestMessage(request){
     ...request.items.map((item,index)=>[
       `${index+1}. ${item.product.name}${productBlockLabel(item.product)?` · ${productBlockLabel(item.product)}`:''}`,
       `   Requested: ${item.label||quoteQuantityLabel(item)}`,
+      item.product.upcoming ? '   Upcoming. Please confirm pricing and availability.' :
       item.product.inProduction ? '   In production. Please confirm quantity and expected availability.' : `   Stock reference: ${productStock(item.product)}${item.product.reserved?' · reserved, availability to be confirmed':''}`,
       `   Product page: ${publicCustomerProductUrl(item.product)}`,
     ].join('\n')),
@@ -1367,7 +1389,7 @@ function updateCatalogCardImage(card,product,direction){
 }
 
 function setCatalogStatusFilter(value){
-  if(!['all','available','reserved','production','recent'].includes(value) || (value==='production'&&productionFilter.hidden))value='all';
+  if(!['all','available','reserved','upcoming','production','recent'].includes(value) || (value==='upcoming'&&upcomingFilter.hidden) || (value==='production'&&productionFilter.hidden))value='all';
   currentFilter=value;
   document.querySelectorAll('.filter').forEach(filter=>{
     const active=filter.dataset.filter===value;
@@ -1503,9 +1525,11 @@ function render(){
   const isFiltered=sharedCollectionActive||activeFilterEntries().some(entry=>entry.key!=='sort');
   const resultLabel=catalogueSearch().match(search.value).groupOnly?'matchingMaterialGroup':'filteredResults';
   const availableCount=visible.filter(availableLot).length;
+  const upcoming=visible.filter(lot=>lot.upcoming).length;
   const producing=visible.filter(lot=>lot.inProduction).length;
   const statusCounts=[
-    availableCount || !producing ? `${availableCount} ${t('available').toLocaleLowerCase(language)}` : '',
+    availableCount || (!producing && !upcoming) ? `${availableCount} ${t('available').toLocaleLowerCase(language)}` : '',
+    upcoming ? `${upcoming} ${t('upcoming').toLocaleLowerCase(language)}` : '',
     producing ? `${producing} ${t('production').toLocaleLowerCase(language)}` : '',
   ].filter(Boolean);
   count.textContent=isFiltered?[t(resultLabel),lotCount,...statusCounts].join(' · '):lotCount;
@@ -1534,10 +1558,10 @@ function catalogCardMarkup(p,index,columns,sizes){
       ${window.LucraContainerCart?.photo(productKey(p)) || ''}<span class="status-badge ${lotStatus(p)}">${escapeHtml(statusLabel(p))}</span>${freshnessBadgeMarkup(p)}${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${selected?'✓':'+'}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
     <div class="card-info">
       <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}</a></h3><span class="card-code"${blockLabel?'':' hidden'}>${escapeHtml(blockLabel)}</span></div>
-      <p class="card-meta">${escapeHtml(p.inProduction ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
+      <p class="card-meta">${escapeHtml(enquiryOnly(p) ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
       ${specifications?`<p class="card-specs">${escapeHtml(specifications)}</p>`:''}
       <p class="card-media-meta">${escapeHtml(p.media||t('mediaNotListed'))}</p>
-      <div class="card-actions">${p.inProduction?`<button type="button" class="secondary production-enquiry">${escapeHtml(t('requestQuote'))}</button>`:p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:''}</div>
+      <div class="card-actions">${enquiryOnly(p)?`<button type="button" class="secondary production-enquiry">${escapeHtml(t('requestQuote'))}</button>`:p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:''}</div>
     </div>
   </article>`;
 }
@@ -1825,10 +1849,14 @@ function openProduct(id){
   document.querySelector('#dialogCode').textContent=currentProduct.code;
   document.querySelector('#dialogName').textContent=currentProduct.name;
   const product=currentProduct;
-  document.querySelector('#productionDetails').hidden=!product.inProduction;
-  const stockCaption=document.querySelector('[data-i18n="galleryStockSlabs"]');
-  stockCaption.textContent=t(product.inProduction?'plannedSlabs':'galleryStockSlabs');
-  stockCaption.closest('.specs').hidden=product.inProduction && product.pcs==null && product.sqm==null &&
+  const note=document.querySelector('#productionDetails');
+  note.hidden=!enquiryOnly(product);
+  note.dataset.i18n=product.upcoming?'upcomingNote':'productionNote';
+  note.textContent=availabilityNote(product);
+  const stockCaption=document.querySelector('#dialogPcs').previousElementSibling;
+  stockCaption.dataset.i18n=product.upcoming?'listedSlabs':product.inProduction?'plannedSlabs':'galleryStockSlabs';
+  stockCaption.textContent=t(stockCaption.dataset.i18n);
+  stockCaption.closest('.specs').hidden=enquiryOnly(product) && product.pcs==null && product.sqm==null &&
     !product.dimensions?.length && !productSurfaceTypes(product).length && verifiedThicknessMm(product)===null;
   document.querySelector('#dialogPcs').textContent=product.pcs!=null?String(product.pcs):t('countUnavailable');
   const stockNumber=new Intl.NumberFormat(language==='tr'?'tr-TR':'en-GB');
@@ -2040,6 +2068,8 @@ function listedSlabCount(p){
   return legacyFallback?null:p.pcs;
 }
 function normalizeLiveProduct(p,i){
+  const block=bluettaBlock(p);
+  if(block)p={...p,...block};
   const mediaUrl=(fileId,size=1400)=>isLocalServer?`/api/media?id=${encodeURIComponent(fileId)}&size=${size}`:`https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${size}`;
   const imageSources=fileId=>({src:mediaUrl(fileId),thumbSrc:mediaUrl(fileId,700)});
   const displayName=canonicalProductName(p.name),productForDisplay={...p,name:displayName},displayCode=displayProductCode(productForDisplay),mysticGrey=isMysticGreyProduct(productForDisplay);

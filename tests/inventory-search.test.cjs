@@ -15,6 +15,21 @@ const index = createIndex(records, [
   ['Appennino River', 'Apennino River'],
 ]);
 
+test('numeric blocks and split Bluetta bundles work in material, block and container searches', () => {
+  const lots = ['7446','5508','5062 (1-2. Bandıl)','5062 (3-4-5. Bandıl)','M6984 (3. Bandıl)','M6984 (4-5. Bandıl)']
+    .map(code=>({name:'Bluetta Iceberg',code,blockNumber:code.split(' ')[0]}));
+  const onyx = {name:'Onyx 5508',code:'K5508'};
+  for(const options of [{},{facets:()=>({})}]){
+    const search=createIndex([...lots,onyx],[],options);
+    for(const [query,expected] of [
+      ['Bluetta Iceberg',lots],['7446',[lots[0]]],['Bluetta Iceberg 7446',[lots[0]]],
+      ['5508',[lots[1]]],['K5508',[onyx]],['Onyx 5508',[onyx]],
+      ['5062',lots.slice(2,4)],['M 6984',lots.slice(4)],['6984',lots.slice(4)],
+      ['Bluetta Iceberg · M6984 (3. Bandıl)',[lots[4]]]
+    ])assert.deepEqual(search.match(query).products,expected,query);
+  }
+});
+
 test('matches case, accents, Grey or Gray, Vein Cut and configured aliases', () => {
   assert.deepEqual(index.match('tundra GRAY').products, [tundra, brushed]);
   assert.deepEqual(index.match('CAFE amore').products, [cafe]);

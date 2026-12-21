@@ -63,14 +63,14 @@
 
   function photo(id) {
     const lot = products.get(id);
-    if (!lot || lot.inProduction) return '';
+    if (!lot || core.enquiryOnly(lot)) return '';
     const { title, label, pin } = photoStatus(id);
     return `<button type="button" class="photo-add"${lot.reserved ? ' data-reserved' : ''} data-photo-lot="${escape(id)}" title="${escape(title)}" aria-label="${escape(label)}">${icon}<span class="pin" aria-hidden="true">${pin}</span></button>`;
   }
 
   function markup(id, { detail = false } = {}) {
     const lot = products.get(id);
-    if (!lot || lot.inProduction) return '';
+    if (!lot || core.enquiryOnly(lot)) return '';
     return `<div class="cb-card-control" data-cb-id="${escape(id)}"${detail ? ' data-cb-detail' : ''}>${lotControl(id, lot, detail)}</div>`;
   }
 
@@ -79,7 +79,7 @@
       const id = button.dataset.photoLot;
       if (changedId && changedId !== id) continue;
       const lot = products.get(id);
-      if (!lot || lot.inProduction) { button.remove(); continue; }
+      if (!lot || core.enquiryOnly(lot)) { button.remove(); continue; }
       const { title, label, pin } = photoStatus(id);
       button.toggleAttribute('data-reserved', Boolean(lot.reserved));
       button.title = title;
@@ -90,7 +90,7 @@
       const id = control.dataset.cbId;
       if (changedId && id !== changedId) continue;
       const lot = products.get(id);
-      control.innerHTML = lot && !lot.inProduction ? lotControl(id, lot, control.hasAttribute('data-cb-detail')) : '';
+      control.innerHTML = lot && !core.enquiryOnly(lot) ? lotControl(id, lot, control.hasAttribute('data-cb-detail')) : '';
     }
   }
 
@@ -283,7 +283,7 @@
     if (add) {
       const id = add.dataset.photoLot;
       const lot = products.get(id);
-      if (!lot || lot.inProduction) return;
+      if (!lot || core.enquiryOnly(lot)) return;
       hideNotice();
       reload();
       const message = !lot.units[0]?.kg || !lot.units[0].length ? 'Packing details needed'

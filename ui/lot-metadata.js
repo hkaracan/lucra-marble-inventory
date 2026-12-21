@@ -5,7 +5,9 @@
   const intensities = ['Subtle','Moderate','Dramatic'];
   const allowed = new Set(['id','verified','inProduction','colours','patterns','intensity']);
   const identity = lot => lot.stableFolderId || lot.folderId;
-  const status = lot => lot.reserved ? 'reserved' : lot.inProduction ? 'production' : 'available';
+  const status = lot => lot.reserved ? 'reserved' : lot.inProduction ? 'production' : lot.upcoming ? 'upcoming' : 'available';
+  // The leading Z marks a non-stock lot. Test the source before formatting its public block.
+  const hasUpcomingMarker = lot => /^\s*z\d+(?=$|[\s_–—-])/i.test(lot.folderName || lot.name || '');
 
   function validate(entries) {
     if (!Array.isArray(entries)) throw Error('Expected a list of lot assignments.');
@@ -47,6 +49,7 @@
       return {
         ...lot,
         inProduction: !lot.reserved && entry?.inProduction === true,
+        upcoming: !lot.reserved && !entry?.inProduction && hasUpcomingMarker(lot),
         colourTags: colours.filter(v => (entry?.colours || existing).includes(v)),
         patternTags: patterns.filter(v => entry?.patterns?.includes(v)),
         visualIntensity: entry?.intensity || null,
