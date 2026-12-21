@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="ui/catalogue.css?v=ux-13">
   <link rel="stylesheet" href="ui/product-gallery.css?v=ux-8">
   <link rel="stylesheet" href="ui/my-list.css?v=ux-8">
-  <link rel="stylesheet" href="ui/lot-tags.css?v=790e54906fa6">
+  <link rel="stylesheet" href="ui/lot-tags.css?v=61d188cac546">
   <link rel="stylesheet" href="ui/container-summary.css?v=1a316ea32836">
   <link rel="stylesheet" href="ui/buyer.css?v=4a6c39595b6f">
 </head>
@@ -128,6 +128,7 @@
             <button class="filter active" data-filter="all" data-i18n="allBundles" type="button" aria-pressed="true">All lots</button>
             <button class="filter" data-filter="available" data-i18n="availableOnly" type="button" aria-pressed="false">Available only</button>
             <button class="filter" data-filter="reserved" data-i18n="reserved" type="button" aria-pressed="false">Reserved</button>
+            <button class="filter" data-filter="sold" data-i18n="sold" type="button" aria-pressed="false" hidden>Sold</button>
             <button class="filter" data-filter="upcoming" data-i18n="upcoming" type="button" aria-pressed="false" hidden>Upcoming</button>
             <button class="filter" data-filter="production" data-i18n="production" type="button" aria-pressed="false" hidden>In production</button>
             <button class="filter" data-filter="recent" data-i18n="recentlyAdded" type="button" aria-pressed="false">Recently added</button>
@@ -427,23 +428,23 @@
   <script src="ui/material-categories.js?v=974b1bba41c9"></script>
   <script src="ui/material-resolution.js?v=76bc8fde7be0"></script>
   <script src="ui/sizing.js?v=87a557d72d28"></script>
-  <script src="ui/lot-metadata.js?v=04af6e33640c"></script>
+  <script src="ui/lot-metadata.js?v=eb51e3208cf7"></script>
   <script src="ui/lot-tags.js?v=7443e465c791"></script>
   <script src="ui/inventory-statistics.js?v=ux-3"></script>
-  <script src="ui/container-core.js?v=7c236cc0ffe2"></script>
+  <script src="ui/container-core.js?v=7a5a7e90bc4a"></script>
   <script src="ui/container-display.js?v=35d1d25763da"></script>
   <script src="ui/container-summary.js?v=controls-21"></script>
   <script src="ui/container-cart.js?v=e54d3d3dd378"></script>
   <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
   <script src="ui/inventory-search.js?v=4fb487f38c80"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
-  <script src="app.js?v=3dabe404972e"></script>
+  <script src="app.js?v=c99bdba5c2ba"></script>
   <script src="ui/categories.js?v=fb0b23cf7387"></script>
   <script src="ui/container-selection.js?v=1"></script>
   <script src="ui/container-links.js?v=quote-20"></script>
   <script src="ui/container-quote.js?v=quote-20"></script>
   <script src="ui/container-builder.js?v=b468099f4945"></script>
-  <script src="ui/container-list.js?v=7b440256fa3a"></script>
+  <script src="ui/container-list.js?v=3dac2eda2b2d"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
     <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span class="preview-nav-label" data-i18n="inventoryNav">Inventory</span></button>
     <button type="button" id="previewSearch" aria-controls="searchInput"><span class="preview-nav-search-icon" aria-hidden="true"></span><span class="preview-nav-label" data-i18n="searchNav">Search</span></button>
@@ -460,8 +461,8 @@
   </dialog>
   <script src="ui/mobile.js?v=ddad948829f1"></script>
   <script src="ui/browsing.js?v=451bc71532aa"></script>
-  <script src="ui/list-comparison.js?v=7e9fb5f1bf31"></script>
-  <script src="ui/reliability.js?v=c008a2b6c5c7"></script>
+  <script src="ui/list-comparison.js?v=18706abadf7c"></script>
+  <script src="ui/reliability.js?v=323eb4f91095"></script>
 
 
   <script src="ui/discovery.js?v=12ad0e054b0d"></script>
@@ -471,7 +472,7 @@
 <script src="ui/analytics-policy.js?v=ae147089134c"></script>
 <script src="ui/analytics.js?v=199e3e686d1d"></script>
   <script src="ui/qr-labels.js?v=1"></script>
-  <script src="ui/sales-workspace.js?v=8a0d9b7a7984"></script>
+  <script src="ui/sales-workspace.js?v=7bc77eb0ab82"></script>
   <script src="ui/list-undo.js?v=ux-13"></script>
 </body>
 </html>

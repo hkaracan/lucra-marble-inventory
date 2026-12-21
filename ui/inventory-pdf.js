@@ -33,7 +33,7 @@
       doc.setFont('Roboto','bold');doc.setFontSize(11);doc.setTextColor(35,50,71);doc.text(name,cols[0].x+5,y+16);
       doc.setFont('Roboto','normal');doc.setFontSize(9);doc.setTextColor(94,109,120);doc.text(surface,cols[0].x+5,y+16+name.length*13);
       text(p.code,cols[1].x+5,y+16,10,true);text('View online',cols[1].x+5,y+32,9,false,[22,111,131]);doc.link(cols[1].x+4,y+21,73,15,{url:p.url});
-      text(p.reserved?'Reserved':p.inProduction?'In production':p.upcoming?'Upcoming':'Available',cols[2].x+5,y+16,10,false,p.reserved?[140,91,28]:p.inProduction?[40,78,135]:p.upcoming?[97,70,139]:[55,111,81]);
+      text(p.sold?'Sold':p.reserved?'Reserved':p.inProduction?'In production':p.upcoming?'Upcoming':'Available',cols[2].x+5,y+16,10,false,p.sold?[144,50,57]:p.reserved?[140,91,28]:p.inProduction?[40,78,135]:p.upcoming?[97,70,139]:[55,111,81]);
       text(p.pcs==null?'—':p.pcs,cols[3].x+5,y+16);
       text(p.sqm==null?'—':Number(p.sqm).toFixed(2),cols[4].x+5,y+16);
       text(size,cols[5].x+5,y+16);if(sizeNote)text(sizeNote,cols[5].x+5,y+32,8,false,[94,109,120]);

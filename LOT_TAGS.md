@@ -88,3 +88,9 @@ Typed colour searches automatically include accents. Base matches appear first, 
 The customer catalogue excludes Bluetta Iceberg by material name, including numbered children of the group. It remains in the full inventory used by sales. The hold is independent of availability and does not change Drive. Remove the name from customerHolds in ui/lot-metadata.js in both branches and update the matching tests and asset versions to relist it.
 
 The scheduled deployment builds data/catalogue.json from the validated inventory before staging beta. This controls product listings only. The full source snapshot used by sales and pre-existing Drive links retain their original access settings.
+
+## Sold lots awaiting loading
+
+A standalone word “Sold” in the lot name or original bundle folder marks that lot as sold, including a suffix after the block code. Matching ignores case and accepts spaces, dashes, underscores and parentheses. “Unsold” does not match. A parent folder, packing list or photo name alone cannot mark a lot sold.
+
+The catalogue reads the original names on every refresh. The public label omits the marker, while the source folder and stable ID stay unchanged. Sold takes precedence over Reserved, Upcoming and In production. Sold lots stay visible for reference but are excluded from quotes, availability and new container loads. Previously saved plans flag them for review. Removing the marker restores normal status handling on the next sync.

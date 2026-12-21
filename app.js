@@ -130,11 +130,15 @@ Object.assign(translations.tr,{availableOnly:'Yalnızca mevcut',matchingMaterial
 Object.assign(translations.en,{galleryStockSlabs:'Slabs in stock',gallerySurfaceFinish:'Surface finish',gallerySlab:'Slab {number}',averageSize:'Average dimensions',sizeSample:'Measured on {count} slabs',galleryPhotosAvailable:'{count} slab photographs available',galleryOnePhotoAvailable:'1 slab photograph available',gallerySlabs:'Slab photos',galleryExtra:'Extra views',galleryVideos:'Videos',galleryJumpView:'Jump to view',galleryJumpPhoto:'Jump to photo',galleryVideoInDrive:'Watch in Google Drive',galleryMoreActions:'More actions',galleryWeightBasis:'How weight is estimated',saveToMyList:'Save to My List',savedToMyList:'Saved to My List'});
 Object.assign(translations.tr,{galleryStockSlabs:'Stoktaki plaka',gallerySurfaceFinish:'Yüzey işlemi',gallerySlab:'Plaka {number}',averageSize:'Ortalama ölçüler',sizeSample:'{count} plakada ölçüldü',galleryPhotosAvailable:'{count} plaka fotoğrafı var',galleryOnePhotoAvailable:'1 plaka fotoğrafı var',gallerySlabs:'Plaka fotoğrafları',galleryExtra:'Ek görünümler',galleryVideos:'Videolar',galleryJumpView:'Görünüme git',galleryJumpPhoto:'Fotoğrafa git',galleryVideoInDrive:'Google Drive’da izle',galleryMoreActions:'Diğer işlemler',galleryWeightBasis:'Ağırlık nasıl hesaplanır',saveToMyList:'Listeme kaydet',savedToMyList:'Listeme kaydedildi'});
 Object.assign(translations.en,{
+  sold:'Sold',soldTiming:'Awaiting loading',soldNote:'Sold and awaiting loading. Ask us about similar stock.',
+  soldListNote:'Sold and awaiting loading. Excluded from quotes and containers.',
   upcoming:'Upcoming',upcomingNote:'Upcoming. This lot is not in stock. Ask Lucra about pricing and availability.',listedSlabs:'Listed slabs',
   production:'In production',plannedSlabs:'Planned slabs',patternFilter:'Pattern',allPatterns:'All patterns',intensityFilter:'Visual intensity',allIntensities:'All intensities',
   productionTiming:'Ask about quantities and timing',productionNote:'In production. Contact Lucra to confirm quantities and timing.',
 });
 Object.assign(translations.tr,{
+  sold:'Satıldı',soldTiming:'Yükleme bekliyor',soldNote:'Satıldı ve yükleme bekliyor. Benzer stoklar için bize ulaşın.',
+  soldListNote:'Satıldı ve yükleme bekliyor. Tekliflere ve konteynerlere dahil edilmez.',
   upcoming:'Yakında',upcomingNote:'Yakında. Bu lot şu anda stokta değil. Fiyat ve temin süresi için Lucra ile iletişime geçin.',listedSlabs:'Listelenen plaka',
   production:'Üretimde',plannedSlabs:'Planlanan plaka',patternFilter:'Desen',allPatterns:'Tüm desenler',intensityFilter:'Görsel yoğunluk',allIntensities:'Tüm yoğunluklar',
   productionTiming:'Adet ve teslim süresini sorun',productionNote:'Üretimde. Adet ve teslim süresini Lucra ile teyit edin.',
@@ -151,7 +155,8 @@ Object.assign(translations.tr,{searchPlaceholder:'Taş, renk veya blok ara',more
 const bookmarkIcon='<svg class="preview-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.5z"/></svg>';
 const lotStatus=window.LucraLotMetadata.status;
 const enquiryOnly=window.LucraContainerCore.enquiryOnly;
-const availabilityNote=lot=>t(lot.upcoming?'upcomingNote':'productionNote');
+const availabilityNoteKey=lot=>lot.sold?'soldNote':lot.upcoming?'upcomingNote':'productionNote';
+const availabilityNote=lot=>t(availabilityNoteKey(lot));
 const availableLot=lot=>lotStatus(lot)==='available';
 const statusLabel=lot=>t(lotStatus(lot));
 const statusEnglish=lot=>translations.en[lotStatus(lot)];
@@ -258,6 +263,7 @@ const colourFilter=document.querySelector('#colourFilter');
 const patternFilter=document.querySelector('#patternFilter');
 const intensityFilter=document.querySelector('#intensityFilter');
 const catalogueFacetFields={surfaceFilter,bookmatchFilter,thicknessFilter,colourFilter,patternFilter,intensityFilter};
+const soldFilter=document.querySelector('.filter[data-filter="sold"]');
 const upcomingFilter=document.querySelector('.filter[data-filter="upcoming"]');
 const productionFilter=document.querySelector('.filter[data-filter="production"]');
 const advancedFiltersToggle=document.querySelector('#advancedFiltersToggle');
@@ -458,7 +464,7 @@ function filteredProducts(query=search.value,partial=false){
     const positions=new Map([...sharedCollectionKeys].map((key,index)=>[key,index]));
     return visible.sort((a,b)=>byColour(a,b)||positions.get(productKey(a))-positions.get(productKey(b)));
   }
-  const stockOrder=lot=>lot.inProduction?2:lot.upcoming?1:0;
+  const stockOrder=lot=>lot.inProduction?3:lot.upcoming?2:lot.sold?1:0;
   const sorted=compare=>visible.sort((a,b)=>
     byColour(a,b)||stockOrder(a)-stockOrder(b)||compare(a,b));
   if(order==='recommended'){
@@ -773,6 +779,7 @@ function renderSalesDashboard(visible){
     [t('shownBundles'),dashboardVisible.length],
     [t('available'),dashboardVisible.filter(availableLot).length],
     [t('reserved'),dashboardVisible.filter(product=>product.reserved).length],
+    ...(!soldFilter.hidden ? [[t('sold'),dashboardVisible.filter(product=>product.sold).length]] : []),
     ...(!upcomingFilter.hidden ? [[t('upcoming'),dashboardVisible.filter(product=>product.upcoming).length]] : []),
     ...(!productionFilter.hidden ? [[t('production'),dashboardVisible.filter(product=>product.inProduction).length]] : []),
     [t(dashboardVisible.some(p=>p.pcs==null)?'knownSlabs':'slabs'),totalSlabs||'—'],
@@ -893,7 +900,7 @@ function renderPresentationCollection(){
   presentationCollectionItems.querySelectorAll('.collection-review-remove').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();togglePresentationSelection(button.dataset.productId,false)}));
   sharePresentationCollectionButton.disabled=selected.length===0;
   openPresentationCollectionButton.disabled=selected.length===0;
-  requestPresentationQuoteButton.disabled=selected.length===0;
+  requestPresentationQuoteButton.disabled=!selected.some(product=>!product.sold);
   openPresentationCollectionButton.dataset.url=selected.length?publicCustomerCollectionUrl(selected,customerCollectionTitle):'';
   copyPresentationCollectionSummaryButton.disabled=selected.length===0;
   printPresentationCollectionButton.disabled=selected.length===0;
@@ -1077,6 +1084,8 @@ let facetInventory;
 function populateSurfaceFilter(){
   if(facetInventory===products)return;
   facetInventory=products;
+  soldFilter.hidden=!scopedStock().some(product=>product.sold);
+  if(soldFilter.hidden&&currentFilter==='sold')setCatalogStatusFilter('all');
   upcomingFilter.hidden=!scopedStock().some(product=>product.upcoming);
   if(upcomingFilter.hidden&&currentFilter==='upcoming')setCatalogStatusFilter('all');
   productionFilter.hidden=!scopedStock().some(product=>product.inProduction);
@@ -1108,7 +1117,7 @@ function productSurfaceLabel(product){
 }
 function productSummary(product){
   const packing=packingListSummary(product),media=productMediaSummary(product);
-  return `${product.name} ${product.code} — ${statusEnglish(product)}\n${product.upcoming?'Availability':'Stock'}: ${productStock(product)}\nApprox. weight: ${productWeightLabel(product)}\nWeight basis: ${productWeightAssumption(product)}\nSurface: ${productSurfaceLabel(product)}\nSizes: ${productDimensions(product)}\nPacking list: ${packing.label} (${packing.detail})\nMedia: ${media.label} (${media.detail})\nDrive: ${productDriveUrl(product)}`;
+  return `${product.name} ${product.code} — ${statusEnglish(product)}\n${product.sold?'Listed quantity':product.upcoming?'Availability':'Stock'}: ${productStock(product)}\nApprox. weight: ${productWeightLabel(product)}\nWeight basis: ${productWeightAssumption(product)}\nSurface: ${productSurfaceLabel(product)}\nSizes: ${productDimensions(product)}\nPacking list: ${packing.label} (${packing.detail})\nMedia: ${media.label} (${media.detail})\nDrive: ${productDriveUrl(product)}`;
 }
 function shortlistSummary(title='Lucra Marble shortlist'){
   return [title,...selectedProducts().map((product,index)=>`${index+1}. ${productSummary(product)}`)].join('\n\n');
@@ -1121,7 +1130,7 @@ function customerProductSummary(product,usePublicLink=false,includeDrive=false){
   return [
     `Lucra Marble · ${product.name}${code}`,
     product.reserved?'Currently reserved':statusEnglish(product),
-    product.upcoming?translations.en.upcomingNote:`Stock: ${stock}${area}`,
+    product.sold?translations.en.soldTiming:product.upcoming?translations.en.upcomingNote:`Stock: ${stock}${area}`,
     `Approx. weight: ${productWeightLabel(product)}`,
     `Weight basis: ${productWeightAssumption(product)}`,
     `Surface: ${productSurfaceLabel(product)}`,
@@ -1249,6 +1258,7 @@ shortlistQuoteForm.addEventListener('input',event=>{
 });
 
 function openShortlistQuoteDialog(records=selectedPresentationProducts(), options={}){
+  records=records.filter(product=>!product.sold);
   if(!records.length||shortlistQuoteDialog.open)return;
   quoteRequestRecords=records;
   quoteContext=options;
@@ -1392,7 +1402,13 @@ async function shareCustomerProduct(){
   }
   await copyText(summary,shareProductButton,t('copied'));
 }
+function askSimilarStock(product){
+    openWhatsApp(language==='tr'
+      ? `Merhaba, ${product.name}${productBlockLabel(product)?` (${productBlockLabel(product)})`:''} lotuna benzer mevcut stoklar hakkında bilgi alabilir miyim?`
+      : `Hello, could you tell me about available stock similar to ${product.name}${productBlockLabel(product)?` (${productBlockLabel(product)})`:''}?`);
+}
 function requestProductQuote(){
+  if(currentProduct?.sold)return askSimilarStock(currentProduct);
   if(currentProduct)openShortlistQuoteDialog([currentProduct],{photo:photoUrl(currentProduct)});
 }
 async function shareCustomerCollection(){
@@ -1498,7 +1514,7 @@ function updateCatalogCardImage(card,product,direction){
 }
 
 function setCatalogStatusFilter(value){
-  if(!['all','available','reserved','upcoming','production','recent'].includes(value) || (value==='upcoming'&&upcomingFilter.hidden) || (value==='production'&&productionFilter.hidden))value='all';
+  if(!['all','available','reserved','sold','upcoming','production','recent'].includes(value) || (value==='sold'&&soldFilter.hidden) || (value==='upcoming'&&upcomingFilter.hidden) || (value==='production'&&productionFilter.hidden))value='all';
   currentFilter=value;
   document.querySelectorAll('.filter').forEach(filter=>{
     const active=filter.dataset.filter===value;
@@ -1673,10 +1689,12 @@ function render(){
   const match=catalogueSearch().match(search.value);
   const resultLabel=match.groupOnly?'matchingMaterialGroup':'filteredResults';
   const availableCount=visible.filter(availableLot).length;
+  const sold=visible.filter(lot=>lot.sold).length;
   const upcoming=visible.filter(lot=>lot.upcoming).length;
   const producing=visible.filter(lot=>lot.inProduction).length;
   const statusCounts=[
-    availableCount || (!producing && !upcoming) ? `${availableCount} ${t('available').toLocaleLowerCase(language)}` : '',
+    availableCount || (!producing && !upcoming && !sold) ? `${availableCount} ${t('available').toLocaleLowerCase(language)}` : '',
+    sold ? `${sold} ${t('sold').toLocaleLowerCase(language)}` : '',
     upcoming ? `${upcoming} ${t('upcoming').toLocaleLowerCase(language)}` : '',
     producing ? `${producing} ${t('production').toLocaleLowerCase(language)}` : '',
   ].filter(Boolean);
@@ -1735,13 +1753,13 @@ function catalogCardMarkup(p,index,columns,sizes){
       </div>
       <div class="stock-line">
         <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(galleryLabel)}"><span class="card-name">${escapeHtml(p.name)}</span> <span class="card-code"${code?'':' hidden'}>${escapeHtml(code)}</span></a></h3></div>
-        <p class="card-meta">${escapeHtml(enquiryOnly(p) ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
+        <p class="card-meta">${escapeHtml(p.sold ? t('soldTiming') : enquiryOnly(p) ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
         ${window.LucraContainerCart?.photo(productKey(p)) || ''}
       </div>
       <p class="fit-label" hidden></p>
       <p class="card-specs">${escapeHtml(specifications)}</p>
       ${p.extraImageCount||p.videos?.length?`<p class="card-media-meta">${escapeHtml([p.extraImageCount?countLabel(p.extraImageCount,'extraView','extraViews'):'',p.videos?.length?countLabel(p.videos.length,'video','videos'):''].filter(Boolean).join(' · '))}</p>`:''}
-      <div class="card-actions">${enquiryOnly(p)?`<button type="button" class="secondary production-enquiry">${escapeHtml(t('requestQuote'))}</button>`:p.reserved?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:''}</div>
+      <div class="card-actions">${enquiryOnly(p)&&!p.sold?`<button type="button" class="secondary production-enquiry">${escapeHtml(t('requestQuote'))}</button>`:p.reserved||p.sold?`<button type="button" class="secondary similar-stock">${escapeHtml(t('similarStock'))}</button>`:''}</div>
     </div>
   </article>`;
 }
@@ -1820,9 +1838,7 @@ grid.addEventListener('click',event=>{
   }else if(button.matches('.production-enquiry')){
     openShortlistQuoteDialog([product]);
   }else if(button.matches('.similar-stock')){
-    openWhatsApp(language==='tr'
-      ? `Merhaba, ${product.name}${productBlockLabel(product)?` (${productBlockLabel(product)})`:''} lotuna benzer mevcut stoklar hakkında bilgi alabilir miyim?`
-      : `Hello, could you tell me about available stock similar to ${product.name}${productBlockLabel(product)?` (${productBlockLabel(product)})`:''}?`);
+    askSimilarStock(product);
   }
 });
 
@@ -2046,10 +2062,14 @@ function openProduct(id){
   const product=currentProduct;
   const note=document.querySelector('#productionDetails');
   note.hidden=!enquiryOnly(product);
-  note.dataset.i18n=product.upcoming?'upcomingNote':'productionNote';
+  note.dataset.i18n=availabilityNoteKey(product);
+  const quoteButton=document.querySelector('#requestQuote');
+  quoteButton.dataset.i18n=product.sold?'similarStock':'requestQuote';
+  quoteButton.textContent=t(quoteButton.dataset.i18n);
+  document.querySelector('#whatsappProduct').hidden=Boolean(product.sold);
   note.textContent=availabilityNote(product);
   const stockCaption=document.querySelector('#dialogPcs').previousElementSibling;
-  stockCaption.dataset.i18n=product.upcoming?'listedSlabs':product.inProduction?'plannedSlabs':'galleryStockSlabs';
+  stockCaption.dataset.i18n=product.sold||product.upcoming?'listedSlabs':product.inProduction?'plannedSlabs':'galleryStockSlabs';
   stockCaption.textContent=t(stockCaption.dataset.i18n);
   stockCaption.closest('.specs').hidden=false;
   document.querySelector('#dialogPcs').textContent=product.pcs!=null?String(product.pcs):t('countUnavailable');
@@ -2461,6 +2481,8 @@ photoShareButton.addEventListener('click',async()=>{
 function lotQuestion(product){
   const name=[product.name,productBlockLabel(product)?product.code:''].filter(Boolean).join(' ');
   const tr=language==='tr';
+  if(product.sold)return [tr?`Merhaba Lucra, satılan ${name} lotuna benzer stok var mı?`:
+    `Hi Lucra, do you have available stock similar to ${name}?`,photoUrl(product)].join('\n');
   const item=product.upcoming?(tr?'temin süresini, adedi ve kalınlığı':'availability, quantity and thickness'):
     product.inProduction?(tr?'üretim süresini, adedi ve kalınlığı':'production timing, quantity and thickness'):
     product.reserved?(tr?'rezervasyon durumunu ve kalınlığı':'the reservation status and thickness'):
