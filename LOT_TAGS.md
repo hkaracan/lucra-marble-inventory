@@ -57,3 +57,9 @@ node --test tests/*.test.cjs ui/*.test.cjs
 The first command validates the list, generates `ui/lot-tags.js` and updates the script version in both HTML entry points. The check is read-only. Without an inventory path, validation checks the vocabulary and generated files only. Review and commit these files together. There is no automatic publishing step.
 
 Colour, pattern and intensity appear in Filters, lot details and comparison only when the relevant values exist. Each selection matches any of the corresponding values for that lot. Different filters combine. Clearing them brings untagged lots back into view. Material categories, including Other, remain independent.
+
+## Temporary customer hold
+
+The customer catalogue excludes Bluetta Iceberg by material name, including numbered children of the group. It remains in the full inventory used by sales. The hold is independent of availability and does not change Drive. Remove the name from customerHolds in ui/lot-metadata.js in both branches and update the matching tests and asset versions to relist it.
+
+The scheduled deployment builds data/catalogue.json from the validated inventory before staging beta. This controls product listings only. The full source snapshot used by sales and pre-existing Drive links retain their original access settings.

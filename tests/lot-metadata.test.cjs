@@ -202,3 +202,22 @@ test('Z positions are quote-only across syncs, even with complete packing data',
   assert.ok(shipment.plans.every(plan=>!plan.units.length));
   assert.equal(state.lots.length,1);
 });
+
+test('customer hold follows the material across syncs without changing sales inventory', () => {
+  const source = {syncedAt:'2026-12-21T10:30:00Z', report:{bundles:6}, syncHistory:[{name:'Bluetta Iceberg'}], products:[
+    {groupName:'BLUETTA ICEBERG',folderName:'Z01 - 7446',name:'Z01',folderId:'first'},
+    {groupName:'Bluetta   Iceberg',folderName:'99 - NEW',reserved:true,folderId:'new'},
+    {folderName:'Reserved Bluetta-Iceberg M6984',folderId:'third'},
+    {name:'Bluetta Icebergs',folderId:'fourth'},
+    {name:'Onyx 5508',code:'K5508',folderId:'keep'},
+    {groupName:'Other material',folderName:'Z15 - 10000',folderId:'another'}
+  ]};
+  const before=JSON.stringify(source);
+  const customer=tags.customerSnapshot(source);
+  assert.deepEqual(customer,{syncedAt:source.syncedAt,products:source.products.slice(4)});
+  assert.equal(JSON.stringify(source),before);
+  assert.deepEqual(tags.customerSnapshot(customer),customer);
+  assert.equal(tags.status(tags.apply(customer.products,[])[1]),'upcoming');
+  assert.equal(tags.apply(source.products,[]).length,6);
+  assert.equal(tags.onCustomerHold('Iceberg White'),false);
+});

@@ -63,6 +63,9 @@ jobs:
       - name: Validate catalogue before deployment
         run: python validate_catalogue.py --previous /tmp/lucra-previous-inventory.json
 
+      - name: Build customer catalogue
+        run: node tools/customer-catalogue.cjs
+
       - name: Add sync report to job summary
         run: |
           python - <<'PY'

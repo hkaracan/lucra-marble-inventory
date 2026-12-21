@@ -7,6 +7,7 @@ const playwright = require('playwright');
 const root = path.resolve(__dirname, '..');
 const origin = 'http://127.0.0.1:8137/';
 const inventory = JSON.parse(fs.readFileSync(process.env.INVENTORY || path.join(root, 'data/inventory.json')));
+const customerLots = require('../ui/lot-metadata.js').customerSnapshot(inventory).products;
 const widths = [[320,568], [390,844], [430,932], [844,390], [768,1024], [1024,768], [1280,800], [1440,900], [2560,1440]];
 const engines = process.argv.slice(2);
 const output = process.env.SCREENS;
@@ -79,7 +80,8 @@ async function layout(browser, engine, width, height) {
   const {page:p,close} = await open(browser,width,height);
   const label = engine+'-'+width;
   await checkSize(p,label);
-  assert.equal(await p.locator('.card').count(),inventory.products.length);
+  assert.equal(await p.locator('.card').count(),customerLots.length);
+  assert.equal(await p.locator('.card').filter({hasText:/bluetta\s+iceberg/i}).count(),0);
   const columns = Number(await p.locator('body').getAttribute('data-preview-columns'));
   assert.ok(await p.evaluate(count=>[...document.querySelectorAll('.card')].every((card,i)=>{
     const img = card.querySelector('img');
@@ -280,7 +282,7 @@ async function journey(browser,engine,width,height) {
   const lot = cards.filter({hasText:'K6235'}).first();
   await search.fill('missing-lot-999999999');
   await p.locator('#emptyClearFilters').click();
-  assert.equal(await cards.count(),inventory.products.length);
+  assert.equal(await cards.count(),customerLots.length);
   const before = await lot.elementHandle();
   await search.fill('K 6235');
   await search.blur();
@@ -433,7 +435,7 @@ async function statusChecks(browser,width) {
   assert.equal(order[0],0);
   assert.equal(order.at(-1),3);
   assert.deepEqual(order,[...order].sort());
-  const expected=inventory.products.filter(lot=>/^\s*Z\d+[-–—\s_]/i.test(lot.folderName) && !lot.reserved);
+  const expected=customerLots.filter(lot=>/^\s*Z\d+[-–—\s_]/i.test(lot.folderName) && !lot.reserved);
   if(expected.length){
     const upcoming=p.locator('.card:has(.status-badge.upcoming)');
     assert.equal(await upcoming.count(),expected.length);
