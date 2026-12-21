@@ -201,7 +201,7 @@
     const empty = core.planShipment({containers:[core.nextContainerConfig(state)], lots:[]},products).plans[0];
     const fitsNew = core.suggestionCheck(empty);
     for (const [id, lot] of products) {
-      if (lot.inProduction || !lot.units.length || quantity(id) >= lot.units.length) continue;
+      if (core.enquiryOnly(lot) || !lot.units.length || quantity(id) >= lot.units.length) continue;
       const pool = shipment.available.get(id) ?? lot.units.slice(quantity(id));
       if (!pool.length) continue;
       let target = active;

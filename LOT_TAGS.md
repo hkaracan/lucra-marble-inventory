@@ -6,11 +6,14 @@ The catalogue uses [lot-tags.json](lot-tags.json) for confirmed lot details. Kee
 
 Every lot has one availability status. Recently added is a separate way of browsing by arrival date.
 
-- **Available** is the default when the inventory has no reservation and the owner has no production flag.
+- **Available** is the default for lots without any of the statuses below.
+- **Upcoming** marks lots sold by Lucra outside current stock. The site recognises a leading Z followed by a numbered position in the source folder, such as Z04 - K2015. It checks the marker after each sync. Customers can save, compare, share and request quotes. Upcoming lots are excluded from available counts and container plans. Existing reservations and explicit production assignments take priority.
 - **Reserved** follows the existing reservation in the inventory. It takes priority over a production flag and keeps the existing reservation confirmation process.
 - **In production** is an explicit owner decision for one lot. Customers can save, compare, share and request a quote. These lots do not count as available or enter container plans. A saved plan with a production lot flags it for review and retains its reference. No delivery date is inferred.
 
 The initial production entry is **Euromosa Garden Production**. **Euromosa Garden K5955** remains available. When production finishes, remove the `inProduction` property after confirmation. Keep verified visual fields if present. If the flag was the only property besides the ID and verification, remove that entire entry. Rebuild the browser data as described below. No Drive edit is needed.
+
+The catalogue capitalises each word of the material name for display. Bluetta Iceberg takes its name from the parent and retains the actual block number and bundle range. Source folders and stable IDs stay unchanged.
 
 ## Review a lot
 

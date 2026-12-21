@@ -34,7 +34,7 @@ if (args.includes('--inventory')) {
     if (matches.length !== 1) throw Error(entry.id + ': expected one matching stable ID, found ' + matches.length);
     if (entry.inProduction && matches[0].reserved) console.warn(entry.id + ': reservation takes precedence. Review production status.');
   }
-  const counts = {available:0, reserved:0, production:0};
+  const counts = {available:0, reserved:0, upcoming:0, production:0};
   for (const lot of tagged) counts[tags.status(lot)]++;
   const covered = tagged.filter(lot => lot.colourTags.length || lot.patternTags.length || lot.visualIntensity).length;
   console.log('Visual coverage ' + covered + '/' + tagged.length, counts);

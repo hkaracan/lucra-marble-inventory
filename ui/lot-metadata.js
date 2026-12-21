@@ -8,7 +8,9 @@
   const intensities = ['Subtle','Moderate','Dramatic'];
   const allowed = new Set(['id','family','baseColour','veinColours','verified','inProduction','colours','patterns','intensity']);
   const identity = lot => lot.stableFolderId || lot.folderId;
-  const status = lot => lot.reserved ? 'reserved' : lot.inProduction ? 'production' : 'available';
+  const status = lot => lot.reserved ? 'reserved' : lot.inProduction ? 'production' : lot.upcoming ? 'upcoming' : 'available';
+  // The leading Z marks a non-stock lot. Test the source before formatting its public block.
+  const hasUpcomingMarker = lot => /^\s*z\d+(?=$|[\s_–—-])/i.test(lot.folderName || lot.name || '');
 
   const familyKey = name => String(name || '').normalize('NFKD').toLowerCase()
     .replace(/\p{M}/gu,'').replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ').trim();
@@ -90,6 +92,7 @@
       return {
         ...lot, baseColour, veinColours,
         inProduction: !lot.reserved && entry?.inProduction === true,
+        upcoming: !lot.reserved && !entry?.inProduction && hasUpcomingMarker(lot),
         colourTags: [...new Set([...legacy,...(baseColour ? [baseColour] : []),...veinColours])],
         patternTags: patterns.filter(v => (entry?.patterns || lot.patternTags || []).includes(v)),
         visualIntensity: entry?.intensity || (intensities.includes(lot.visualIntensity) ? lot.visualIntensity : null),

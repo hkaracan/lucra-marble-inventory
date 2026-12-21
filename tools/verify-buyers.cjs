@@ -132,7 +132,7 @@ async function compactHeader(browser,engine,width) {
   if(!phone){
     await p.click('#quickAvailable');
     assert.equal(await p.getAttribute('[data-filter=available]','aria-pressed'),'true');
-    assert.equal(await p.locator('.card').count(),await p.evaluate(()=>products.filter(l=>!l.reserved&&!l.inProduction).length));
+    assert.equal(await p.locator('.card').count(),await p.evaluate(()=>products.filter(l=>availableLot(l)).length));
     await p.click('#quickAvailable');
     assert.equal(await p.locator('.card').count(),inventory.products.length);
   }
@@ -254,7 +254,7 @@ async function realStock(browser,engine) {
   const {page:p,close}=await open(browser,1440,900);
   const search=async query=>{await p.fill('#searchInput',query);await p.locator('#searchInput').blur();};
   const stock=await p.evaluate(()=>products.map(l=>({
-    available:!l.reserved&&!l.inProduction,category:l.materialCategory,colours:[l.baseColour,...l.veinColours]
+    available:availableLot(l),category:l.materialCategory,colours:[l.baseColour,...l.veinColours]
   })));
   const matches=(colour,available=false)=>stock.filter(l=>l.colours.includes(colour)&&(!available||l.available)).length;
   assert.equal(await p.locator('.card-specs').filter({hasText:'cm avg.'}).count(),inventory.products.filter(l=>l.dimensions?.length).length);

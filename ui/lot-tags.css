@@ -5,6 +5,12 @@ body:not(.sales-mode) .card .status-badge.production,
 .print-sheet-status.production,.comparison-status.production {
   background:#e8effe;color:#254a86
 }
+body:not(.sales-mode) .card .status-badge.upcoming,
+#productDialog #dialogStatus.upcoming,.sales-status.upcoming,
+.print-sheet-status.upcoming,.comparison-status.upcoming {
+  background:#f2edfb;color:#61468b
+}
+#productionDetails[data-i18n="upcomingNote"] {background:#f7f4fc;color:#61468b}
 #productionDetails {
   margin:8px 0 12px;padding:12px 14px;border-radius:12px;
   color:#254a86;background:#f0f5ff;font-size:14px;line-height:1.5
@@ -23,15 +29,15 @@ body:not(.sales-mode) .card .status-badge.production,
 }
 .card-actions .production-enquiry:hover {background:#f2f6fe}
 @media (max-width:1024px) {
-  #previewFilters #inventoryFilters:has([data-filter="production"]:not([hidden])) {
+  #previewFilters #inventoryFilters:has(:is([data-filter="production"],[data-filter="upcoming"]):not([hidden])) {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
   }
-  #previewFilters #inventoryFilters:has([data-filter="production"]:not([hidden])) .filter {
+  #previewFilters #inventoryFilters:has(:is([data-filter="production"],[data-filter="upcoming"]):not([hidden])) .filter {
     min-width:0;max-width:100%;padding-inline:6px;white-space:normal
   }
-  #previewFilters #inventoryFilters [data-filter="recent"] {grid-column:1/-1}
+  #previewFilters #inventoryFilters:not(:has([data-filter="upcoming"]:not([hidden]))) [data-filter="recent"] {grid-column:1/-1}
   #previewFilters select:is(#patternFilter,#intensityFilter,#colourFilter) {padding-inline:8px}
-  body.mobile-preview[data-preview-columns="2"] .card .status-badge.production {
+  body.mobile-preview[data-preview-columns="2"] .card .status-badge:is(.production,.upcoming) {
     white-space:normal;text-align:center;line-height:1.2;text-wrap:balance
   }
 }

@@ -463,15 +463,37 @@ async function statusChecks(browser,width) {
   const {page:p,close} = await open(browser,width,844);
   assert.equal(await p.locator('#sortSelect').inputValue(),'recommended');
   const order=await p.locator('.card .status-badge').evaluateAll(nodes=>nodes.map(node=>
-    node.classList.contains('production') ? 2 : node.classList.contains('reserved') ? 1 : 0));
+    node.classList.contains('production') ? 3 : node.classList.contains('upcoming') ? 2 : node.classList.contains('reserved') ? 1 : 0));
   assert.equal(order[0],0);
-  assert.equal(order.at(-1),2);
+  assert.equal(order.at(-1),3);
   assert.deepEqual(order,[...order].sort());
+  const expected=inventory.products.filter(lot=>/^\s*Z\d+[-–—\s_]/i.test(lot.folderName) && !lot.reserved);
+  if(expected.length){
+    const upcoming=p.locator('.card:has(.status-badge.upcoming)');
+    assert.equal(await upcoming.count(),expected.length);
+    assert.equal(await upcoming.locator('[data-cb-id], [data-photo-lot]').count(),0);
+    if(!await p.locator('[data-filter=upcoming]').isVisible())await p.click('#advancedFiltersToggle');
+    await p.click('[data-filter=upcoming]');
+    if(width<=1024)await p.click('#previewApply');
+    await settle(p);
+    assert.equal(await p.locator('.card').count(),expected.length);
+    const link=upcoming.first().locator('.card-product-link');
+    await link.click();
+    await p.locator('#productDialog[open]').waitFor();
+    assert.match(await p.locator('#productionDetails').innerText(),/not in stock/);
+    assert.equal(await p.locator('#productDialog [data-photo-lot], #addContainerLot button').count(),0);
+    await dismiss(p,'#productDialog');
+    if(!await p.locator('[data-filter=all]').isVisible())await p.click('#advancedFiltersToggle');
+    await p.click('#inventoryFilters [data-filter=all]');
+    if(width<=1024)await p.click('#previewApply');
+    await settle(p);
+  }
   const sort=p.locator('#sortSelect');
   for(const mode of ['name','oldest','area','slabs','newest']) {
     await sort.selectOption(mode,{force:true});
-    const production=await p.locator('.card .status-badge').evaluateAll(nodes=>nodes.map(node=>node.classList.contains('production')));
-    assert.deepEqual(production,order.map(rank=>rank===2),mode);
+    const groups=await p.locator('.card .status-badge').evaluateAll(nodes=>nodes.map(node=>
+      node.classList.contains('production') ? 3 : node.classList.contains('upcoming') ? 2 : 0));
+    assert.deepEqual(groups,order.map(rank=>rank>1?rank:0),mode);
   }
   await p.reload();
   await p.locator('.card').first().waitFor({state:'attached'});

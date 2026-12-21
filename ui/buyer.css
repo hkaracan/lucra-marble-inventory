@@ -140,6 +140,7 @@ body #productGrid .card .lot-line :is(.status-badge,.freshness-badge) {
 #productGrid .lot-line .status-badge::before {content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
 body #productGrid .card .lot-line .status-badge.reserved {color:#965000}
 body #productGrid .card .lot-line .status-badge.production {color:#345793}
+body #productGrid .card .lot-line .status-badge.upcoming {color:#61468b;background:none}
 body #productGrid .card .lot-line .freshness-badge {margin-left:auto;gap:4px;color:#3358a0;font-weight:600;white-space:nowrap;pointer-events:none}
 body #productGrid .card .lot-line .freshness-badge.new {color:#52678b}
 #productGrid .lot-line .freshness-badge svg {width:14px;height:14px;flex:none}

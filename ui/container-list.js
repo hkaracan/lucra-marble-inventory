@@ -134,7 +134,7 @@
           stopCalculation();
           fallbackTimer = setTimeout(runLocally,0);
         });
-        const lots = new Map([...products].map(([id,{ units,reserved,inProduction,example }]) => [id,{ units,reserved,inProduction,example }]));
+        const lots = new Map([...products].map(([id,{ units,reserved,inProduction,upcoming,example }]) => [id,{ units,reserved,inProduction,upcoming,example }]));
         calculation.postMessage({ base:state,lots,amounts });
         return;
       } catch { stopCalculation(); }
@@ -173,6 +173,7 @@
       const max = available(id);
       const inPlan = target === 'existing' && lot ? core.quantity(saved,id,lot) : 0;
       const reason = record?.inProduction ? 'In production · ask Lucra about timing'
+        : record?.upcoming ? 'Upcoming · ask Lucra about availability'
         : record?.reserved ? 'Reserved · review availability in Container Builder'
         : !lot?.units.length ? 'Bundle estimate unavailable'
         : `${plural(max,'estimated bundle')} available to add${inPlan ? ` · ${plural(inPlan,'bundle')} already selected` : ''}`;

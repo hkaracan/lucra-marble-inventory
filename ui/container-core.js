@@ -16,8 +16,10 @@
       Number.isFinite(side) && side > longest ? side : longest, 0) * 10;
   }
 
+  const enquiryOnly = lot => Boolean(lot?.inProduction || lot?.upcoming);
+
   function bundlePlan(lot) {
-    if (lot.inProduction) return [];
+    if (enquiryOnly(lot)) return [];
     const count = Number(lot.pcs);
     if (!Number.isInteger(count) || count < 1 || count > 10000) return [];
     const rows = lot.lines || [];
@@ -589,7 +591,7 @@
     for (const item of state.lots) {
       const lot = products.get(item.id);
       if (!lot || (lot.reserved && !item.includeReserved) || !lot.units.length) {
-        const reason = !lot ? 'Lot unavailable' : lot.inProduction ? 'In production' : lot.reserved && !item.includeReserved ? 'Reserved lot needs confirmation' : 'Bundle split needs review';
+        const reason = !lot ? 'Lot unavailable' : lot.inProduction ? 'In production' : lot.upcoming ? 'Upcoming' : lot.reserved && !item.includeReserved ? 'Reserved lot needs confirmation' : 'Bundle split needs review';
         unplaced.push({ lotId: item.id, count: item.qty, reason });
         continue;
       }
@@ -752,7 +754,7 @@
     return { shipment: removeEmptyContainers(state, products, planShipment(state, products)), changed };
   }
 
-  const api = { packing, equipment, bundlePlan, arrange, zipperGeometry, draftKey, standard, positive, securingKg, restoreDraft, indexLots, quantity, setQuantity, needsReservedConfirmation, fits, suggestionCheck, planShipment, planSavedShipment, planAfterBundleChange, rememberPlacements, findBundleMove, moveBundles, optimizeShipment, nextContainerConfig, applyFitAlternative, spaceUsage };
+  const api = { packing, equipment, enquiryOnly, bundlePlan, arrange, zipperGeometry, draftKey, standard, positive, securingKg, restoreDraft, indexLots, quantity, setQuantity, needsReservedConfirmation, fits, suggestionCheck, planShipment, planSavedShipment, planAfterBundleChange, rememberPlacements, findBundleMove, moveBundles, optimizeShipment, nextContainerConfig, applyFitAlternative, spaceUsage };
   if (typeof module === 'object') module.exports = api;
   else root.LucraContainerCore = api;
 })(globalThis);
