@@ -82,3 +82,9 @@ A verified block's colour assignment replaces the family's colours as a set. Omi
 A whole-word folder rule requires explicit approval, for example `{"verified":true,"folderColour":"Grey","excludeFamilies":["Example Stone"]}`. Use canonical names in the exception list. It applies only after lot and family checks, when exactly one distinct English colour is present. No such rule is enabled initially. Translations are search aliases only.
 
 Typed colour searches automatically include accents. Base matches appear first, then lots matching only by vein colour. The selected sort applies inside each group. A lot matching several colours appears once, with a base match taking priority. Manual swatches filter by base unless the vein option is enabled. Manual filters still narrow typed search results. Patterns and intensity remain separate filters. After each edit, run the generation and validation commands above, then regenerate the review sheet to check coverage.
+
+## Temporary customer hold
+
+The customer catalogue excludes Bluetta Iceberg by material name, including numbered children of the group. It remains in the full inventory used by sales. The hold is independent of availability and does not change Drive. Remove the name from customerHolds in ui/lot-metadata.js in both branches and update the matching tests and asset versions to relist it.
+
+The scheduled deployment builds data/catalogue.json from the validated inventory before staging beta. This controls product listings only. The full source snapshot used by sales and pre-existing Drive links retain their original access settings.

@@ -65,7 +65,10 @@ function previewSavedChanges(records, inventory) {
       else if (product && !product.reserved) records.set(key, {...record, reserved:false, name:product.name, code:product.code});
     }
     persist();
-    const changes = previewSavedChanges([...records.values()], live.map(product => ({key:productKey(product), name:product.name, code:product.code, reserved:product.reserved})));
+    // A previously saved title can persist locally after a temporary unlisting.
+    const notices = [...records.values()].filter(record =>
+      salesUnlocked || !window.LucraLotMetadata.onCustomerHold(record.name));
+    const changes = previewSavedChanges(notices, live.map(product => ({key:productKey(product), name:product.name, code:product.code, reserved:product.reserved})));
     const reserved = changes.filter(change => change.kind !== 'missing');
     const missing = changes.filter(change => change.kind === 'missing');
     const reservedMarkup = reserved.length ? `<details class="preview-reserved-notice"><summary>${reserved.length} reserved ${reserved.length === 1 ? 'lot' : 'lots'} · Confirm availability</summary><div>${reserved.map(change => `<p><strong>${escapeHtml(change.name)}${change.code ? ` · ${escapeHtml(change.code)}` : ''}</strong><span>${change.kind === 'newly-reserved' ? 'Now reserved. ' : ''}Ask Lucra to confirm availability.</span></p>`).join('')}</div></details>` : '';

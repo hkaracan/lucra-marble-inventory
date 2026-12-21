@@ -5,6 +5,7 @@ const path = require('node:path');
 const playwright = require('playwright');
 const {open, checkSize, dismiss, settle, inventory, origin} = require('./verify-journeys.cjs');
 const read = file => JSON.parse(fs.readFileSync(path.join(process.env.STOCK_REFERENCE,file)));
+const customerLots = require('../ui/lot-metadata.js').customerSnapshot(inventory).products;
 const expected = read('Expected-results.json');
 const fixture = read('Sample-lots.json');
 for (const lot of fixture.products) {
@@ -134,12 +135,12 @@ async function compactHeader(browser,engine,width) {
     assert.equal(await p.getAttribute('[data-filter=available]','aria-pressed'),'true');
     assert.equal(await p.locator('.card').count(),await p.evaluate(()=>products.filter(l=>availableLot(l)).length));
     await p.click('#quickAvailable');
-    assert.equal(await p.locator('.card').count(),inventory.products.length);
+    assert.equal(await p.locator('.card').count(),customerLots.length);
   }
   const active='[data-material="travertine"]';
   await p.click(active);
   const visible=await codes(p);
-  assert.ok(visible.length>0 && visible.length<inventory.products.length);
+  assert.ok(visible.length>0 && visible.length<customerLots.length);
   assert.equal(await p.isVisible('#activeFilterChips'),false);
   await input.fill('Travertine');
   await input.blur();
@@ -157,7 +158,7 @@ async function compactHeader(browser,engine,width) {
   assert.equal(await p.getAttribute(active,'aria-pressed'),'true');
   assert.deepEqual(await codes(p),visible);
   await p.click('[data-material="all"]');
-  assert.equal(await p.locator('.card').count(),inventory.products.length);
+  assert.equal(await p.locator('.card').count(),customerLots.length);
   await p.click('#advancedFiltersToggle');
   await p.setViewportSize({width:phone?1440:390,height:844});
   await p.locator('#advancedFilters').waitFor({state:'hidden'});
@@ -257,9 +258,9 @@ async function realStock(browser,engine) {
     available:availableLot(l),category:l.materialCategory,colours:[l.baseColour,...l.veinColours]
   })));
   const matches=(colour,available=false)=>stock.filter(l=>l.colours.includes(colour)&&(!available||l.available)).length;
-  assert.equal(await p.locator('.card-specs').filter({hasText:'cm avg.'}).count(),inventory.products.filter(l=>l.dimensions?.length).length);
+  assert.equal(await p.locator('.card-specs').filter({hasText:'cm avg.'}).count(),customerLots.filter(l=>l.dimensions?.length).length);
   assert.equal(await p.locator('.card-specs').filter({hasText:'Bookmatched'}).count(),
-    inventory.products.filter(l=>/bookmatch/i.test([l.finish,l.surfaceTypes].join(' '))).length);
+    customerLots.filter(l=>/bookmatch/i.test([l.finish,l.surfaceTypes].join(' '))).length);
   await search('marble');
   assert.equal((await codes(p)).length,stock.filter(l=>l.category==='marble').length);
   assert.ok((await codes(p)).includes('K2702'));
@@ -324,7 +325,7 @@ async function realStock(browser,engine) {
   await p.waitForSelector('#cbWorkspace[open]');
   assert.equal(await draft(),original);
   await close();
-  const lot=inventory.products.find(l=>l.code==='K6136');
+  const lot=customerLots.find(l=>l.code==='K6136');
   const shared=await open(browser,390,844,'?collection=drive-'+(lot.stableFolderId||lot.folderId));
   await shared.page.fill('#searchInput','grey');
   assert.deepEqual(await codes(shared.page),['K6136']);

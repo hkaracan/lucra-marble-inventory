@@ -309,6 +309,7 @@ function readSharedCollection(){
   if(!values.length)return;
   sharedCollectionActive=true;
   sharedCollectionTitle=(url.searchParams.get('title')||'').trim();
+  if(!salesUnlocked && window.LucraLotMetadata.onCustomerHold(sharedCollectionTitle))sharedCollectionTitle='';
   document.body.classList.add('shared-collection-mode');
   const keys=values.length===1?values[0].split(','):values;
   sharedCollectionKeys=new Set(keys.map(key=>key.trim()).filter(Boolean));
@@ -325,6 +326,7 @@ shortlist=new Set(Array.isArray(shortlistLists[activeShortlistName])?shortlistLi
 try{presentationSelection=new Set(JSON.parse(localStorage.getItem('lucraCustomerCollection')||'[]'))}catch(error){presentationSelection=new Set()}
 try{customerCollectionTitle=(localStorage.getItem('lucraCustomerCollectionTitle')||'').trim()}catch(error){customerCollectionTitle=''}
 if(sharedCollectionTitle)customerCollectionTitle=sharedCollectionTitle;
+if(!salesUnlocked && window.LucraLotMetadata.onCustomerHold(customerCollectionTitle))customerCollectionTitle='';
 presentationCollectionName.value=customerCollectionTitle;
 showMissingPacking.checked=showMissingPackingValue;
 if(isGithubPages){
@@ -2372,6 +2374,10 @@ function fetchPublishedScriptSnapshot(){
         let data,historyData=null,statusData=null,inventorySource='Local snapshot';
         if(salesUnlocked){
           ({data,historyData,statusData}=await fetchPublishedSnapshot());
+        }else if(isGithubPages){
+          const response=await fetch(`data/catalogue.json?ts=${Date.now()}`);
+          if(!response.ok)throw new Error('No customer catalogue');
+          data=await response.json();
         }else if(location.protocol==='file:'){
           if(!window.LUCRA_INVENTORY){
             await new Promise((resolve,reject)=>{
@@ -2410,6 +2416,12 @@ function fetchPublishedScriptSnapshot(){
           ]);
         }
         if(!Array.isArray(data?.products))throw new Error('Invalid inventory snapshot');
+        // Apply the same rule to local snapshots and older cached data before building
+        // the search index, lists, links, counts, quote options or container suggestions.
+        if(!salesUnlocked){
+          data=window.LucraLotMetadata.customerSnapshot(data);
+          historyData=statusData=null;
+        }
         const historyRuns=Array.isArray(historyData)?historyData:historyData&&Array.isArray(historyData.runs)?historyData.runs:data.syncHistory;
         syncHistory=Array.isArray(historyRuns)?historyRuns:[];
         syncState=statusData||data.syncStatus||null;
@@ -2526,6 +2538,10 @@ function openHashProduct(){
   if(!product){
     history.replaceState(history.state,'',clean);
     if(dialog.open)dialog.close();
+    // Old photo links carry the original material and block as query parameters.
+    if(!salesUnlocked && window.LucraLotMetadata.onCustomerHold(params.get('stone'))){
+      for(const key of ['stone','block','photo'])params.delete(key);
+    }
     missingReference(id,params);
     return;
   }

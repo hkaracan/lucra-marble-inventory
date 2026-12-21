@@ -14,6 +14,20 @@
 
   const familyKey = name => String(name || '').normalize('NFKD').toLowerCase()
     .replace(/\p{M}/gu,'').replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ').trim();
+
+  // Temporary customer hold. Remove the material here to restore it on the next publish.
+  // Numbered folders (Z01 etc.) get their material from the parent group.
+  const customerHolds = ['bluetta iceberg'];
+  function onCustomerHold(value) {
+    const words = ' ' + String(value || '').toLowerCase().replace(/[^a-z0-9]+/g,' ') + ' ';
+    return customerHolds.some(name => words.includes(' '+name+' ') || words.includes(' '+name+'s '));
+  }
+  function customerSnapshot({syncedAt, products}) {
+    // Only publish the catalogue fields. Staff reports and history can contain lot names.
+    return {syncedAt, products:products.filter(lot =>
+      ![lot.groupName,lot.name,lot.folderName].some(onCustomerHold))};
+  }
+
   function validate(entries) {
     if (!Array.isArray(entries)) throw Error('Expected a list of lot assignments.');
     const ids = new Set();
@@ -99,7 +113,7 @@
       };
     });
   }
-  const api = { familyKey, colours, accentColours, patterns, intensities, identity, status, validate, apply };
+  const api = { familyKey, colours, accentColours, patterns, intensities, identity, status, validate, apply, onCustomerHold, customerSnapshot };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LucraLotMetadata = api;
 })(typeof window !== 'undefined' ? window : this);
