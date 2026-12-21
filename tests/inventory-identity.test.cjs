@@ -11,6 +11,8 @@ vm.runInContext(src.slice(src.indexOf('function slugifyBundle('), src.indexOf('f
 test('Bluetta Iceberg labels use the block after the folder order and keep bundle details', () => {
   for (const [folderName,blockNumber,code] of [
     ['01 - 7446','7446','7446'], ['03 - M7626','M7626','M7626'],
+    ['Z01 - 7446','7446','7446'], ['Z04 - K2015','K2015','K2015'],
+    ['Z33 - M6984 (1-2. Bandıl)','M6984','M6984 (1-2. Bandıl)'],
     ['17 - 9018 3CM','9018','9018 3CM'], ['34 - 7197 LF','7197','7197 LF'],
     ['38 - 5062 (3-4-5. Bandıl)','5062','5062 (3-4-5. Bandıl)'],
     ['45 – m6984 (4-5. Bandıl)','M6984','M6984 (4-5. Bandıl)']
@@ -21,6 +23,7 @@ test('Bluetta Iceberg labels use the block after the folder order and keep bundl
     assert.equal(context.productKey({...lot,...label}),context.productKey(lot));
   }
   assert.equal(context.bluettaBlock({groupName:'Another stone',folderName:'01 - 7446'}),null);
+  assert.equal(context.bluettaBlock({groupName:'Bluetta Iceberg',folderName:'K2015 - 7446'}),null);
   assert.equal(context.bluettaBlock({groupName:'Bluetta Iceberg',folderName:'01 - Details'}),null);
 });
 

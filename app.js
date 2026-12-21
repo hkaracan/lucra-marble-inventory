@@ -517,11 +517,11 @@ function isKnownNebulaSourceAlias(product){
   return name==='Nebula Wave'&&folderCode==='L009'&&packingCodes.includes('L1009');
 }
 function displayProductCode(product){return isKnownNebulaSourceAlias(product)?'L1009':product?.code}
-// Bluetta's child folders start with a display order, then the actual block.
+// Bluetta's folders start with a sort position (01 or Z01), then the actual block.
 // Keep bundle ranges on the label, but index all parts by the same block number.
 function bluettaBlock(product){
   if(!/^bluetta\s+iceberg$/i.test(String(product.groupName||'').trim()))return null;
-  const match=String(product.folderName||'').trim().match(/^\d+\s*[-–—]\s*([a-z]*\d+)\b(.*)$/i);
+  const match=String(product.folderName||'').trim().match(/^z?\d+\s*[-–—]\s*([a-z]*\d+)\b(.*)$/i);
   if(!match)return null;
   const blockNumber=match[1].toUpperCase();
   return {name:'Bluetta Iceberg',blockNumber,code:blockNumber+match[2]};
