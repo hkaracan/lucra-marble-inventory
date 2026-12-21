@@ -132,7 +132,7 @@ async function compactHeader(browser,engine,width) {
   if(!phone){
     await p.click('#quickAvailable');
     assert.equal(await p.getAttribute('[data-filter=available]','aria-pressed'),'true');
-    assert.equal(await p.locator('.card').count(),54);
+    assert.equal(await p.locator('.card').count(),await p.evaluate(()=>products.filter(l=>!l.reserved&&!l.inProduction).length));
     await p.click('#quickAvailable');
     assert.equal(await p.locator('.card').count(),inventory.products.length);
   }
@@ -253,28 +253,33 @@ async function sizesAndSharing(browser,engine,width) {
 async function realStock(browser,engine) {
   const {page:p,close}=await open(browser,1440,900);
   const search=async query=>{await p.fill('#searchInput',query);await p.locator('#searchInput').blur();};
-  assert.equal(await p.locator('.card-specs').filter({hasText:'cm avg.'}).count(),64);
-  assert.equal(await p.locator('.card-specs').filter({hasText:'Bookmatched'}).count(),58);
+  const stock=await p.evaluate(()=>products.map(l=>({
+    available:!l.reserved&&!l.inProduction,category:l.materialCategory,colours:[l.baseColour,...l.veinColours]
+  })));
+  const matches=(colour,available=false)=>stock.filter(l=>l.colours.includes(colour)&&(!available||l.available)).length;
+  assert.equal(await p.locator('.card-specs').filter({hasText:'cm avg.'}).count(),inventory.products.filter(l=>l.dimensions?.length).length);
+  assert.equal(await p.locator('.card-specs').filter({hasText:'Bookmatched'}).count(),
+    inventory.products.filter(l=>/bookmatch/i.test([l.finish,l.surfaceTypes].join(' '))).length);
   await search('marble');
-  assert.equal((await codes(p)).length,55);
+  assert.equal((await codes(p)).length,stock.filter(l=>l.category==='marble').length);
   assert.ok((await codes(p)).includes('K2702'));
   assert.ok((await codes(p)).includes('K6127'));
   await search('grey');
-  assert.equal((await codes(p)).length,36);
+  assert.equal((await codes(p)).length,matches('Grey'));
   assert.equal(await p.isVisible('#nameMatchNotice'),false);
   await p.click('#advancedFiltersToggle');
   await p.click('[data-filter=available]');
-  assert.equal((await codes(p)).length,29);
+  assert.equal((await codes(p)).length,matches('Grey',true));
   await p.click('[data-filter=all]');
   await p.click('#advancedFiltersToggle');
   await search('white');
-  assert.equal((await codes(p)).length,42);
+  assert.equal((await codes(p)).length,matches('White'));
   await search('gold');
-  assert.equal((await codes(p)).length,10);
-  assert.equal(await p.locator('.card h3').first().innerText(),'Giallo Siena Dolomite');
+  assert.equal((await codes(p)).length,matches('Gold'));
+  assert.equal(await p.locator('.card h3 .card-name').first().innerText(),'Giallo Siena Dolomite');
   assert.ok((await codes(p)).includes('K5080'));
   await search('purple');
-  assert.equal(await p.locator('.card h3').innerText(),'Lilac Extra');
+  assert.match(await p.locator('.card h3 .card-name').innerText(),/^Lilac Extra$/i);
   await search('zzzzzzzz');
   assert.equal(await p.locator('#emptyState a:visible').count(),1);
   assert.match(await p.getAttribute('#emptyContactSales','href'),/zzzzzzzz/);

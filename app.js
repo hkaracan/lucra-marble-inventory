@@ -232,7 +232,8 @@ function bundleFreshness(product,referenceTime=Date.now()){
 function freshnessBadgeMarkup(product,compact=false){
   const freshness=bundleFreshness(product);
   if(!freshness||product.inProduction)return '';
-  return `<span class="${compact?'sales-':''}freshness-badge ${freshness.className}">${escapeHtml(freshness.label)}</span>`;
+  const clock=compact?'':'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8.1"/><path d="M10 5v5l3.3 2"/></svg>';
+  return `<span class="${compact?'sales-':''}freshness-badge ${freshness.className}">${clock}${escapeHtml(freshness.label)}</span>`;
 }
 let hasLoadedInventory=false, inventoryLoadState='loading';
 let products=[], currentFilter='all', currentProduct=null, imageIndex=0, syncedAt=null;
@@ -1706,18 +1707,17 @@ function catalogCardMarkup(p,index,columns,sizes){
   const image=catalogCardImage(p,slabImages,catalogIndex),cardSrc=image?.thumbSrc||image?.src;
   const hasCatalogNav=slabImages.length>1,specifications=cardSpecifications(p);
   const blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${p.blockNumber?p.code:blockLabel}`:'';
-  const blockSuffix=p.blockNumber?p.code.slice(p.blockNumber.length).trim():'';
-  const blockMarkup=`<span class="card-code" aria-label="${escapeHtml(blockLabel)}"${blockLabel?'':' hidden'}>${blockLabel?escapeHtml(p.blockNumber||p.code):''}${blockSuffix?` <span class="block-suffix">${escapeHtml(blockSuffix)}</span>`:''}</span>`;
+  const code=blockLabel?p.code:'';
+  const galleryLabel=`${t('openGallery')}: ${p.name}${code?' '+code:''}`;
   return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
     <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" src="${escapeHtml(cardSrc)}" ${image.thumbSrc?`srcset="${escapeHtml(image.thumbSrc)} 700w, ${escapeHtml(image.src)} 1400w" sizes="${index<columns?'':'auto, '}${sizes}"`:''} alt="${escapeHtml(p.name)} · ${escapeHtml(galleryImageLabel(image)||t('photo'))}" loading="${index<columns?'eager':'lazy'}" fetchpriority="${index<columns?'high':'low'}" decoding="async" onload="this.classList.add('loaded');const container=this.closest('.card-image');container.classList.remove('is-loading');const ratio=this.naturalWidth/this.naturalHeight;container.classList.toggle('image-contained',ratio<1.38||ratio>1.78)" onerror="this.classList.add('image-failed');const container=this.closest('.card-image');container.classList.remove('is-loading');container.classList.add('image-error')"><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousSlab')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(image,catalogIndex,slabImages.length))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextSlab')} · ${p.name}`)}">›</button>`:''}
       ${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${bookmarkIcon}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
     <div class="card-info">
       <div class="lot-line">
         <span class="status-badge ${lotStatus(p)}">${escapeHtml(statusLabel(p))}</span>${freshnessBadgeMarkup(p)}
-        ${p.blockNumber?'':blockMarkup}
       </div>
       <div class="stock-line">
-        <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(`${t('openGallery')}: ${p.name}${codeDetail}`)}">${escapeHtml(p.name)}${p.blockNumber?' ·&nbsp;'+blockMarkup:''}</a></h3></div>
+        <div class="card-heading"><h3><a class="card-product-link" href="${escapeHtml(customerProductUrl(p))}" aria-label="${escapeHtml(galleryLabel)}"><span class="card-name">${escapeHtml(p.name)}</span> <span class="card-code"${code?'':' hidden'}>${escapeHtml(code)}</span></a></h3></div>
         <p class="card-meta">${escapeHtml(p.inProduction ? t('productionTiming') : p.pcs==null && p.sqm==null && !p.dimensions?.length ? t('stockOnRequest') : productStock(p))}</p>
         ${window.LucraContainerCart?.photo(productKey(p)) || ''}
       </div>

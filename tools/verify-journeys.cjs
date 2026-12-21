@@ -86,6 +86,25 @@ async function layout(browser, engine, width, height) {
   const label = engine+'-'+width;
   await checkSize(p,label);
   assert.equal(await p.locator('.card').count(),inventory.products.length);
+  const layoutIssues=await p.locator('.card').evaluateAll(cards=>cards.flatMap(card=>{
+    const product=cardProducts.get(card),title=card.querySelector('.card-product-link');
+    const code=title.querySelector('.card-code'),line=card.querySelector('.lot-line');
+    const status=line.querySelector('.status-badge'),fresh=line.querySelector('.freshness-badge');
+    const expected=product.code && product.code!=='—'?product.code:'';
+    const right=card.getBoundingClientRect().right;
+    const issues=[];
+    if(title.querySelector('.card-name')?.textContent!==product.name || code?.textContent!==expected ||
+      !!code.hidden!==!expected || line.querySelector('.card-code'))issues.push('heading');
+    if(expected && (parseFloat(getComputedStyle(code).fontSize)>=parseFloat(getComputedStyle(title).fontSize) ||
+      code.getBoundingClientRect().right>right+1))issues.push('block');
+    if(fresh){
+      const badge=fresh.getBoundingClientRect();
+      if(!fresh.querySelector('svg[aria-hidden="true"]') || badge.left<status.getBoundingClientRect().right ||
+        Math.abs(badge.right-right)>1)issues.push('arrival');
+    }
+    return issues.map(issue=>[product.name,issue]);
+  }));
+  assert.deepEqual(layoutIssues,[],label);
   const columns = Number(await p.locator('body').getAttribute('data-preview-columns'));
   assert.ok(await p.evaluate(count=>[...document.querySelectorAll('.card')].every((card,i)=>{
     const img = card.querySelector('img');
@@ -160,7 +179,7 @@ async function floorJourney(browser, engine, width) {
   assert.equal(await p.evaluate(()=>document.activeElement.id),'cbSuggestionsTitle');
   const materials = p.locator('#cbRail .cb-material');
   assert.equal(await materials.filter({hasText:'Euromosa Garden Production'}).count(),0);
-  const code = (await materials.locator('p:first-of-type').first().innerText()).split(' · ')[0];
+  const code = (await materials.locator('p:first-of-type').filter({hasText:/^[A-Z]\d{3,}/}).first().innerText()).split(' · ')[0];
   await p.fill('#cbLotSearch',code);
   assert.ok(await materials.count() > 0);
   assert.ok((await materials.first().innerText()).includes(code));
@@ -390,9 +409,12 @@ async function compactPhotos(browser,engine,width) {
   await yellow.evaluate(el=>el.scrollIntoView({block:'center'}));
   await settle(p);
   await checkSize(p,engine+'-'+width+'-compact');
+  // Adding changes the button title. Check the same lot after the update.
+  const selectedId=await yellow.getAttribute('data-photo-lot');
+  const tapped=p.locator(`.stock-line [data-photo-lot="${selectedId}"]`);
   await yellow.tap();
   await p.locator('.flight-open').waitFor();
-  assert.ok(await yellow.evaluate(el=>{
+  assert.ok(await tapped.evaluate(el=>{
     const box=el.getBoundingClientRect();
     return el.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2));
   }));
