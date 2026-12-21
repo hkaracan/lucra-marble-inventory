@@ -141,7 +141,7 @@
         <small class="comparison-code">${escapeHtml(productBlockLabel(product)||t('notProvided'))}</small>
         <div class="comparison-lot-actions">
           ${window.LucraContainerCart?.markup(productKey(product),{detail:true})||''}
-          <button type="button" class="primary comparison-quote" data-comparison-quote>Request a quote</button>
+          <button type="button" class="primary comparison-quote" data-comparison-quote>${escapeHtml(t(product.sold?'similarStock':'requestQuote'))}</button>
           <button type="button" class="comparison-remove" data-comparison-remove aria-label="Remove ${name} from comparison">Remove</button>
         </div>
       </th>`;
@@ -254,7 +254,8 @@
       }
     } else if (button.hasAttribute('data-comparison-quote')) {
       button.focus({preventScroll:true});
-      openShortlistQuoteDialog([product]);
+      if (product.sold) askSimilarStock(product);
+      else openShortlistQuoteDialog([product]);
     } else if (button.hasAttribute('data-comparison-remove')) {
       included = included.filter(id => id !== key);
       renderComparison();

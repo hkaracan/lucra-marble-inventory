@@ -4,6 +4,7 @@ function previewSavedChanges(records, inventory) {
   return records.flatMap(record => {
     const product = byKey.get(record.key);
     if (!product) return [{...record, kind:'missing'}];
+    if (product.sold) return [{...record, name:product.name, code:product.code, kind:'sold'}];
     if (product.reserved) return [{...record, name:product.name, code:product.code, kind:record.reserved ? 'reserved' : 'newly-reserved'}];
     return [];
   });
@@ -68,12 +69,14 @@ function previewSavedChanges(records, inventory) {
     // A previously saved title can persist locally after a temporary unlisting.
     const notices = [...records.values()].filter(record =>
       salesUnlocked || !window.LucraLotMetadata.onCustomerHold(record.name));
-    const changes = previewSavedChanges(notices, live.map(product => ({key:productKey(product), name:product.name, code:product.code, reserved:product.reserved})));
-    const reserved = changes.filter(change => change.kind !== 'missing');
+    const changes = previewSavedChanges(notices, live.map(product => ({key:productKey(product), name:product.name, code:product.code, reserved:product.reserved, sold:product.sold})));
+    const sold = changes.filter(change => change.kind === 'sold');
+    const reserved = changes.filter(change => change.kind === 'reserved' || change.kind === 'newly-reserved');
     const missing = changes.filter(change => change.kind === 'missing');
     const reservedMarkup = reserved.length ? `<details class="preview-reserved-notice"><summary>${reserved.length} reserved ${reserved.length === 1 ? 'lot' : 'lots'} · Confirm availability</summary><div>${reserved.map(change => `<p><strong>${escapeHtml(change.name)}${change.code ? ` · ${escapeHtml(change.code)}` : ''}</strong><span>${change.kind === 'newly-reserved' ? 'Now reserved. ' : ''}Ask Lucra to confirm availability.</span></p>`).join('')}</div></details>` : '';
     const missingMarkup = missing.length ? `<h3>Check your saved lots</h3>${missing.map(change => `<div><p><strong>${escapeHtml(change.name)}${change.code ? ` · ${escapeHtml(change.code)}` : ''}</strong><span>No longer listed in this catalogue. It will not be included in new shares or quotes.</span></p><button type="button" data-dismiss-saved="${escapeHtml(change.key)}">Dismiss</button></div>`).join('')}` : '';
-    const markup = reservedMarkup + missingMarkup;
+    const soldMarkup = sold.map(change => `<div><p><strong>${escapeHtml(change.name)}${change.code ? ' · '+escapeHtml(change.code) : ''}</strong><span>${escapeHtml(t('soldListNote'))}</span></p></div>`).join('');
+    const markup = soldMarkup + reservedMarkup + missingMarkup;
 
     if (markup !== previousAlerts) {
       desktopAlerts.innerHTML = listAlerts.innerHTML = markup;
@@ -81,7 +84,7 @@ function previewSavedChanges(records, inventory) {
     }
     desktopAlerts.hidden = listAlerts.hidden = changes.length === 0;
     const updated = syncedAt && !Number.isNaN(Date.parse(syncedAt)) ? ` Last updated ${syncDateLabel(syncedAt)}.` : ' Update time not available.';
-    setText(noticeText, 'Confirm availability and pricing with Lucra. Reserved lots are on hold. Upcoming lots and lots in production are not ready for shipment.' + updated);
+    setText(noticeText, 'Confirm availability and pricing with Lucra. Reserved lots are on hold. Sold lots are awaiting loading. Upcoming lots and lots in production are not ready for shipment.' + updated);
     detailNotice.hidden=window.LucraContainerCore.enquiryOnly(currentProduct);
     setText(detailNotice, (currentProduct?.reserved ? 'This lot is reserved. Ask Lucra about availability.' : 'Listed as available. Please confirm current availability with Lucra.') + updated);
     shareList.disabled = selectedPresentationProducts().length === 0;

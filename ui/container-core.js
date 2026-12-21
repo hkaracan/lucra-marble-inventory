@@ -16,7 +16,7 @@
       Number.isFinite(side) && side > longest ? side : longest, 0) * 10;
   }
 
-  const enquiryOnly = lot => Boolean(lot?.inProduction || lot?.upcoming);
+  const enquiryOnly = lot => Boolean(lot?.sold || lot?.inProduction || lot?.upcoming);
 
   function bundlePlan(lot) {
     if (enquiryOnly(lot)) return [];
@@ -591,7 +591,7 @@
     for (const item of state.lots) {
       const lot = products.get(item.id);
       if (!lot || (lot.reserved && !item.includeReserved) || !lot.units.length) {
-        const reason = !lot ? 'Lot unavailable' : lot.inProduction ? 'In production' : lot.upcoming ? 'Upcoming' : lot.reserved && !item.includeReserved ? 'Reserved lot needs confirmation' : 'Bundle split needs review';
+        const reason = !lot ? 'Lot unavailable' : lot.sold ? 'Sold · awaiting loading' : lot.inProduction ? 'In production' : lot.upcoming ? 'Upcoming' : lot.reserved && !item.includeReserved ? 'Reserved lot needs confirmation' : 'Bundle split needs review';
         unplaced.push({ lotId: item.id, count: item.qty, reason });
         continue;
       }

@@ -1,5 +1,12 @@
 /* Availability and visual attributes are independent of material categories. */
 #inventoryFilters .filter[hidden],#dialogVisualTags[hidden],#productDialog .specs[hidden],#productionDetails[hidden] {display:none}
+body:not(.sales-mode) .card .status-badge.sold,
+#productDialog #dialogStatus.sold,.sales-status.sold,
+.print-sheet-status.sold,.comparison-status.sold {
+  background:#fbe9e8;color:#903239
+}
+#productionDetails[data-i18n="soldNote"] {background:#fff3f2;color:#903239}
+#productDialog #whatsappProduct[hidden] {display:none}
 body:not(.sales-mode) .card .status-badge.production,
 #productDialog #dialogStatus.production,.sales-status.production,
 .print-sheet-status.production,.comparison-status.production {
@@ -29,13 +36,13 @@ body:not(.sales-mode) .card .status-badge.upcoming,
 }
 .card-actions .production-enquiry:hover {background:#f2f6fe}
 @media (max-width:1024px) {
-  #previewFilters #inventoryFilters:has(:is([data-filter="production"],[data-filter="upcoming"]):not([hidden])) {
+  #previewFilters #inventoryFilters:has(:is([data-filter="production"],[data-filter="upcoming"],[data-filter="sold"]):not([hidden])) {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
   }
-  #previewFilters #inventoryFilters:has(:is([data-filter="production"],[data-filter="upcoming"]):not([hidden])) .filter {
+  #previewFilters #inventoryFilters:has(:is([data-filter="production"],[data-filter="upcoming"],[data-filter="sold"]):not([hidden])) .filter {
     min-width:0;max-width:100%;padding-inline:6px;white-space:normal
   }
-  #previewFilters #inventoryFilters:not(:has([data-filter="upcoming"]:not([hidden]))) [data-filter="recent"] {grid-column:1/-1}
+  #previewFilters #inventoryFilters .filter:nth-child(odd of .filter:not([hidden]))[data-filter="recent"] {grid-column:1/-1}
   #previewFilters select:is(#patternFilter,#intensityFilter,#colourFilter) {padding-inline:8px}
   body.mobile-preview[data-preview-columns="2"] .card .status-badge:is(.production,.upcoming) {
     white-space:normal;text-align:center;line-height:1.2;text-wrap:balance

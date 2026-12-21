@@ -99,7 +99,7 @@ test('the catalogue intersects all facets, includes secondary values and clears 
   const context=vm.createContext({
     products:tags.apply([{folderId:'stable'},{folderId:'factory'}],[sample,production]),
     window:{LucraLotMetadata:tags},catalogueFacetFields:fields,Option:function(text,value){this.text=text;this.value=value},
-    productSurfaceTypes:()=>[],verifiedSurfaceFinishes:new Set(),visualTagLabel:v=>v,upcomingFilter:{},productionFilter:{},currentFilter:'production'
+    productSurfaceTypes:()=>[],verifiedSurfaceFinishes:new Set(),visualTagLabel:v=>v,soldFilter:{},upcomingFilter:{},productionFilter:{},currentFilter:'production'
   });
   context.setCatalogStatusFilter=value=>{context.currentFilter=value};
   vm.runInContext(src.slice(src.indexOf('function verifiedThicknessMm('),src.indexOf('function restoredCatalogFilterValue(')),context);
@@ -220,4 +220,33 @@ test('customer hold follows the material across syncs without changing sales inv
   assert.equal(tags.status(tags.apply(customer.products,[])[1]),'upcoming');
   assert.equal(tags.apply(source.products,[]).length,6);
   assert.equal(tags.onCustomerHold('Iceberg White'),false);
+});
+
+test('Sold matches a whole word in the lot name or folder even after a block code', () => {
+  const source=Object.freeze({name:'SOLD - Rosso Levanto',folderId:'factory',reserved:true});
+  const rows=tags.apply([source,{name:'Onyx 5508 (sold)'},{name:'Lilac',folderName:'Reserved Lilac K1234 - SoLd'},
+    {name:'Z01',folderName:'Z01_7446_SOLD'},{name:'Unsold'},{name:'Solder'},{name:'Karma',groupName:'Sold'}],[production]);
+  assert.deepEqual(rows.map(tags.status),['sold','sold','sold','sold','available','available','available']);
+  assert.equal(rows[0].name,'Rosso Levanto');
+  assert.equal(rows[1].name,'Onyx 5508');
+  assert.ok(rows.slice(0,4).every(p=>!p.inProduction && !p.reserved && !p.upcoming));
+  assert.equal(statistics(rows).available,3);
+  assert.equal(source.name,'SOLD - Rosso Levanto');
+  assert.equal(tags.status(tags.apply([{name:'Rosso Levanto',folderId:'factory'}],[production])[0]),'production');
+});
+
+test('a saved container flags a newly sold lot and keeps its other lots loadable', () => {
+  const lot={name:'Amazonite',folderId:'one',pcs:12,sqm:60,lines:[{pcs:12,sqm:60,widthCm:250,heightCm:200}]};
+  const other={...lot,folderId:'two',name:'Onyx'};
+  const before=core.indexLots(tags.apply([lot,other],[]));
+  const state=core.restoreDraft();
+  for(const key of before.keys())assert.equal(core.setQuantity(state,key,before.get(key),1),true);
+  const [sold,available]=tags.apply([{...lot,folderName:'SOLD Amazonite K6100'},other],[]);
+  const lots=core.indexLots([sold,available]);
+  assert.deepEqual(core.bundlePlan(sold),[]);
+  assert.equal(core.setQuantity(core.restoreDraft(),'drive-one',lots.get('drive-one'),1,true),false);
+  const plan=core.planSavedShipment(state,lots);
+  assert.equal(plan.unplaced[0].reason,'Sold · awaiting loading');
+  assert.deepEqual(plan.plans.flatMap(p=>p.units.map(u=>u.lotId)),['drive-two']);
+  assert.equal(state.lots.length,2);
 });

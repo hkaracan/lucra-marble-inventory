@@ -5,7 +5,16 @@
   const intensities = ['Subtle','Moderate','Dramatic'];
   const allowed = new Set(['id','verified','inProduction','colours','patterns','intensity']);
   const identity = lot => lot.stableFolderId || lot.folderId;
-  const status = lot => lot.reserved ? 'reserved' : lot.inProduction ? 'production' : lot.upcoming ? 'upcoming' : 'available';
+  // Read the original lot name too, including text after its block code.
+  // Match a separate word (including beside a dash), never "unsold".
+  const soldWord = /(?:^|[^\p{L}\p{N}])sold(?=$|[^\p{L}\p{N}])/iu;
+  const hasSoldMarker = lot => soldWord.test(lot.folderName || '') || soldWord.test(lot.name || '');
+  function withoutSold(name) {
+    return String(name || '').replace(/(^|[^\p{L}\p{N}])sold(?=$|[^\p{L}\p{N}])/giu, '$1')
+      .replace(/\(\s*\)|\[\s*\]/g,' ').replace(/^[\s_.,:;|/–—-]+|[\s_.,:;|/–—-]+$/g,'')
+      .replace(/^(?:reserved|reseved)\b[\s_–—-]*/i,'').replace(/\s+/g,' ').trim();
+  }
+  const status = lot => lot.sold ? 'sold' : lot.reserved ? 'reserved' : lot.inProduction ? 'production' : lot.upcoming ? 'upcoming' : 'available';
   // The leading Z marks a non-stock lot. Test the source before formatting its public block.
   const hasUpcomingMarker = lot => /^\s*z\d+(?=$|[\s_–—-])/i.test(lot.folderName || lot.name || '');
 
@@ -55,6 +64,8 @@
       if (id) matches.set(id, (matches.get(id) || 0) + 1);
     }
     return records.map(lot => {
+      const sold = hasSoldMarker(lot);
+      if (sold) lot = {...lot, name:withoutSold(lot.name) || lot.code || lot.name, reserved:false};
       const id = identity(lot);
       // A current folder ID cannot override a migrated stable ID. Never
       // resolve a duplicate by list order, material name, or block code.
@@ -62,8 +73,9 @@
       const existing = Array.isArray(lot.colourTags) ? lot.colourTags.map(v => typeof v === 'string' ? v.trim() : '') : [];
       return {
         ...lot,
-        inProduction: !lot.reserved && entry?.inProduction === true,
-        upcoming: !lot.reserved && !entry?.inProduction && hasUpcomingMarker(lot),
+        sold,
+        inProduction: !sold && !lot.reserved && entry?.inProduction === true,
+        upcoming: !sold && !lot.reserved && !entry?.inProduction && hasUpcomingMarker(lot),
         colourTags: colours.filter(v => (entry?.colours || existing).includes(v)),
         patternTags: patterns.filter(v => entry?.patterns?.includes(v)),
         visualIntensity: entry?.intensity || null,

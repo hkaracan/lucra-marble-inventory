@@ -39,11 +39,11 @@
   pdfButton.addEventListener('click',async()=>{
     if(pdfBusy||!salesUnlocked)return;const records=exportRecords();if(!records.length)return;
     // Freeze the export scope before asynchronous font/library loading.
-    const rows=records.map(product=>({name:product.name,code:product.code,reserved:!!product.reserved,inProduction:product.inProduction,upcoming:product.upcoming,pcs:product.pcs,sqm:product.sqm,average:window.LucraSizing.averageSize(product),surface:productSurfaceLabel(product),url:publicCustomerProductUrl(product)}));
+    const rows=records.map(product=>({name:product.name,code:product.code,reserved:!!product.reserved,sold:product.sold,inProduction:product.inProduction,upcoming:product.upcoming,pcs:product.pcs,sqm:product.sqm,average:window.LucraSizing.averageSize(product),surface:productSurfaceLabel(product),url:publicCustomerProductUrl(product)}));
     const updated=syncedAt,title=active==='lists'?activeShortlistName:'Stock inventory';
     pdfBusy=true;exportStatus.hidden=false;exportStatus.textContent=language==='tr'?'PDF hazırlanıyor…':'Creating PDF…';update();
     try{
-      await Promise.all([window.jspdf?Promise.resolve():loadPdfScript('ui/vendor/jspdf.umd.min.js'),window.LucraQRLabelAssets?Promise.resolve():loadPdfScript('ui/qr-label-assets.js?v=1'),loadPdfScript('ui/inventory-pdf.js?v=3')]);
+      await Promise.all([window.jspdf?Promise.resolve():loadPdfScript('ui/vendor/jspdf.umd.min.js'),window.LucraQRLabelAssets?Promise.resolve():loadPdfScript('ui/qr-label-assets.js?v=1'),loadPdfScript('ui/inventory-pdf.js?v=4')]);
       if(!salesUnlocked||!document.body.classList.contains('sales-mode'))throw Error('Staff session ended');
       const doc=await window.LucraInventoryPDF.create(rows,window.LucraQRLabelAssets,window.jspdf.jsPDF,{title,updated});
       if(!salesUnlocked||!document.body.classList.contains('sales-mode'))throw Error('Staff session ended');
