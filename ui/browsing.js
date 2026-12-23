@@ -76,12 +76,21 @@
       const product = selected[index];
       if (!product) return;
       row.dataset.previewReview = productKey(product);
+      const identity=[product.name,product.code].filter(Boolean).join(' ');
+      const remove=row.querySelector('.collection-review-remove');
+      remove.setAttribute('aria-label',t('removeFromCollection')+' '+identity);
+      remove.addEventListener('click',()=>requestAnimationFrame(()=>{
+        const rest=$('#presentationCollectionItems').children;
+        (rest[Math.min(index,rest.length-1)]?.querySelector('.collection-review-remove') ||
+          $('#previewListDialog [data-preview-close]')).focus({preventScroll:true});
+      }));
       const photo = productThumbnailImage(product);
       const view = document.createElement('button');
       view.type = 'button'; view.className = 'preview-review-photo';
-      view.setAttribute('aria-label', `View ${product.name}`);
+      view.setAttribute('aria-label', (language==='tr'?'Görüntüle ':'View ')+identity);
       if (photo?.src) view.innerHTML = `<img src="${escapeHtml(photo.thumbSrc || photo.src)}" alt="" loading="lazy">`;
-      else view.textContent = 'View';
+      else view.textContent = language==='tr'?'Görüntüle':'View';
+      view.querySelector('img')?.addEventListener('error',()=>{view.textContent=language==='tr'?'Görüntüle':'View'});
       view.addEventListener('click', () => {
         view.focus({preventScroll:true});
         openProduct(productKey(product));
@@ -96,7 +105,7 @@
       ['up', 'down'].forEach((direction, directionIndex) => {
         const button = document.createElement('button');
         button.type = 'button'; button.textContent = directionIndex ? '↓' : '↑';
-        button.setAttribute('aria-label', `Move ${product.name} ${direction}`);
+        button.setAttribute('aria-label', language==='tr'?identity+(directionIndex?' aşağı':' yukarı'):`Move ${identity} ${direction}`);
         button.disabled = directionIndex ? index === selected.length - 1 : index === 0;
         button.addEventListener('click', () => {
           const keys = [...presentationSelection], from = keys.indexOf(productKey(product));
@@ -109,7 +118,8 @@
           requestAnimationFrame(() => {
             decorateList();
             const newRow = [...$('#presentationCollectionItems').children].find(item => item.dataset.previewReview === productKey(product));
-            newRow?.querySelectorAll('.preview-review-order button')[directionIndex]?.focus({preventScroll:true});
+            const buttons=newRow?.querySelectorAll('.preview-review-order button');
+            if(buttons)buttons[buttons[directionIndex].disabled?1-directionIndex:directionIndex].focus({preventScroll:true});
           });
         });
         reorder.append(button);

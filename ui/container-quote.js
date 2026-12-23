@@ -9,84 +9,101 @@
   const {link,read} = window.LucraContainerLinks;
   const block = lot => lot?.code && lot.code !== '—' ? String(lot.code) : lot?.name || 'Unavailable lot';
 
-  // Aggregate each block once, even if it is split across containers. The
-  // visual request and PDF retain the individual loads and slab details.
-  function blockLine(entries, products, limit = 4) {
-    const counts = new Map();
-    for (const {lotId,count=1} of entries) counts.set(lotId,(counts.get(lotId)||0)+(count||0));
-    const lots = [...counts.keys()].map(id=>products.get(id));
-    const labels = lots.map(block);
-    const parts = [...counts.values()].slice(0,limit).map((qty,i)=>{
-      const lot = lots[i], label = labels[i];
-      const name = lot && labels.indexOf(label)!==labels.lastIndexOf(label) ? lotLabel(lot) : label;
-      return name+(qty?' × '+qty:'')+(lot?.reserved?' (reserved)':'');
-    });
-    if (counts.size>limit) parts.push('+'+(counts.size-limit)+' more');
-    return join(parts);
-  }
-
+  const tr=()=>typeof language!=='undefined' && language==='tr';
+  const text=(en,tu)=>tr()?tu:en;
+  const identity=lot=>tr()?(lot?[lot.name,lot.code].filter(Boolean).join(' · '):'Mevcut olmayan lot'):lotLabel(lot);
+  const slabs=n=>tr()?n+' plaka':plural(n,'slab');
+  const bundles=n=>tr()?n+' tahmini bandıl':plural(n,'estimated bundle');
   function describe({shipment,products,state}) {
+    const facts=core.loadFacts(state,shipment,products);
+    const notes=state.enquiries||[];
+    const constrained=[...facts.rows.map(r=>r.item),...notes];
+    const common=constrained[0]?.needs && constrained.every(i=>JSON.stringify(i.needs)===JSON.stringify(constrained[0].needs))
+      ? constrained[0].needs:null;
+    const format=needs=>core.describeNeeds(needs,tr());
+    const shown=new Set();
     const loads = shipment.plans.flatMap((p,index) => {
       if (!p.units.length) return [];
       const rows = [...new Set(p.units.map(unit=>unit.lotId))].map(id=>{
         const lot = products.get(id), units = p.units.filter(u=>u.lotId===id);
-        const line = join([plural(units.length,'bundle'), plural(count(units,'slabs'),'slab'), area(count(units,'sqm'))]);
-        const note = join([lot.reserved && 'Reserved, confirm availability', units.some(u=>u.originalSlabs>u.slabs) && 'Reduced bundle']);
+        const line = join([bundles(units.length),slabs(count(units,'slabs')),area(count(units,'sqm'))]);
+        const row=facts.rows.find(r=>r.item.id===id);
+        const n=count(units,'slabs');
+        const decisions=units.map(u=>core.decision(lot,row.item.needs,u));
+        const unknown=decisions.filter(f=>f.matching==null).reduce((s,f)=>s+f.quantity,0);
+        const fit=decisions.reduce((s,f)=>s+(f.matching||0),0);
+        const need=n-unknown-fit;
+        const note=join([!common && !shown.has(id) && format(row.item.needs),
+          row.item.needs && text(fit+' estimated matches',fit+' tahmini uygun'),
+          unknown && text(unknown+' unverified',unknown+' belirsiz'),
+          row.item.needs && need && text(need+' need alternatives',need+' alternatif gerekli'),
+          decisions.some(f=>f.rank===1||f.rank===2) && text('Confirm packing','Paketlemeyi teyit edin'),
+          lot.reserved && text('Reserved, confirm availability','Rezerve, durumu teyit edin'),
+          units.some(u=>u.originalSlabs>u.slabs) && text('Reduced bundle','Kısmi bandıl'),
+          window.LucraReview?.weight(lot)]);
+        shown.add(id);
         return {lot, line, note, qty:units.length, weight:kg(count(units,'kg'))};
       });
-      const title = `Container ${index+1} · ${p.config.type} ft`;
-      const scale = join([plural(p.units.length,'bundle'),area(p.area),kg(p.kg)+' est.']);
+      const title=text('Container ','Konteyner ')+(index+1)+' · '+p.config.type+' ft';
+      const scale=join([bundles(p.units.length),area(p.area),kg(p.kg)]);
       return [{title,scale,rows,p,products}];
     });
-    const pending = [];
-    for (const issue of shipment.unplaced) {
-      const lot = products.get(issue.lotId);
-      const key = lotLabel(lot)+' · '+issue.reason;
-      const existing = pending.find(item=>item.key===key);
-      if (existing) existing.qty += issue.count ?? 0;
-      else pending.push({key,qty:issue.count??0});
+    const pending=new Map();
+    for(const issue of shipment.unplaced){
+      const entry=pending.get(issue.lotId)||{qty:0,reasons:new Set()};
+      entry.qty=issue.count==null || entry.qty==null ? null : entry.qty+issue.count;
+      entry.reasons.add(issue.reason);
+      pending.set(issue.lotId,entry);
     }
-    const review = pending.map(item=>join([item.key,item.qty && plural(item.qty,'bundle')]));
-    const all = shipment.used.flatMap(p=>p.units);
-    const total = join([plural(loads.length,'container'),plural(all.length,'bundle'),plural(count(all,'slabs'),'slab')]);
-    const sqm = area(count(shipment.used,'area'));
-    const weight = kg(count(shipment.used,'kg'));
-    const visual = location.protocol === 'file:' ? '' : link(state,true,products);
-    const intro = 'Hi Lucra, could you confirm pricing and availability?';
-    const totals = loads.length && join([total,sqm]);
-    const blocks = blockLine(all,products,visual?4:Infinity);
-    const pendingLine = review.length && join(['Pending review',blockLine(shipment.unplaced,products,visual?3:Infinity)]);
-    const requirements=state.lots.flatMap(item=>{
-      const lot=products.get(item.id);
-      if(!item.needs || !lot || core.enquiryOnly(lot))return [];
-      const units=shipment.selected.get(item.id)||[];
-      const requested=units.length?plural(count(units,'slabs'),'slab'):plural(item.qty||0,'bundle');
-      return [lotLabel(lot)+' · '+requested+' · '+window.LucraNeeds.report(lot,item.needs,units)];
+    const review=[...pending].map(([id,v])=>{
+      const lot=products.get(id);
+      const needs=state.lots.find(i=>i.id===id)?.needs;
+      return join([identity(lot),v.qty==null?text('Confirm quantity','Adet teyidi'):bundles(v.qty),
+        format(needs),tr()?'Yerleşim veya stok teyidi gerekli':[...v.reasons].join(', ')]);
     });
-    const message = [intro,totals,blocks,pendingLine,...requirements].filter(Boolean).join('\n');
-    const details = [intro,...requirements,
-      ...loads.map(({title,scale,rows})=>[title+' · '+scale,...rows.map(({lot,line,note})=>'• '+join([lotLabel(lot),line,note]))].join('\n')),
-      review.length && ['Pending review (excluded from load totals)',...review.map(r=>'• '+r)].join('\n'),
-    ].filter(Boolean).join('\n\n');
-
-    // Preserve intact links. For exceptionally large plans, offer an explicit
-    // handoff via copied details or a PDF rather than sending a partial URL.
-    const withPlan = text => visual ? text+'\n\nVisual container plan\n'+visual : text;
-    const fits = text => encodeURIComponent(text).length<=1750;
-    let body = withPlan(message);
-    let attached = Boolean(visual);
-    if (!fits(body)) {
-      const short = [intro,totals,...requirements,review.length && 'Some items need review.'].filter(Boolean).join('\n');
-      if (visual && fits(withPlan(short))) body = withPlan(short);
-      else {
-        attached = false;
-        const summary = [short,blockLine(all,products,Infinity),'I will share the full breakdown separately.'].filter(Boolean).join('\n');
-        const handoff='I will share the full breakdown separately.';
-        body = fits(summary) ? summary : fits(short+'\n'+handoff) ? short+'\n'+handoff :
-          [intro,totals,'Please confirm the per-lot dimensions and fitting quantities in my breakdown.',handoff].filter(Boolean).join('\n');
-      }
+    const all=shipment.used.flatMap(p=>p.units);
+    const total=join([tr()?loads.length+' konteyner':plural(loads.length,'container'),
+      tr()?all.length+' bandıl':plural(all.length,'bundle'),slabs(facts.placed)]);
+    const sqm=area(count(shipment.used,'area')),weight=kg(count(shipment.used,'kg'));
+    const plan=location.protocol==='file:'?null:new URL(link(state,true,products));
+    if(plan && ['127.0.0.1','localhost','[::1]'].includes(plan.hostname)){
+      const publicPlan=new URL('https://inventory.lucramarble.com/beta/');
+      publicPlan.search=plan.search;publicPlan.hash=plan.hash;plan.href=publicPlan.href;
     }
-    return {loads,review,total,message,details,requirements,visual,area:sqm,weight,body,attached};
+    const visual=plan?.href||'';
+    const intro=text('Hello Lucra, could you confirm pricing and availability?','Merhaba Lucra, fiyat ve stok durumunu teyit eder misiniz?');
+    const heading=facts.review?text('Provisional load','Geçici yük'):text('Estimated load','Tahmini yük');
+    const totals=all.length ? heading+' · '+join([total,sqm,weight]):'';
+    const groups=common?text(common[0] || common[1]?'Minimum size and requirements':'My requirements',common[0] || common[1]?'Minimum ölçü ve koşullar':'Koşullarım')+' · '+format(common):'';
+    const requirements=facts.rows.map(row=>{
+      const {item,lot,units,matched,unknown,alternatives,slabs:n}=row;
+      return join([lot.name,lot.code,!common && format(item.needs),bundles(units.length),slabs(n),area(count(units,'sqm')),
+        item.needs && unknown && matched && text(matched+' estimated matches',matched+' tahmini uygun'),
+        item.needs && !unknown && text(matched+' of '+n+' estimated matches',n+' plakadan '+matched+' tahmini uygun'),
+        unknown && text('Please check dimensions for '+slabs(unknown)+'.',slabs(unknown)+' için ölçüleri teyit eder misiniz?'),
+        alternatives && text('Please suggest alternatives for '+slabs(alternatives)+'.',slabs(alternatives)+' için alternatif önerir misiniz?'),
+        lot.reserved && text('Reserved. Please check availability.','Rezerve. Stok durumunu teyit eder misiniz?'),
+        units.some(u=>u.originalSlabs>u.slabs) && text('Reduced bundle','Kısmi bandıl'),
+        row.facts.some(f=>f.modelMismatch) && text('Please verify weight at '+lot.thicknessMm+' mm.',lot.thicknessMm+' mm ağırlığını teyit eder misiniz?'),
+        row.facts.some(f=>f.reason==='unknownThickness') && text('Please confirm thickness.','Kalınlığı teyit eder misiniz?'),
+        row.facts.some(f=>f.rank===1||f.rank===2) && text('Please confirm packing.','Paketlemeyi teyit eder misiniz?')]);
+    });
+    const alternatives=notes.map(e=>join([identity(products.get(e.id)),slabs(e.slabs),!common && format(e.needs)]));
+    const pendingTitle=text('Pending review (excluded from load totals)','Bekleyenler (yüke dahil değil)');
+    const altTitle=text('Please suggest alternatives (excluded from load totals)','Alternatif rica ediyorum (yüke dahil değil)');
+    const message=[intro,totals,groups,...requirements,review.length && pendingTitle,...review,
+      alternatives.length && altTitle,...alternatives].filter(Boolean).join('\n');
+    const details=message;
+    const withPlan=visual ? message+'\n\n'+text('Visual container plan','Konteyner planı')+'\n'+visual : message;
+    const long=encodeURIComponent(withPlan).length>1750;
+    const attached=!!visual&&!long;
+    const handoff=text('I will share the full breakdown and plan separately. Please check them before quoting.',
+      'Koşulları ve planı ayrıca ileteceğim. Lütfen teklif öncesinde inceleyin.');
+    const short=message+'\n'+handoff;
+    const body=!long?withPlan:encodeURIComponent(short).length<=1750?short:
+      [intro,totals,handoff].filter(Boolean).join('\n');
+    return {loads,review,total,message,details,requirements,visual,area:sqm,weight,body,attached,full:withPlan,
+      long,facts,groups,alternatives,pendingTitle,altTitle};
   }
 
   const dialog = document.createElement('dialog');
@@ -107,31 +124,35 @@
           <div><h4>${escape(lot.name)}</h4><strong>${escape(lot.code||'—')}</strong>
           <p>${line}</p>${note?`<small>${escape(note)}</small>`:''}</div><b>${weight}</b></article>`;
       }).join('')}</div>
-      ${p.config.securing ? `<small>Includes ${kg(p.config.securing)} securing weight</small>` : ''}</section>`;
+      ${p.config.securing ? `<small>${text("Includes "+kg(p.config.securing)+" securing weight",kg(p.config.securing)+" sabitleme ağırlığı dahil")}</small>` : ''}</section>`;
   }
 
   let body='', full='', subject='';
   function open(input) {
     const data = describe(input);
-    const {loads,total,review,details,visual,attached} = data;
-    subject = 'Lucra Marble · Quote request · '+(loads.length?block(loads[0].rows[0].lot):'Container plan')+(loads.length>1?' · '+loads.length+' containers':'');
-    full = details + (visual ? '\n\nVisual container plan\n'+visual : '');
+    const {loads,total,review,visual} = data;
+    subject = 'Lucra Marble · '+text('Quote request','Teklif isteği')+' · '+(loads.length?block(loads[0].rows[0].lot):text('Container plan','Konteyner planı'))+(loads.length>1?' · '+loads.length+text(' containers',' konteyner'):'');
+    full=data.full;
     body = data.body;
-    const tip = attached ? 'WhatsApp and email include a short summary and a link to this plan.'
-      : visual || body!==data.message ? 'This plan is long. Copy the details or save the PDF and attach it to your message.'
-      : 'Your draft includes the quantities. Use Print / PDF to share photos and the layout.';
-    dialog.innerHTML = `<header><div><img src="public/lucra-logo.png" alt="Lucra Marble"><h2 id="cbRequestTitle">Quote request</h2></div>
-      <button data-close aria-label="Back to plan">×</button></header>
+    const tip=data.long ? text('Long plan. Copy the full details or attach a PDF before sending the short draft.',
+      'Uzun plan. Kısa mesajı göndermeden önce tüm detayları kopyalayın veya PDF ekleyin.') :
+      text('Review and edit your draft before sending.','Göndermeden önce taslağı inceleyin.');
+    dialog.innerHTML = `<header><div><img src="public/lucra-logo.png" alt="Lucra Marble"><h2 id="cbRequestTitle">${text('Quote request','Teklif isteği')}</h2></div>
+      <button data-close aria-label="${text('Back to plan','Plana dön')}">×</button></header>
       <div class="cq-body">
-        ${loads.length?`<div class="cq-total"><b>${total}</b><p>${data.area} · ${data.weight} estimated</p></div>`:''}
-        ${data.requirements.map(line=>`<p class="plan-requirements">${escape(line)}</p>`).join('')}
+        ${loads.length?`<div class="cq-total"><b>${total}</b><p>${data.area} · ${data.weight} ${text("estimated","tahmini")}</p></div>`:''}
+        ${data.facts.review?`<aside class="cq-warning"><b>${text('Provisional plan','Geçici plan')}</b>
+          <p>${escape(LucraReview.totals(data.facts))}</p><button data-close class="cb-link">${text('Edit plan','Planı düzenle')}</button></aside>`:''}
+        ${data.groups?`<p class="plan-requirements">${escape(data.groups)}</p>`:''}
         ${loads.map(requestCard).join('')}
-        ${review.length?`<aside><h3>Pending review</h3><p>Excluded from load totals</p>${review.map(line=>`<p>${escape(line)}</p>`).join('')}</aside>`:''}
-        <p class="cq-note">Quantities and weights are estimates. Lucra will confirm availability, packing and prices.</p>
+        ${[[data.pendingTitle,review],[data.altTitle,data.alternatives]].map(([title,lines])=>lines.length?
+          `<aside><h3>${title}</h3>${lines.map(line=>`<p>${escape(line)}</p>`).join('')}</aside>`:'').join('')}
+        ${visual?`<p class="cq-print-url">${escape(visual)}</p>`:''}
+        <p class="cq-note">${text('Lucra will confirm availability, packing and prices.','Stok, paketleme ve fiyatlar teyit edilecektir.')}</p>
       </div>
       <footer><p id="cqHint" role="status">${tip}</p>
-        <div class="cq-buttons"><button data-whatsapp class="cb-action cb-dark">WhatsApp ↗</button><button class="cb-action" data-email>Email ↗</button></div>
-        <div class="cq-extras"><button data-copy>Copy details</button><button data-print>Print / PDF</button></div>
+        <div class="cq-buttons"><button data-whatsapp class="cb-action cb-dark">WhatsApp ↗</button><button class="cb-action" data-email>${text("Email","E-posta")} ↗</button></div>
+        <div class="cq-extras"><button data-copy>${text('Copy details','Detayları kopyala')}</button><button data-print>${text('Print / PDF','Yazdır / PDF')}</button></div>
       </footer>`;
     if (dialog.open) { dialog.scrollTop=0; return; }
     const previousTitle = document.title;
@@ -155,7 +176,7 @@
       mail.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       mail.click();
     }
-    if ('copy' in b.dataset) await copyText(full,b,'Copied');
+    if ('copy' in b.dataset) await copyText(full,b,text('Copied','Kopyalandı'));
     if ('print' in b.dataset) window.print();
   });
   window.LucraPlanQuote={open,read,link,describe};

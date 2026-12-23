@@ -1,4 +1,4 @@
-importScripts('sizing.js?v=5af26d68aa17','container-core.js?v=cbd4a7585468','container-selection.js?v=e3d1da505104');
+importScripts('sizing.js?v=c92aefd88908','container-core.js?v=fb50f264db4c','container-selection.js?v=a7ceb52ab11b');
 
 self.onmessage = ({ data }) => {
   const { base, lots, amounts } = data;

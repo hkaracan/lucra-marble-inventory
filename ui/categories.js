@@ -1,7 +1,8 @@
 // Use the same resolved category for the menu, the staff report and results.
 (() => {
   const other = {id:'other', label:document.documentElement?.lang === 'tr' ? 'Diğer' : 'Other'};
-  const categories = [...lucraMaterialCategories.categories,other];
+  const categories = [...lucraMaterialCategories.categories,other].map(c=>({...c,
+    label:window.LucraInventorySearch?.label?.(c.label,document.documentElement?.lang==='tr')||c.label}));
   const labels = new Map(categories.map(c=>[c.id,c.label]));
   const storageKey = 'lucraMaterialCategory';
   let selected='all';
@@ -19,7 +20,7 @@
   const menu=document.createElement('select');
   menu.id='materialFilter';
   menu.className='preview-material-categories';
-  menu.setAttribute('aria-label','Material');
+  menu.setAttribute('aria-label',document.documentElement?.lang==='tr'?'Malzeme':'Material');
   const options = new Map();
   for (const category of [{id:'all',label:document.documentElement?.lang==='tr'?'Tüm malzemeler':'All materials'},...categories]) {
     const option=document.createElement('option');

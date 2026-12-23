@@ -13,8 +13,15 @@
   window.LucraListUndoHasPending=()=>Boolean(pending&&(pending.kind==='customer'||salesUnlocked));
   function move(){const host=document.querySelector('dialog[open]')||document.body;if(bar.parentElement!==host)host.append(bar);}
   function refresh(){bar.hidden=!pending||(pending.kind==='sales'&&!salesUnlocked);if(bar.hidden)return;button.textContent=language==='tr'?'Geri al':'Undo';dismiss.setAttribute('aria-label',language==='tr'?'Bildirimi kapat':'Dismiss notification');const label=pending.kind==='customer'?(language==='tr'?'Listem':'My List'):pending.name;const copy=language==='tr'?`${label}: ${pending.count} lot kaldırıldı.`:`${label}: ${pending.count} ${pending.count===1?'lot removed':'lots removed'}.`;if(message.textContent!==copy)message.textContent=copy;move();}
-  function remember(kind,before,after,name=''){const count=before.filter(key=>!after.includes(key)).length;if(!count)return;pending={kind,before,after,name,count};refresh();}
-  function forget(){pending=null;bar.hidden=true;}
+  let expiry;
+  function expire(){
+    clearTimeout(expiry);
+    if(pending?.kind==='customer')expiry=setTimeout(()=>{if(!bar.contains(document.activeElement))forget()},5500);
+  }
+  bar.onpointerenter=e=>{if(e.pointerType==='mouse')clearTimeout(expiry)};
+  bar.onpointerleave=bar.onfocusout=expire;
+  function remember(kind,before,after,name=''){const count=before.filter(key=>!after.includes(key)).length;if(!count)return;pending={kind,before,after,name,count};refresh();expire();}
+  function forget(){clearTimeout(expiry);pending=null;bar.hidden=true;}
   button.addEventListener('click',()=>{
     if(!pending||(pending.kind==='sales'&&!salesUnlocked))return;const action=pending;forget();const allowed=new Set(products.map(productKey));
     if(action.kind==='customer'){presentationSelection=new Set(restore(action.before,action.after,[...presentationSelection],allowed));savePresentationSelection();}
@@ -25,6 +32,10 @@
       if(activeShortlistName===action.name)shortlist=new Set(shortlistLists[action.name]);saveShortlist();
     }
     if(action.kind==='customer')refreshPresentationSelection();else render();
+    if(action.kind==='customer' && document.querySelector('#previewListDialog[open]'))requestAnimationFrame(()=>{
+      const id=action.before.find(k=>!action.after.includes(k));
+      [...document.querySelectorAll('[data-preview-review]')].find(row=>row.dataset.previewReview===id)?.querySelector('button')?.focus();
+    });
     announce.textContent=language==='tr'?'Kaldırılan lotlar geri yüklendi.':'Removed lots restored.';
   });
   dismiss.addEventListener('click',forget);

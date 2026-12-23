@@ -16,6 +16,7 @@
     numberFilterValue(maxArea),thicknessFilter.value]);
   const list=id=>s.requirements(saved.get(id));
   function current(id) {
+    if(sharedCollectionActive && incoming.has(id) && !document.querySelector('#previewListDialog[open],.preview-comparison[open]'))return incoming.get(id);
     if(document.querySelector('#previewListDialog[open],.preview-comparison[open]')
       && presentationSelection.has(id))return list(id);
     if(incoming.has(id) && (sharedCollectionActive || location.hash.startsWith('#bundle-') || currentProduct && productKey(currentProduct)===id && dialog.open))return incoming.get(id);
@@ -33,16 +34,15 @@
     if(!needs||!lot)return '';
     const fit=s.sizeMatch(lot,...needs);
     const parts=[s.describe(needs,tr()),fitLabel(lot,fit)];
-    if(fit.active && units){
+    if(units?.length){
+      const facts=units.map(unit=>LucraContainerCore.decision(lot,needs,unit));
       const n=units.reduce((total,u)=>total+u.slabs,0);
-      const count=units.reduce((total,u)=>total+(u.matching||0),0);
-      const unknown=units.some(u=>u.matching==null);
-      if(n&&!unknown)parts.push(tr()?'Seçimde '+count+' / '+n+' uygun':'Selected load: '+count+' of '+n+' fit');
-      if(units.some(u=>u.tooSmall))parts.push(tr()?'Alan tümü için yetersiz':'Area rules out a full match');
-      if(units[0]?.excluded)parts.push(tr()?'Paketleme sınırları nedeniyle hariç tutulan plaka: '+units[0].excluded:'Excluded by packing limits: '+units[0].excluded);
-      if(!n||units.some(u=>u.confirm))parts.push(tr()?'Satış bandılı teyit etmeli.':'Sales needs to confirm the bundle.');
-      const warning=s.shortfall(lot,needs,n,tr());
-      if(warning)parts.push(warning);
+      const count=facts.reduce((total,f)=>total+(f.matching||0),0);
+      if(facts.every(f=>f.matching!=null))parts.push(tr()?'Seçimde '+count+' / '+n+' uygun':'Selected load: '+count+' of '+n+' fit');
+      if(facts.some(f=>f.suitability==='incompatible'))parts.push(tr()?'Alternatif gerekli':'Needs alternatives');
+      parts.push(...new Set(facts.map(LucraReview.reason).filter(Boolean)));
+      if(units[0]?.excluded)parts.push(tr()?'Hariç tutulan plaka: '+units[0].excluded:'Excluded by packing limits: '+units[0].excluded);
+      if(facts.some(f=>f.rank && f.rank<3))parts.push(tr()?'Geçici seçim':'Provisional selection');
     }
     return parts.filter(Boolean).join(' · ');
   }
@@ -78,10 +78,11 @@
     const button=document.createElement('button');
     button.type='button';button.className='needs-control';
     const label=()=>{
-      button.textContent=report(lot,needs)||(tr()?'Ölçü ekle':'Add requirements');
+      button.textContent=(button.closest('.collection-review-copy')?s.describe(needs,tr()):report(lot,needs))||
+        (tr()?'Ölçü ekle':'Add requirements');
       button.setAttribute('aria-label',(tr()?'Ölçüleri düzenle':'Edit requirements')+' · '+lot.name+' '+lot.code+' · '+button.textContent);
     };
-    label();
+    label();queueMicrotask(label);
     button.onclick=event=>{
       event.stopPropagation();
       editor(lot,needs,value=>{needs=value;label();change(value);});

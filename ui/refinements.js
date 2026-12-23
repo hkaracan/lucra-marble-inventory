@@ -70,91 +70,91 @@
   });
 })();
 
-/* My List always totals whole lots, including partial matches. */
+/* One buyer list. Keep the original controls and their event handlers. */
 (() => {
-  const sizing = window.LucraSizing;
-  const totals = document.createElement('dl');
-  totals.className = 'preview-selection-totals';
-  totals.setAttribute('aria-label','My List totals');
-  totals.setAttribute('aria-live','polite');
-  totals.setAttribute('aria-atomic','true');
-  document.querySelector('#presentationCollectionTitle').after(totals);
-  const missing = document.createElement('p');
-  missing.className = 'preview-totals-note';
-  totals.after(missing);
-  const originalCollection = renderPresentationCollection;
-  renderPresentationCollection = function(...args) {
-    const result = originalCollection(...args), selected = selectedPresentationProducts(), count = sizing.totals(selected);
-    totals.innerHTML = [['Lots',count.bundles],[count.missingSlabs?'Known slabs':'Total slabs',count.missingSlabs === count.bundles ? '—' : count.slabs],[count.missingArea?'Known area':'Total area',count.missingArea === count.bundles ? '—' : `${count.area.toFixed(2)} m²`]].map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd></div>`).join('');
-    const notes = [];
-    if (count.missingSlabs) notes.push(`${count.missingSlabs} ${count.missingSlabs === 1 ? 'lot is' : 'lots are'} missing slab counts`);
-    if (count.missingArea) notes.push(`${count.missingArea} ${count.missingArea === 1 ? 'lot is' : 'lots are'} missing area data`);
-    missing.textContent = notes.length ? `Totals include known stock only. ${notes.join('; ')}.` : '';
-    missing.hidden = !notes.length;
-    document.querySelector('#presentationCollectionSummary').textContent = [!count.missingArea && count.area > 0 ? `Est. stone weight: ${Math.round(count.area*56)} kg` : '',collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
-    return result;
-  };
-  render();
-})();
-
-/* The catalogue toolbar and My List dialog share the original actions. */
-(() => {
-  const panel = document.querySelector('#presentationCollection');
-  const sheet = document.querySelector('#previewListDialog');
-  document.querySelector('#presentationCollectionName').addEventListener('change',persistCustomerCollectionTitle);
-  const body = document.createElement('div');
-  body.className = 'preview-list-content';
-  while (panel.firstChild) body.append(panel.firstChild);
-
-  const header = document.createElement('div');
-  header.className = 'preview-list-summary-row';
-  const review = document.createElement('button');
-  review.type = 'button';
-  review.className = 'secondary preview-list-review';
-  review.textContent = 'Review list';
-  review.setAttribute('aria-haspopup', 'dialog');
-  review.setAttribute('aria-controls', sheet.id);
-  review.addEventListener('click', () => document.querySelector('#desktopMyList').click());
-
-  const summary = document.createElement('p');
-  summary.className = 'preview-list-compact-totals';
-  summary.setAttribute('role', 'status');
-  const primary = document.createElement('div');
-  primary.className = 'preview-list-primary';
-  const actions = body.querySelector('.presentation-collection-actions');
-  const compare = actions.querySelector('.preview-compare-list');
-  const share = actions.querySelector('.preview-share-list');
-  const container = actions.querySelector('#buildContainerFromList');
-  const quote = actions.querySelector('#requestPresentationQuote');
-  primary.append(compare, share, container, quote);
-  header.append(summary, review, primary, body.querySelector('.preview-share-feedback'));
-  panel.append(header, body);
-
-  const utilities = document.createElement('details');
-  utilities.className = 'preview-list-utilities';
-  const utilityTitle = document.createElement('summary');
-  utilityTitle.textContent = 'More actions';
-  actions.before(utilities);
-  utilities.append(utilityTitle, actions);
-
-  function update() {
-    const counts = window.LucraSizing.totals(selectedPresentationProducts());
-    const parts = [`${countLabel(counts.bundles,'bundleSingular','bundles')} saved`];
-    if (counts.missingSlabs < counts.bundles) {
-      parts.push(`${countLabel(counts.slabs,'slab','slabs')}${counts.missingSlabs ? ' listed' : ''}`);
-    }
-    if (counts.missingArea < counts.bundles) {
-      parts.push(`${counts.area.toFixed(2)} m²${counts.missingArea ? ' listed' : ''}`);
-    }
-    summary.textContent = parts.join(' · ');
-    compare.disabled = counts.bundles < 2;
-    container.disabled = counts.bundles === 0;
+  const byId=id=>document.getElementById(id);
+  const sheet=byId('previewListDialog'), panel=byId('presentationCollection');
+  const say=LucraReview.say;
+  const title=byId('presentationCollectionName'),field=title.closest('label');
+  const edit=document.createElement('button');
+  edit.type='button';edit.id='editListTitle';
+  edit.setAttribute('aria-controls',title.id);
+  sheet.querySelector('header').append(edit);
+  function editing(show){
+    field.hidden=!show;
+    edit.textContent=show?say('Done','Bitti'):say('Edit title','Başlığı düzenle');
+    edit.setAttribute('aria-expanded',String(show));
+    if(show)title.focus();
+    else persistCustomerCollectionTitle();
+    byId('presentationCollectionTitle').hidden=!customerCollectionTitle || show;
   }
-  const originalCollection = renderPresentationCollection;
-  renderPresentationCollection = function(...args) {
-    const result = originalCollection(...args);
-    update();
+  field.hidden=true;
+  edit.textContent=say('Edit title','Başlığı düzenle');
+  edit.setAttribute('aria-expanded','false');
+  edit.onclick=()=>editing(field.hidden);
+  title.addEventListener('change',persistCustomerCollectionTitle);
+  title.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();editing(false);edit.focus()}
+  });
+  const copy=panel.querySelector('.presentation-collection-copy');
+  const summary=document.createElement('p');
+  summary.className='preview-list-compact-totals';
+  summary.setAttribute('role','status');
+  const detail=document.createElement('details');
+  detail.className='list-stock-details';
+  detail.innerHTML='<summary>'+say('Details','Ayrıntılar')+'</summary>';
+  detail.append(byId('presentationCollectionSummary'));
+  const line=document.createElement('div');
+  line.className='list-stock';
+  line.append(summary,detail);
+  const actions=panel.querySelector('.presentation-collection-actions');
+  const compare=actions.querySelector('.preview-compare-list');
+  const share=actions.querySelector('.preview-share-list');
+  const container=byId('buildContainerFromList');
+  const quote=byId('requestPresentationQuote');
+  const utilities=document.createElement('details');
+  utilities.className='preview-list-utilities';
+  utilities.innerHTML='<summary>'+say('Share, print and more','Paylaş, yazdır ve diğerleri')+'</summary>';
+  utilities.append(actions);
+  share.textContent=say('Share My List','Listemi paylaş');
+  actions.querySelector('#sharePresentationCollection').hidden=!navigator.share;
+  compare.textContent=say('Compare','Karşılaştır');
+  container.textContent=say('Build container','Konteyner planla');
+  const footer=document.createElement('div');
+  footer.className='list-footer';
+  footer.append(compare,container,quote);
+  const rows=byId('presentationCollectionItems');
+  copy.replaceChildren(byId('presentationCollectionTitle'),field,line,rows,utilities,panel.querySelector('.preview-share-feedback'));
+  panel.append(footer);
+  sheet.addEventListener('close',()=>{
+    if(sheet.open)return;
+    if(!field.hidden)editing(false);
+    utilities.open=detail.open=false;
+  });
+  const original=renderPresentationCollection;
+  renderPresentationCollection=function(...args){
+    const result=original(...args);
+    const selected=selectedPresentationProducts(), total=LucraSizing.totals(selected);
+    byId('previewListTitle').textContent=t('myListNav')+' ('+total.bundles+')';
+    byId('previewListEmpty').textContent=say('Bookmark a lot to save it here.','Lotu burada saklamak için yer işaretine dokunun.');
+    edit.hidden=!total.bundles;
+    const name=byId('presentationCollectionTitle');
+    // Reuse the app-owned title after each render without adding a second count.
+    name.hidden=!customerCollectionTitle || !field.hidden;
+    const incomplete=total.missingArea || total.missingSlabs;
+    summary.textContent=[countLabel(total.bundles,'bundleSingular','bundles'),
+      total.missingSlabs===total.bundles?say('Slabs unknown','Adet belirsiz'):countLabel(total.slabs,'slab','slabs'),
+      total.missingArea===total.bundles?say('Area unknown','Alan belirsiz'):total.area.toFixed(2)+' m²',
+      incomplete && say('Known totals only','Bilinen toplamlar')].filter(Boolean).join(' · ');
+    const {kgPerSqm,slabThicknessMm}=LucraContainerCore.packing;
+    const mismatch=selected.some(p=>verifiedThicknessMm(p) && p.thicknessMm!==slabThicknessMm);
+    byId('presentationCollectionSummary').textContent=[
+      !total.missingArea && total.area>0 && Math.round(total.area*kgPerSqm)+' kg '+say('estimated at ','tahmini ')+slabThicknessMm+' mm',
+      mismatch && say('Verify thickness before loading','Yüklemeden önce kalınlığı teyit edin'),
+      collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
+    compare.disabled=total.bundles<2;
+    container.disabled=!total.bundles;
     return result;
   };
-  update();
+  renderPresentationCollection();
 })();

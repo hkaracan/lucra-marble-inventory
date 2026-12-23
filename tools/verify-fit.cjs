@@ -64,7 +64,7 @@ async function position(p){
   return result.y;
 }
 async function matrix(b,engine,w,dark){
-  const h=w===320?640:w<500?818:w===1024?656:900;
+  const h=({320:568,390:844,430:932,844:390,768:1024,1024:768,1366:768,1440:900})[w];
   const {page:p,close}=await open(b,w,h,'',fixture);
   const tag=engine+'-'+w+(dark?'-dark':'-light');
   try{
@@ -158,7 +158,7 @@ async function quoteCheck(p,tag) {
   await p.click('#emailShortlistQuote');
   const mail=new URL(await p.evaluate(()=>window.draft));
   const body=mail.searchParams.get('body');
-  assert(body.includes(text));assert.match(body,/Requested: 40 slabs/);
+  assert.doesNotMatch(body,/Ask Sales/);assert.match(body,/remaining 3/);assert.match(body,/Requested: 40 slabs/);
   assert.match(body,/K6136/);assert.match(body,/fit=/);
   await p.click('#whatsappShortlistQuote');
   assert.equal(new URL(await p.evaluate(()=>window.draft)).searchParams.get('text'),body);
@@ -191,6 +191,7 @@ async function fitPlan(b,engine,w){
     assert(!await p.isVisible('#productDialog'));
     await p.click('.card-product-link');
     assert.match(await p.innerText('#fitSummary'),/300 × 180 cm.*37 of 57/);
+    await p.click('#technicalDetails summary');
     assert.equal(await p.innerText('#dialogPairing dd'),'Bookmatched');
     assert.equal(await p.innerText('#dialogSurface'),'Honed');
     await p.click('#whatsappProduct');
@@ -199,11 +200,16 @@ async function fitPlan(b,engine,w){
     await quoteCheck(p,tag);
     await p.waitForFunction(old=>document.title===old,title);
     await p.click('.photo-add');
+    await p.click('.bundle-review [value=cancel]');
+    assert(!(await plan(p))?.lots.length);
+    await p.click('.photo-add');
+    await p.click('.bundle-review [value=accept]');
     assert(!await p.isVisible('#productDialog'));
-    assert.match(await p.innerText('.cb-notice-explanation'),/37 of 57 slabs fit.*confirm the bundle/);
+    assert.match(await p.innerText('.cb-notice-explanation'),/37 of 57 slabs fit.*Confirm packing.*Provisional/i);
     await shot(p,tag+'-added');
     await p.click('[data-cb-undo]');assert(!(await plan(p))?.lots.length);
     await p.click('.photo-add');
+    await p.click('.bundle-review [value=accept]');
     await p.click('[data-cb-review]');
     await p.waitForSelector('#cbWorkspace[open]');
     assert.match(await p.innerText('#cbLots'),/300 × 180 cm.*37 of 57/);
@@ -219,7 +225,7 @@ async function fitPlan(b,engine,w){
     await p.click('#cbReviewQuote');
     await p.click('#cbRequest [data-whatsapp]');
     const message=new URL(await p.evaluate(()=>window.draft)).searchParams.get('text');
-    assert.match(message,/300 × 180 cm.*37 of 57.*confirm the bundle/);
+    assert.match(message,/300 × 180 cm/);assert.match(message,/K6136.*6 of 6.*confirm packing/i);
     await p.click('#cbRequest [data-close]');
     await p.click('#cbShare');
     const sharedPlan=new URL(await p.evaluate(()=>window.copied));
@@ -252,6 +258,7 @@ async function fitPlan(b,engine,w){
     await p.locator('.requirements-editor input').first().fill('287');
     await p.keyboard.press('Escape');
     assert.match(await first.innerText(),/300 × 180/);
+    await p.click('.preview-list-utilities summary');
     await p.click('.preview-share-list');
     const link=new URL(await p.evaluate(()=>window.copied));
     assert.equal(link.searchParams.getAll('fit').length,2);
@@ -322,6 +329,7 @@ async function filters(b,engine,w){
       await type(p,code);
       assert.doesNotMatch(await p.innerText('.card'),/bookmatch/i);
       await p.click('.card-product-link');
+      if(pair)await p.click('#technicalDetails summary');
       assert.equal(await p.innerText('#dialogPairing dd'),pair);
       assert.equal(await p.isVisible('#dialogPairing'),!!pair);
       if(code==='K4210')assert(!await p.isVisible('#dialogSurface'));
@@ -390,7 +398,8 @@ async function filters(b,engine,w){
     await show(p);assert.match(await p.innerText('#previewFilters'),/Yüzey işlemi/);
     assert.doesNotMatch(await p.innerText('#previewFilters'),/bookmatch|kitap eşleme/i);
     await p.click('.drawer-other > summary');
-    for(const id of ['packingFilter','mediaFilter','dimensionFilter','materialFilter'])assert(await p.isVisible('#'+id),id);
+    assert(!await p.isVisible('#packingFilter'));
+    for(const id of ['mediaFilter','dimensionFilter','materialFilter'])assert(await p.isVisible('#'+id),id);
     await checkSize(p,tag+'-tr-drawer');
     await p.selectOption('#surfaceFilter','Honed');await commit(p);await badge(p,1);
     await checkSize(p,tag+'-tr');
@@ -409,9 +418,10 @@ async function start(){
   for(const engine of process.argv.slice(2)){
     const b=engine==='chrome'?await pw.chromium.launch({channel:'chrome'}):await pw[engine].launch();
     try{
-      if(!process.env.SKIP_MATRIX)for(const w of [390,1440,320,430,1366,1024])for(const dark of [false,true])await matrix(b,engine,w,dark);
+      if(!process.env.SKIP_MATRIX)for(const w of [390,1440,320,430,1366,1024,768,844])for(const dark of [false,true])await matrix(b,engine,w,dark);
       if(!process.env.ONLY_MATRIX)await journeys(b,engine);
     }finally{await b.close()}
   }
 }
-start().catch(e=>{console.error(e);process.exitCode=1});
+module.exports={fixture,type,show,commit,size};
+if(require.main===module)start().catch(e=>{console.error(e);process.exitCode=1});

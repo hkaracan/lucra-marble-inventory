@@ -59,6 +59,22 @@
 
   const input = document.querySelector('#searchInput');
   const host = input.closest('.search');
+  const shortcut=document.createElement('button');
+  shortcut.type='button';shortcut.id='headerSearch';shortcut.hidden=true;
+  shortcut.setAttribute('aria-label',language==='tr'?'Stokta ara':'Search inventory');
+  shortcut.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
+  document.querySelector('.catalogue-nav').prepend(shortcut);
+  shortcut.onclick=()=>{
+    input.scrollIntoView({block:'center',behavior:'instant'});
+    input.focus({preventScroll:true});
+  };
+  const header=document.querySelector('.site-header');
+  function observeSearch(){
+    shortcut.hidden=input.getBoundingClientRect().bottom>header.getBoundingClientRect().bottom;
+  }
+  window.addEventListener('scroll',observeSearch,{passive:true});
+  window.addEventListener('resize',observeSearch);
+  observeSearch();
   const clear = document.createElement('button');
   clear.type = 'button';
   clear.className = 'preview-search-clear';

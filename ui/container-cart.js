@@ -63,7 +63,12 @@
     const action = missing ? 'Check packing details' : confirm ? `Include ${plural(count, 'bundle')} in estimate`
       : count === units.length ? 'All bundles selected'
       : count ? `Add another bundle · ${plural(count, 'bundle')} in plan` : 'Add one bundle to container';
-    const title = lot.reserved ? `Reserved · ${action} · Availability unconfirmed` : action;
+    const item=state.lots.find(i=>i.id===id);
+    const needs=item?item.needs:LucraNeeds.current(id);
+    const next=shipment?.available.get(id)?.[0]??units[count];
+    const facts=next && core.decision(lot,needs,next);
+    const title = lot.reserved ? `Reserved · ${action} · Availability unconfirmed` :
+      facts?.rank ? LucraReview.say('Review bundle','Bandılı inceleyin')+' · '+LucraReview.reason(facts):action;
     return {title, label: title + ' · ' + lotLabel(lot), pin: count || (missing ? '?' : '+')};
   }
 
@@ -106,9 +111,9 @@
     window.LucraContainerDisplay.assignLotColors(shipment);
     suggestedMove = core.findBundleMove(shipment.plans);
     const { fill, bundleSpaces } = core.spaceUsage(shipment.plans);
-    const needsReview = shipment.unplaced.length > 0 || state.lots.some(item => products.get(item.id)?.reserved);
+    const needsReview = core.loadFacts(state,shipment,products).review;
     const count = shipment.plans.length;
-    const hasSelection = state.lots.length > 0;
+    const hasSelection = state.lots.length > 0 || state.enquiries?.length;
     const selectedBundles = state.lots.reduce((total, item) => total + qty(item.id), 0);
     renderNavigation({fill, bundleSpaces, needsReview, count, hasSelection, selectedBundles, canMove: Boolean(suggestedMove)});
     syncControls(changedId);
@@ -254,7 +259,7 @@
         removing && containersAdded === 0 ? [bundleKey] : []) : ''}`;
     revealNotice(control, explanation ? 6500 : 4200);
   }
-  function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments, restoredNeeds } = {}) {
+  async function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments, restoredNeeds } = {}) {
     // Merge with the latest draft when another tab has been used since this page last rendered.
     state = load(state);
     const lot = products.get(id);
@@ -266,14 +271,37 @@
     core.rememberPlacements(state, previous.plans);
     const previousSelection = { ...state.lots.find(item => item.id === id) };
     const previousDraft = control ? JSON.stringify(state) : '';
-    if (!core.setQuantity(state, id, lot, next, includeReserved, restoredNeeds===undefined ? LucraNeeds.current(id) : restoredNeeds)) return;
+    const request=restoredNeeds===undefined ? LucraNeeds.current(id) : restoredNeeds;
+    let proposal;
+    if(control && next>before){
+      const liveState=state, liveProducts=products, baseline=JSON.stringify(load(state));
+      proposal=LucraReview.propose(state,products,id,request,0,includeReserved);
+      if(!proposal)return;
+      const response=LucraReview.review(proposal,!before);
+      const result=typeof response==='string'?response:await response;
+      if(liveState!==state || liveProducts!==products || baseline!==JSON.stringify(load(state))){
+        reload();
+        live.textContent=LucraReview.say('Plan changed. Review again.','Plan değişti. Tekrar inceleyin.');
+        return;
+      }
+      if(result==='edit')return LucraNeeds.editor(lot,proposal.needs,value=>
+        change(id,requested,{control,delta,includeReserved,restoredNeeds:value}));
+      if(result==='find')return openBuilder([],{alternatives:proposal.needs});
+      if(result==='enquire'){
+        core.addEnquiry(state,id,proposal.unit.slabs,proposal.needs);
+        refreshPlan(id,persist());
+        return openBuilder();
+      }
+      if(result!=='accept')return;
+      state=proposal.state;
+    }else if (!core.setQuantity(state,id,lot,next,includeReserved,request))return;
     if (restoredAdjustments?.length) {
       const item = state.lots.find(lot => lot.id === id);
       item.adjustments = [...(item.adjustments ?? []), ...restoredAdjustments.filter(entry => entry.slot > before)];
     }
     const after = qty(id);
     const entering = Array.from({ length: Math.max(0, after - before) }, (_, i) => id + ':' + (before + i + 1));
-    const nextShipment = core.planAfterBundleChange(state, products, { entering, removing: after < before });
+    const nextShipment = proposal?.shipment ?? core.planAfterBundleChange(state, products, { entering, removing: after < before });
     refreshPlan(id, persist(nextShipment));
     const needs=state.lots.find(item=>item.id===id)?.needs;
     if (control?.matches('[data-photo-lot]') && !needs) {
@@ -309,7 +337,7 @@
       const message = !units[0]?.kg || !units[0].length ? 'Packing details needed'
         : qty(id) >= units.length && !core.needsReservedConfirmation(state, id, lot) ? 'All bundles selected' : '';
       if (message) return summary.issue(add, message);
-      // Tapping the marked reserved button opts this lot into the estimate only.
+      if(core.needsReservedConfirmation(state,id,lot) && !await confirmReservedLot(lot))return;
       change(id, null, { control: add, delta: 1, includeReserved: Boolean(lot.reserved) });
       return;
     }

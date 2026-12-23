@@ -1,0 +1,129 @@
+/* Buyer review surfaces. The catalogue retains its existing grid and header. */
+.bundle-review form{display:grid;gap:12px}
+.bundle-review p,.bundle-review small{margin:0;line-height:1.5}
+.bundle-review button{min-height:44px;white-space:normal}
+/* Keep the site footer's height and background out of modal actions. */
+body .requirements-editor footer{min-height:0;height:auto;margin:0;padding:12px 0 0;border:0;border-top:1px solid #d8e3ea;background:transparent;flex-wrap:wrap}
+body .requirements-editor button,#contactOptions a{min-height:44px;line-height:1.35;padding:10px 12px;white-space:normal;border-radius:12px;font:600 14px/1.35 "DM Sans",Arial,sans-serif}
+body .requirements-editor button:not(.primary){background:#fff;color:#234159;border:1px solid #ccdce5}
+body .requirements-editor button.primary{background:#182f46;color:white;border:1px solid #182f46}
+body .requirements-editor button:not(.primary):hover,#contactOptions a:hover{background:#f1f6f7}
+body .requirements-editor button[value=cancel],#contactOptions button[autofocus]{border-color:transparent;color:#40576a}
+body .bundle-review h2{font-size:21px;line-height:1.2;letter-spacing:-.025em;margin:0 0 4px}
+body .bundle-review strong{font-size:16px}
+body .bundle-review p{font-size:15px}
+body .bundle-review small{color:#485f74;font-size:13px}
+body .bundle-review .bundle-condition{background:#f1f6f7;border-radius:10px;font-weight:550;padding:10px 12px}
+body .bundle-review .bundle-conflict{background:#fff5e6;color:#774318}
+body .bundle-review button[value=edit]{border-color:transparent;color:#006963}
+@media(max-width:380px){body .requirements-editor{padding:16px}body .bundle-review footer button{flex:1 1 auto}}
+.bundle-review strong,.bundle-review h2{overflow-wrap:anywhere}
+html:has(.bundle-review[open],#contactOptions[open]){overflow:hidden}
+#cbSettingsTitle{cursor:pointer;font-weight:650;line-height:1.5;padding:10px 0;min-height:44px}
+#cbConfig{display:inline-block;font-size:14px;font-weight:500;color:var(--muted)}
+#cbWorkspace .cb-how,#cbWorkspace .cb-accounting{font-size:13px;line-height:1.45;margin:6px auto;text-align:center;max-width:46ch}
+#cbWorkspace .cb-accounting,#cbEnquiries article{background:#eff5f6;border-radius:10px;padding:10px;color:#233d52}
+#cbWorkspace .cb-fit-note{line-height:1.4;margin:0 0 6px;font-size:13px;color:#42586b;overflow-wrap:anywhere}
+#cbWorkspace .cb-fit-note summary{cursor:pointer;min-height:40px}
+#cbRail .cb-fit-label{white-space:normal;max-width:calc(100% - 20px)}
+#cbRail .cb-lot-photo img,#cbLots .cb-lot-photo img{object-fit:contain;transform:none}
+#cbWorkspace .cb-material-add{height:auto;min-height:44px;white-space:normal}
+#cbWorkspace #cbUndo{min-height:44px}
+#cbWorkspace [hidden],#cbListReview[hidden]{display:none!important}
+#cbListReview{display:flex;gap:8px;align-items:center;color:#714421;font-size:14px;padding:6px 0;min-height:44px}
+#cbListReview input{width:20px;height:20px;flex:none}
+#cbWorkspace .cb-bottom{position:sticky;bottom:0;z-index:3;background:white;padding-block:12px max(12px,env(safe-area-inset-bottom));box-shadow:0 -7px 15px #172e4008}
+#cbWorkspace{scroll-padding-bottom:104px}
+#cbWorkspace .cb-bottom #cbPackingDetails{font-size:12px;line-height:1.4}
+#cbWorkspace #cbSuggestions{scroll-margin-top:72px}
+#cbWorkspace .cb-mass{flex-wrap:wrap}
+@media(max-width:820px){
+ #cbWorkspace .cb-bottom{gap:0}
+ #cbWorkspace #cbPackingDetails{display:none}
+ #cbWorkspace .cb-request{flex-wrap:wrap}
+}
+@media(max-height:520px){
+ #cbWorkspace .cb-bottom{position:static}
+}
+#cbWorkspace[data-entry] .cb-bottom{position:static}
+#cbWorkspace[data-entry=weight] #cbSettingsTitle{padding-right:80px}
+
+
+/* Keep the buying actions reachable without a second catalogue toolbar. */
+#previewListDialog {width:min(824px,96vw);max-width:100%;max-height:92dvh;border:0}
+#previewListDialog [hidden],#headerSearch[hidden],#technicalDetails[hidden],#buyerPacking[hidden]{display:none!important}
+#previewListDialog .preview-sheet-head{padding:20px 95px;min-height:68px}
+#previewListDialog #editListTitle{left:auto;right:12px;width:auto;max-width:30%;border-radius:8px;padding:0 6px;color:#006961;background:none;font:600 14px/1.2 "DM Sans",sans-serif}
+#previewListBody{padding:0 24px;overscroll-behavior:contain;scroll-padding-block-end:105px}
+#previewListBody #presentationCollection:not([hidden]){display:block;width:100%;padding:0;margin:0;box-shadow:none;background:white}
+#previewListDialog .presentation-collection-copy{display:block;min-width:0}
+#previewListDialog #presentationCollectionTitle{display:block;margin:16px 0 0;font-size:18px;overflow-wrap:anywhere}
+#previewListDialog .collection-title-field{display:grid;margin:14px 0;gap:6px}
+#previewListDialog .list-stock{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:8px 0;border-bottom:1px solid #dce5ea}
+#previewListDialog .preview-list-compact-totals{flex:1 1 auto;font-size:15px;line-height:1.4;color:#20364d}
+#previewListDialog summary,#technicalDetails summary{cursor:pointer;min-height:44px;align-content:center;font:600 14px/1.4 "DM Sans",sans-serif;color:#006961}
+#previewListDialog .list-stock-details[open]{flex-basis:100%}
+#previewListDialog #presentationCollectionSummary{display:block;font-size:14px;line-height:1.5}
+#previewListDialog #presentationCollectionItems{display:grid;gap:0;grid-template-columns:minmax(0,1fr);padding:0;margin:0;border:0;border-radius:0;background:none;max-height:none;overflow:visible}
+#previewListDialog #presentationCollectionItems>span{display:grid;grid-template-columns:170px minmax(0,1fr) 44px 92px;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid #dce5ea}
+#previewListDialog .preview-review-photo{width:100%;height:auto;aspect-ratio:1.5;background:#f2f5f6;border-radius:10px}
+#previewListDialog .preview-review-photo img{display:block;object-fit:contain}
+#previewListDialog .collection-review-copy{display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.4}
+#previewListDialog .collection-review-copy strong{color:#172f45;font-size:18px;overflow-wrap:anywhere}
+#previewListDialog .collection-review-copy small{font-size:14px;line-height:1.4;color:#435a71;white-space:normal}
+#previewListDialog .collection-review-copy small:first-of-type{font-weight:650;color:#28425e;font-variant-numeric:tabular-nums}
+#previewListDialog .collection-review-copy .needs-control{margin:0;min-height:44px}
+#previewListDialog .preview-review-order{display:flex;flex-direction:row;gap:4px}
+#previewListDialog :is(.preview-review-order button,.collection-review-remove){width:44px;height:44px;min-width:44px;color:#344e64;border-radius:12px}
+#previewListDialog .preview-review-order button:disabled{opacity:.35}
+#previewListDialog .preview-list-utilities{margin:6px 0 16px}
+#previewListDialog .list-footer{display:flex;align-items:center;gap:8px;position:sticky;bottom:0;background:white;border-top:1px solid #d7e1e7;padding:14px 0 max(14px,env(safe-area-inset-bottom));z-index:1}
+#previewListDialog .list-footer button{min-height:46px;padding:10px 16px;border-radius:12px;font:600 14px/1.25 "DM Sans",sans-serif;white-space:normal;color:#17374a;border:1px solid #cedae1;background:white}
+body.mobile-preview #previewListDialog .list-footer #requestPresentationQuote{margin-left:auto;background:#162e46;color:white;border-color:#162e46}
+#previewListDialog button:focus-visible,#cbWorkspace :focus-visible,#contactOptions :focus-visible{outline:3px solid #008582;outline-offset:1px}
+#contactOptions form{display:grid;gap:8px}
+#contactOptions a{display:grid;place-items:center;border:1px solid #cedae1;border-radius:8px;min-height:44px;text-decoration:none;color:#153049}
+#technicalDetails{margin:6px 0}
+#technicalDetails dl{margin:0}
+#technicalDetails #dialogPairing:not([hidden]){display:flex;gap:16px}
+#technicalDetails #dialogPairing dd{margin:0}
+#productDialog #weightModel{font:500 13px/1.45 "DM Sans",sans-serif;color:#425970;margin-top:4px}
+#productDialog #weightModel:not([hidden]){display:block}
+#cbRequest .cq-warning{background:#fff5e5;color:#694318;padding:12px;border-radius:12px}
+#cbRequest .cq-warning button{min-height:44px}
+#cbRequest .plan-requirements{overflow-wrap:anywhere;line-height:1.5;margin-bottom:8px}
+body #productGrid .card .card-image .stone-placeholder,body #productDialog .stone-placeholder{background:#edf1f3!important;background-image:none!important}
+body #productGrid .card .stone-placeholder::before,body #productGrid .card .stone-placeholder::after{content:none!important}
+body #productGrid .card .card-heading h3 .card-code{color:#40576d;font:600 14px/1.35 "DM Sans",sans-serif;letter-spacing:.01em}
+html[data-theme=dark] body #productGrid .card .card-heading h3 .card-code{color:#c9d6e1}
+#headerSearch{width:44px;height:44px;display:grid;place-items:center;padding:0;border:none;background:#eff4f7;border-radius:50%;color:#15304a;cursor:pointer}
+@media(max-width:959px){#headerSearch{display:none}}
+@media(max-width:720px){
+ #previewListDialog{width:100%;max-height:96dvh}
+ #previewListBody{padding:0 16px;scroll-padding-block-end:130px}
+ #previewListDialog .preview-sheet-head{padding-inline:80px}
+ #previewListDialog #presentationCollectionItems>span{grid-template-columns:minmax(84px,32%) minmax(0,1fr) 44px;align-items:start;gap:0 8px;padding:14px 0}
+ #previewListDialog .preview-review-photo{grid-area:1/1}
+ #previewListDialog .collection-review-copy{grid-area:1/2/3/3}
+ #previewListDialog .collection-review-copy strong{font-size:16px}
+ #previewListDialog .collection-review-copy small,#previewListDialog .preview-list-compact-totals{font-size:13px}
+ #previewListDialog .preview-review-order{grid-area:2/1;justify-content:center;gap:0;margin-top:4px}
+ #previewListDialog .collection-review-remove{grid-area:1/3}
+ #previewListDialog .list-footer{display:grid;grid-template-columns:1fr 1fr;padding:10px 0 max(12px,env(safe-area-inset-bottom))}
+ #previewListDialog .list-footer button{width:100%;padding:8px 4px}
+ #previewListDialog .list-footer #requestPresentationQuote{grid-column:1/-1}
+ #previewListDialog .presentation-collection-actions button{white-space:normal;min-width:0}
+ body[data-preview-columns="2"] #productGrid .card .card-heading h3 .card-code{font-size:12px}
+}
+@media(max-height:530px){#previewListDialog .list-footer{position:static}}
+
+#previewListDialog, #previewListDialog :is(h2,strong,button,small,summary){font-family:"DM Sans",Arial,sans-serif}
+#cbRequest .cq-warning button{background:transparent;border:none;color:#664217;font:600 14px/1.3 "DM Sans",Arial,sans-serif;cursor:pointer;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+#cbRequest .cq-print-url{display:none}
+@media print{#cbRequest .cq-print-url{display:block;overflow-wrap:anywhere;font-size:9pt}}
+#cbWorkspace .cb-suitability{color:#006961;font-size:13px;line-height:1.45;font-weight:600}
+#cbWorkspace .cb-suitability.needs-review,#cbWorkspace .cb-lot:has(.needs-review) .needs-control{color:#864711}
+#cbWorkspace .cb-model{display:block;color:#4b6276;font-size:12px;line-height:1.45;white-space:normal;margin:4px 0 6px}
+#cbWorkspace .cb-material .cb-model{margin-top:6px}
+#cbWorkspace .cb-fit-note summary{min-height:44px}
+#cbWorkspace .cb-material:has(.cb-fit-note) .cb-fit-label:not(.is-fit){background:#fff5e6;color:#774318}

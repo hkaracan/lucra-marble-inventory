@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const origin = 'http://127.0.0.1:8137/';
 const inventory = JSON.parse(fs.readFileSync(process.env.INVENTORY || path.join(root, 'data/inventory.json')));
 const customerLots = require('../ui/lot-metadata.js').customerSnapshot(inventory).products;
-const widths = [[320,568], [390,844], [430,932], [844,390], [768,1024], [1024,768], [1280,800], [1440,900], [2560,1440]];
+const widths = [[320,568], [390,844], [430,932], [844,390], [768,1024], [1024,768], [1280,800], [1366,768], [1440,900], [2560,1440]];
 const engines = process.argv.slice(2);
 const output = process.env.SCREENS;
 if (output) fs.mkdirSync(output, {recursive:true});
@@ -166,6 +166,7 @@ async function floorJourney(browser, engine, width) {
   assert.match(await p.locator('#cbOptimizeResult').innerText(),/1 empty container removed/);
   assert.equal(await p.locator('#cbTabs').isVisible(),false);
   assert.deepEqual(await footprint('#cbPlan'),preview);
+  await p.click('#cbSettingsTitle');
   await p.fill('#cbLimit','-1');
   await p.click('#cbReviewQuote');
   assert.equal(await p.locator('#cbRequest[open]').count(),0);
@@ -199,12 +200,12 @@ async function floorJourney(browser, engine, width) {
   await checkSize(p,engine+'-'+width+'-request');
   await p.click('#cbRequest [data-whatsapp]');
   const message = new URL(await p.evaluate(()=>window.draft)).searchParams.get('text');
-  assert.match(message,/^Hi Lucra, could you confirm pricing and availability\?\n2 containers · 2 bundles · \d+ slabs · [\d.,]+ m²\n/);
-  assert.match(message,/ × [12]/);
+  assert.match(message,/^Hello Lucra, could you confirm pricing and availability\?\nEstimated load · 2 containers · 2 bundles · \d+ slabs · [\d.,]+ m² · [\d,]+ kg\n/);
+  assert.match(message,/ · [12] estimated bundle/);
   assert.doesNotMatch(message,/Container [12] ·|• |kg est/);
   await p.click('#cbRequest [data-copy]');
   const detailed = await p.evaluate(()=>window.copied);
-  assert.match(detailed,/Container 1.*\n.*\n\nContainer 2/);
+  assert.equal(detailed,message);
   assert.doesNotMatch(message,/city|country|destination/i);
   await p.click('#cbRequest [data-email]');
   const mail = new URL(await p.evaluate(()=>window.draft));
@@ -262,6 +263,7 @@ async function keyboardJourney(browser,engine) {
   }
   await p.locator('.card [data-photo-lot][title^="Add one bundle"]').first().tap();
   await p.tap('.flight-open');
+  await p.click('#cbSettingsTitle');
   await p.focus('#cbLimit');
   await viewport(404,94);
   await p.fill('#cbLimit','28000');
@@ -352,7 +354,10 @@ async function journey(browser,engine,width,height) {
   await other.locator('.card-collection-toggle').click();
   await p.click(list);
   await p.locator('#previewListDialog[open]').waitFor();
+  await p.click('#editListTitle');
   await p.fill('#presentationCollectionName','Local review');
+  await p.click('#editListTitle');
+  await p.click('.preview-list-utilities summary');
   await p.click('.preview-share-list');
   const share = new URL(await p.evaluate(()=>window.copied));
   assert.equal(share.searchParams.getAll('collection').length,2);
@@ -415,6 +420,7 @@ async function compactPhotos(browser,engine,width) {
   const selectedId=await yellow.getAttribute('data-photo-lot');
   const tapped=p.locator(`.stock-line [data-photo-lot="${selectedId}"]`);
   await yellow.tap();
+  await p.tap('.cb-reserved-add');
   await p.locator('.flight-open').waitFor();
   assert.ok(await tapped.evaluate(el=>{
     const box=el.getBoundingClientRect();
@@ -441,6 +447,8 @@ async function photoChecks(browser,width) {
   };
   await checkButton(add);
   await add.click();
+  await p.click('.cb-reserved-add');
+  await add.locator('.pin').filter({hasText:'1'}).waitFor();
   assert.equal(await p.locator('dialog[open]').count(),0);
   assert.match(await p.locator('.flight-open .what').innerText(),/Reserved/);
   assert.equal(await add.locator('.pin').innerText(),'1');
@@ -452,13 +460,15 @@ async function photoChecks(browser,width) {
   await checkButton(picker);
   assert.equal(await p.locator('#addContainerLot button').count(),0);
   await picker.click();
+  await p.click('.cb-reserved-add');
+  await picker.locator('.pin').filter({hasText:'1'}).waitFor();
   assert.equal(await picker.locator('.pin').innerText(),'1');
   await p.click('.flight-open');
   assert.match(await p.locator('#cbLots').innerText(),/Reserved/);
   await p.click('#cbReviewQuote');
   assert.match(await p.locator('#cbRequest .cq-lines').innerText(),/Reserved/);
   await p.click('#cbRequest [data-whatsapp]');
-  assert.match(new URL(await p.evaluate(()=>window.draft)).searchParams.get('text'),/× 1 \(reserved\)/i);
+  assert.match(new URL(await p.evaluate(()=>window.draft)).searchParams.get('text'),/1 estimated bundle.*Reserved/i);
   await close();
 }
 async function statusChecks(browser,width) {

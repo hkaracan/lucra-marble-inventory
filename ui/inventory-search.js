@@ -7,6 +7,17 @@
       .replace(/\bvein cut\b/g, 'veincut');
   }
 
+  const turkish={
+    Marble:'Mermer',Travertine:'Traverten',Onyx:'Oniks',Traonyx:'Traoniks',Dolomite:'Dolomit',
+    Granite:'Granit',Quartzite:'Kuvarsit',Limestone:'Kireçtaşı',Sandstone:'Kumtaşı',Basalt:'Bazalt',
+    Slate:'Arduvaz',Quartz:'Kuvars',Other:'Diğer',Honed:'Honlu',Polished:'Cilalı',Brushed:'Fırçalı',
+    Filled:'Dolgulu',Unfilled:'Dolgusuz',Raw:'Ham',Leather:'Deri',Matte:'Mat',Sandblasted:'Kumlanmış',
+    Natural:'Doğal',Patinato:'Patinalı'
+  };
+  const label=(name,tr)=>tr && turkish[name] || name;
+  const aliases={Onyx:['oniks taşı'],Honed:['honlanmış'],Polished:['parlatılmış'],Raw:['işlenmemiş']};
+  const words=name=>[name,turkish[name],...(aliases[name]||[])].filter(Boolean);
+
   function closeWord(query, name) {
     if (query.length < 4 || Math.abs(query.length - name.length) > 1) return false;
     let index = 0;
@@ -104,13 +115,13 @@
     const phrases = new Set(entries.flatMap(e => [...e.terms,e.group]).filter(s => s.includes(' ')));
     const vocabulary = new Map();
     const register = (kind, value, ...words) => words.forEach(w => vocabulary.set(normalize(w),{kind,value}));
-    for (const {id,label} of options.categories || []) register('category',id,label);
+    for (const {id,label} of options.categories || []) register('category',id,...words(label));
     for (const name of options.colours || []) register('colour',name,name);
     for (const {product} of entries) {
       for (const shade of product.veinColours || []) register('colour',shade,shade);
     }
     for (const [alias,name] of Object.entries(options.colourAliases || {})) register('colour',name,alias);
-    for (const name of options.finishes || []) register('finish',name,name);
+    for (const name of options.finishes || []) register('finish',name,...words(name));
     register('bookmatch','bookmatched','bookmatched','bookmatch','bookmatching','book matched');
     const maxWords = Math.max(2,...[...phrases].map(s => s.split(' ').length));
     const prefixes = new Set(entries.map(entry=>entry.code.match(/^[a-z]+/)?.[0]));
@@ -206,7 +217,7 @@
     return { match, related, parse };
   }
 
-  const api = { createIndex, matchesColours, compareColours };
+  const api = { label, createIndex, matchesColours, compareColours };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LucraInventorySearch = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -34,6 +34,7 @@
           <strong id="cbListTotals"></strong>
           <p id="cbListPlacement"></p>
         </div>
+        <label id="cbListReview" hidden><input type="checkbox" required><span></span></label>
         <p id="cbListError" role="alert"></p>
         <div class="cb-list-buttons">
           <button id="cbListCancel" type="button" class="cb-secondary">Cancel</button>
@@ -95,9 +96,20 @@
       const id=row.dataset.lot;
       const item=prepared?.state?.lots.find(l=>l.id===id);
       const lot=products.get(id);
-      row.querySelector('[data-needs]').textContent=LucraNeeds.report(lot,item?item.needs:lot?.listNeeds,prepared?.shipment?.selected.get(id));
+      const blocked=prepared?.blocked?.find(r=>r.id===id);
+      const units=prepared?.shipment?.selected.get(id)?.filter(u=>prepared.entering.includes(id+':'+u.number));
+      const details=LucraNeeds.report(lot,item?item.needs:lot?.listNeeds,units);
+      row.querySelector('[data-needs]').textContent=[details,blocked && blocked.slabs+LucraReview.say(' slabs excluded · request alternatives',' plaka hariç · alternatif iste'),
+        prepared?.review?.some(u=>u.lotId===id) && LucraReview.weight(lot)].filter(Boolean).join(' · ');
     }
-    $('cbListConfirm').disabled = !totals?.bundles;
+    const check=$('cbListReview'),box=check.querySelector('input');
+    check.hidden=box.disabled=!(prepared?.review?.length || prepared?.blocked?.length);
+    box.checked=false;
+    check.querySelector('span').textContent=[
+      prepared?.review?.length && LucraReview.say('Include provisional bundles','Geçici bandılları dahil et'),
+      prepared?.blocked?.length && LucraReview.say('Request alternatives for excluded slabs without loading them','Yük dışı plakalar için alternatif iste')
+    ].filter(Boolean).join(' · ');
+    $('cbListConfirm').disabled = !totals?.bundles && !prepared?.blocked?.length;
   }
 
   function stopCalculation() {
@@ -128,7 +140,7 @@
     $('cbListConfirm').disabled = true;
     if (typeof Worker === 'function' && location.protocol !== 'file:') {
       try {
-        const calculation = new Worker('ui/container-selection-worker.js?v=e6a061b0ab5f');
+        const calculation = new Worker('ui/container-selection-worker.js?v=d699bd7e4970');
         worker = calculation;
         calculation.addEventListener('message',event => {
           if (worker !== calculation) return;
@@ -141,7 +153,7 @@
           stopCalculation();
           fallbackTimer = setTimeout(runLocally,0);
         });
-        const lots = new Map([...products].map(([id,{ units,reserved,sold,inProduction,upcoming,example,code,lines,pcs,listNeeds }]) => [id,{ units,reserved,sold,inProduction,upcoming,example,code,lines,pcs,listNeeds }]));
+        const lots = new Map([...products].map(([id,{ units,reserved,sold,inProduction,upcoming,example,code,lines,pcs,sqm,thicknessMm,listNeeds }]) => [id,{ units,reserved,sold,inProduction,upcoming,example,code,lines,pcs,sqm,thicknessMm,listNeeds }]));
         calculation.postMessage({ base:state,lots,amounts });
         return;
       } catch { stopCalculation(); }
@@ -241,7 +253,7 @@
   dialog.addEventListener('close',() => { if (!dialog.open) stopCalculation(); });
   form.addEventListener('submit',event => {
     event.preventDefault();
-    if (!prepared?.totals?.bundles || !form.checkValidity()) return;
+    if ((!prepared?.totals?.bundles && !prepared?.blocked?.length) || !form.checkValidity()) return;
     if (readDraft() !== rawDraft || records !== getRecords()) {
       const wasExisting = existing;
       takeBaseline();
@@ -251,6 +263,7 @@
       $('cbListError').textContent = 'The saved plan or inventory changed. Review the updated quantities before continuing.';
       return;
     }
+    for(const row of prepared.blocked||[])core.addEnquiry(prepared.state,row.id,row.slabs,row.needs);
     dialog.close();
     window.LucraContainerCart.openBuilder([], { prepared:{ ...prepared, separate:existing && target === 'separate' } });
   });

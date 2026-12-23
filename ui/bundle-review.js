@@ -1,0 +1,100 @@
+/* Review a dry run. No storage, container or placement changes until acceptance. */
+(() => {
+  const core=window.LucraContainerCore;
+  const {escape,lotLabel}=window.LucraContainerDisplay;
+  const say=(en,tr)=>language==='tr'?tr:en;
+  const size=needs=>LucraSizing.describe(needs,language==='tr');
+  function reason(f){
+    const label={
+      zero:['No slabs meet the minimum size','Minimum ölçüye uygun plaka yok'],
+      unit:['No matching slabs in this bundle','Bu bandılda uygun plaka yok'],
+      area:['Lot area outside your range','Lot alanı aralık dışında'],
+      count:['Slab count outside your range','Plaka adedi aralık dışında'],
+      thickness:['Thickness differs','Kalınlık farklı'],
+      unknownThickness:['Confirm thickness','Kalınlığı teyit edin'],
+      measurements:['Dimensions need confirmation','Ölçüler teyit edilmeli'],
+      membership:['Confirm bundle contents','Bandıl içeriğini teyit edin'],
+      unknownArea:['Confirm lot area','Lot alanını teyit edin'],
+      partial:['Partial match','Kısmen uygun'],
+      smallArea:['Area rules out a full match','Alan tüm plakalar için yetersiz'],
+      model:['Check weight model','Ağırlık hesabını kontrol edin'],
+      excluded:['Packing limits exclude slabs','Paketleme sınırı bazı plakaları dışarıda bırakır'],
+      repack:['Confirm packing','Paketleme teyidi gerekli']
+    }[f.reason];
+    return label?say(...label):'';
+  }
+  function summary(f){
+    const count=f.needs && f.matching!=null && f.suitability!=='incompatible' ?
+      (f.rank?say(f.matching+' of '+f.quantity+' estimated matches',f.quantity+' plakadan '+f.matching+' tahmini uygun'):
+      say(f.matching+' of '+f.quantity+' meet requirements',f.quantity+' plakadan '+f.matching+' uygun')):'';
+    return [count,reason(f)].filter(Boolean).join(' · ');
+  }
+  function totals(f){
+    return [say(f.placed+' slabs planned',f.placed+' plaka planlandı'),
+      f.placed!==f.unrestricted && say(f.matched+' estimated matches',f.matched+' tahmini uygun'),
+      f.unknown && say(f.unknown+' unverified',f.unknown+' belirsiz'),
+      f.alternatives && say(f.alternatives+' need alternatives',f.alternatives+' alternatif gerekli'),
+      f.unrestricted && f.placed!==f.unrestricted && say(f.unrestricted+' unrestricted',f.unrestricted+' ölçü koşulsuz')].filter(Boolean).join(' · ');
+  }
+  function weight(lot){
+    const mm=core.packing.slabThicknessMm, actual=lot?.thicknessMm;
+    const verified=Number.isFinite(actual) && actual>0;
+    return [verified?actual+' mm':say('Thickness to confirm','Kalınlık teyit edilmeli'),
+      say('Weight estimated at '+mm+' mm','Ağırlık '+mm+' mm ile hesaplandı'),
+      verified && actual!==mm && say('Verify before loading','Yüklemeden önce doğrulayın')].filter(Boolean).join(' · ');
+  }
+  // Evaluate the same allocation that will be committed. New containers are
+  // created only on the copy. Preserve prior placements and adjusted sources.
+  function propose(base,products,id,needs,active=0,grant=false){
+    const state=structuredClone(base),lot=products.get(id);
+    const before=core.quantity(state,id,lot);
+    const current=state.lots.find(item=>item.id===id);
+    if(current)needs=current.needs;
+    const previous=core.planShipment(state,products);
+    core.rememberPlacements(state,previous.plans);
+    const pool=previous.available.get(id)??core.sources(lot,needs).slice(before);
+    const empty=core.planShipment({containers:[core.nextContainerConfig(state)],lots:[]},products).plans[0];
+    const choice=core.candidate(lot,needs,pool,previous.plans.map(core.suggestionCheck),active,
+      state.containers.length<100 && core.suggestionCheck(empty));
+    if(!core.setQuantity(state,id,lot,before+1,grant,needs))return null;
+    if(choice.target<0 && needs)state.containers.push(core.nextContainerConfig(state));
+    const preferred={lotId:id,first:before+1,container:choice.target<0?state.containers.length-1:choice.target};
+    const entering=[id+':'+(before+1)];
+    const shipment=core.planAfterBundleChange(state,products,{entering,preferred});
+    const unit=shipment.selected.get(id)?.[before];
+    if(!unit)return null;
+    const target=shipment.plans.findIndex(plan=>plan.units.includes(unit));
+    const placement=target<0?'none':target===active?'active':target>=base.containers.length?'new':'other';
+    const facts=core.decision(lot,needs,unit,placement,target);
+    return {state,shipment,entering,facts,unit,lot,id,needs};
+  }
+  function review({facts:f,lot,unit},canEdit=true){
+    const conflict=f.suitability==='incompatible';
+    const pending=f.placement==='none';
+    const provisional=f.rank>0 || lot.reserved;
+    if(!conflict && !provisional && (f.placement==='active' || !f.needs))return 'accept';
+    if(lot.reserved && !f.rank && !f.needs)return 'accept'; // existing reserved confirmation
+    const d=document.createElement('dialog');
+    d.className='requirements-editor bundle-review';
+    d.setAttribute('aria-labelledby','bundleReviewHeading');
+    const heading=conflict?say('Doesn’t meet your requirements','Koşullarınıza uymuyor'):
+      pending?say('Check placement','Yerleşimi kontrol edin'):say('Review bundle','Bandılı inceleyin');
+    const target=pending?say('Pending space, excluded from load totals','Yer bekliyor, yüke dahil değil'):
+      say('Container ','Konteyner ')+(f.target+1)+(f.placement==='new'?say(' (new)',' (yeni)'):'');
+    const action=conflict?say('Find alternatives','Alternatif bul'):pending?say('Keep pending','Beklemede tut'):
+      provisional?say('Add provisionally','Teyit için ekle'):say('Confirm placement','Yerleşimi onayla');
+    d.innerHTML='<form method="dialog"><h2 id="bundleReviewHeading">'+heading+'</h2><strong>'+escape(lotLabel(lot))+'</strong>'+
+      '<p class="bundle-condition'+(conflict?' bundle-conflict':'')+'">'+escape([size(f.needs),summary(f)].filter(Boolean).join(' · '))+'</p>'+
+      '<p>'+escape([unit.slabs+say(' slabs',' plaka'),unit.sqm!=null && unit.sqm.toFixed(2)+' m²',unit.kg!=null && Math.round(unit.kg).toLocaleString('en-GB')+' kg',!conflict && target].filter(Boolean).join(' · '))+'</p>'+
+      '<small>'+escape(weight(lot))+'</small>'+
+      (canEdit && f.needs?'<button value="edit">'+say('Edit requirements','Koşulları düzenle')+'</button>':'')+
+      (conflict?'<button value="enquire">'+say('Request a substitute without loading','Yüklemeden alternatif iste')+'</button>':'')+
+      '<footer><button value="cancel" autofocus>'+say('Cancel','İptal')+'</button><button class="primary" value="'+(conflict?'find':'accept')+'">'+action+'</button></footer></form>';
+    document.body.append(d);
+    return new Promise(resolve=>{
+      d.onclose=()=>{d.remove();resolve(d.returnValue)};
+      d.showModal();
+    });
+  }
+  window.LucraReview={say,reason,summary,totals,weight,propose,review};
+})();

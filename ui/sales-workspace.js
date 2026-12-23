@@ -137,6 +137,7 @@
   let pendingFilters=states.customer;
   function applyFilters(state){
     if(products.length)populateSurfaceFilter();
+    configureMediaFilters(state===states.sales);
     for(const id of filterIds){const field=$('#'+id),value=restoredCatalogFilterValue(id,state.fields);if(typeof value!=='string')continue;if(field.tagName==='SELECT'&&(field.closest('label')?.hidden||![...field.options].some(option=>option.value===value)))continue;field.value=value;}
     restoreColours(state.colours);
     setCatalogStatusFilter(state.status);

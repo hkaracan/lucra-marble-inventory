@@ -172,7 +172,7 @@ const visualTagTranslations={
   'Fine veins':'İnce damarlı','Bold veins':'Kalın damarlı',Brecciated:'Breşik',Cloudy:'Bulutlu',Linear:'Çizgisel',Uniform:'Homojen',
   Subtle:'Hafif',Moderate:'Orta',Dramatic:'Çarpıcı',
 };
-function visualTagLabel(value){return language==='tr' ? visualTagTranslations[value] || value : value}
+function visualTagLabel(value){return language==='tr' ? visualTagTranslations[value] || LucraInventorySearch.label(value,true) : value}
 function countLabel(count,singularKey,pluralKey=singularKey){const value=Number(count)||0;return `${value} ${value===1?t(singularKey):t(pluralKey)}`}
 function setMetaContent(selector,content){const element=document.querySelector(selector);if(element)element.setAttribute('content',content)}
 function thumbnailNameStem(value){return String(value||'').replace(/\.[^.]+$/,'').trim().replace(/[\s_-]+/g,'').toLowerCase()}
@@ -465,9 +465,11 @@ function filteredProducts(query=search.value,partial=false,filters=window.LucraD
       const facets=catalogueFacets(product);
       if(!enabled.every(id=>facets[id].includes(fields[id])))return false;
     }
-    if(fields.packingFilter!=='all'&&packingListSummary(product).className!==fields.packingFilter)return false;
+    if(fields.packingFilter==='public' && !publicPacking(product))return false;
+    if(!['all','public'].includes(fields.packingFilter) && packingListSummary(product).className!==fields.packingFilter)return false;
+    if(fields.mediaFilter==='video')return hasVideo(product);
     const hasImages=Boolean(product.images?.length);
-    return fields.mediaFilter==='all'||(fields.mediaFilter==='with-images'?hasImages&&!product.skippedPhotoFolders?.length:!hasImages);
+    return fields.mediaFilter==='all'||(fields.mediaFilter==='with-images'?hasImages:!hasImages);
   });
   const byName=(a,b)=>a.name.localeCompare(b.name)||a.code.localeCompare(b.code);
   const addedTimestamp=product=>{const timestamp=Date.parse(product?.addedAt||'');return Number.isFinite(timestamp)?timestamp:0};
@@ -516,13 +518,13 @@ function productStock(product,showTotal=false){
 function productApproxWeight(product){
   if(product?.sqm==null||product.sqm==='')return null;
   const area=Number(product.sqm);
-  return Number.isFinite(area)&&area>0?area*56:null;
+  return Number.isFinite(area)&&area>0?area*LucraContainerCore.packing.kgPerSqm:null;
 }
 function productWeightLabel(product){
   const weight=productApproxWeight(product);
   return weight==null?t('weightNotAvailable'):`${Math.round(weight)} kg`;
 }
-function productWeightAssumption(product){return productApproxWeight(product)==null?t('weightUnavailableReason'):t('weightAssumption')}
+function productWeightAssumption(product){return productApproxWeight(product)==null?t('weightUnavailableReason'):LucraReview.weight(product)}
 function isMysticGreyProduct(product){return /\bmystic\s+grey\b|\bM2880\b/i.test(`${product?.name||''} ${product?.folderName||''} ${product?.code||''}`)}
 function compactMysticImageLabel(value){
   const text=String(value??'').replace(/\.[^.]+$/,'').trim(),match=text.match(/(\d+)$/);
@@ -966,7 +968,7 @@ function collectionStats(records){
   if(missingSlabs<bundles)parts.push(missingSlabs?`${t('knownSlabs')}: ${slabs}`:countLabel(slabs,'slab','slabs'));
   if(missingArea<bundles){
     parts.push(`${missingArea?t('knownListedArea')+': ':''}${area.toFixed(2)} m²`);
-    if(!missingArea)parts.push(`${t('approxWeight')}: ${Math.round(area*56)} kg`);
+    if(!missingArea)parts.push(`${t('approxWeight')}: ${Math.round(area*LucraContainerCore.packing.kgPerSqm)} kg`);
   }
   return parts.join(' · ');
 }
@@ -1106,10 +1108,31 @@ function matchesCatalogueFacets(product){
   const facets=catalogueFacets(product);
   return enabled.every(([id,field])=>facets[id].includes(field.value));
 }
+// A staff workbook ID alone is not evidence of buyer access.
+function publicPacking(p){return p.packingListPublic===true && /^[a-zA-Z0-9_-]+$/.test(p.packingListId||'')}
+function hasVideo(p){return p.videos?.some(v=>/^[a-zA-Z0-9_-]+$/.test(v?.fileId||''))}
+let staffDiagnostics;
+function configureMediaFilters(staff){
+  staffDiagnostics??=[packingFilter,mediaFilter].map(field=>({html:field.innerHTML,label:field.closest('label').querySelector('span').textContent}));
+  const tr=language==='tr';
+  const choices=[
+    [['all',tr?'Tümü':'Any'],['public',tr?'Paketleme listesi var':'Packing list available',scopedStock().some(publicPacking)]],
+    [['all',tr?'Tüm medya':'Any media'],['with-images',tr?'Fotoğraflı':'With photos'],['video',tr?'Videolu':'Video available',scopedStock().some(hasVideo)]]
+  ];
+  [packingFilter,mediaFilter].forEach((field,i)=>{
+    const previous=field.value, label=field.closest('label');
+    if(staff)field.innerHTML=staffDiagnostics[i].html;
+    else field.replaceChildren(...choices[i].filter(([, ,show])=>show!==false).map(([v,name])=>new Option(name,v)));
+    label.hidden=!staff && field.options.length===1;
+    label.querySelector('span').textContent=staff?staffDiagnostics[i].label:i?(tr?'Medya':'Media'):(tr?'Paketleme listesi':'Packing list');
+    field.value=[...field.options].some(option=>option.value===previous)?previous:'all';
+  });
+}
 let facetInventory;
 function populateSurfaceFilter(){
   if(facetInventory===products)return;
   facetInventory=products;
+  if(typeof packingFilter!=='undefined')configureMediaFilters(document.body.classList.contains('sales-mode'));
   soldFilter.hidden=!scopedStock().some(product=>product.sold);
   if(soldFilter.hidden&&currentFilter==='sold')setCatalogStatusFilter('all');
   upcomingFilter.hidden=!scopedStock().some(product=>product.upcoming);
@@ -1223,7 +1246,7 @@ function renderShortlistQuoteItems() {
           <input type="number" min="1" step="1" max="99999" inputmode="numeric" disabled data-quote-quantity="${id}" aria-label="${escapeHtml(t('quoteAmount'))} · ${name}" aria-describedby="quoteStockWarning-${index}">
         </label></div>
         <small id="quoteStockWarning-${index}" class="quote-stock-warning" role="status" hidden></small>
-        <label class="quote-confirm" hidden><input type="checkbox" data-confirm-fit> ${language==='tr'?'Eksik miktarı satışa sor':'Ask Sales about the shortfall'}</label>`}
+        <label class="quote-confirm" hidden><input type="checkbox" data-confirm-fit> ${language==='tr'?'Teyit veya alternatif iste':'Request confirmation or alternatives'}</label>`}
     </div>`;
   }).join('');
   if(!planItems)shortlistQuoteItems.querySelectorAll('.quote-item').forEach((row,index)=>{
@@ -1259,9 +1282,13 @@ function quoteItemsFromForm() {
     const amount=mode==='slabs'?quantity:mode==='entire'?product.pcs:null;
     const units=needs && mode==='bundles' && quantity>0 ? LucraContainerCore.sources(product,needs).slice(0,quantity):null;
     const requested=units ? units.reduce((n,u)=>n+u.slabs,0) : amount;
-    const issue=units && quantity>bundles ? (language==='tr'?'Bandıl sayısı tahmini stoğu aşıyor. Satışla teyit edin.':'More bundles requested than estimated. Ask Sales to confirm the balance.') :
-      enquiryOnly(product)?'':LucraSizing.shortfall(product,needs,requested,language==='tr');
-    return {product,bundles,needs,units,issue,mode,input,quantity,row};
+    const facts=(units||[]).map(u=>LucraContainerCore.decision(product,needs,u));
+    const lotCheck=LucraContainerCore.decision(product,needs,{slabs:requested||1,matching:requested||1});
+    const check=facts.reduce((worst,f)=>f.rank>worst.rank?f:worst,lotCheck);
+    const issue=units && quantity>bundles ? LucraReview.say('More bundles requested than estimated. Ask Sales to confirm the balance.','Bandıl sayısı tahmini stoğu aşıyor. Satışla teyit edin.') :
+      enquiryOnly(product)?'':LucraSizing.shortfall(product,needs,requested,language==='tr') ||
+      (check.rank ? [LucraReview.reason(check),LucraReview.say('Please confirm the bundle with Sales.','Lütfen bandılı satış ekibiyle teyit edin.')].join(' · '):'');
+    return {product,bundles,needs,units,issue,mode,input,quantity,row,requested,check,facts};
   });
 }
 
@@ -1378,11 +1405,24 @@ function validQuotePhone(phone){
   return /^\+?[\d(). -]+$/.test(phone) && /^\d{7,15}$/.test(phone.replace(/\D/g,''));
 }
 
-function quoteRequirementLines(item){
-  if(!item.needs)return [];
-  const lot=item.product;
-  const report=LucraNeeds.report(lot,item.needs,item.units);
-  return ['   Requirements: '+report,report.includes(item.issue)?null:item.issue].filter(Boolean);
+function quoteRequirementLines(item,common){
+  const {product,needs,requested,check,facts=[]}=item;
+  const say=LucraReview.say;
+  const fit=LucraSizing.sizeMatch(product,...(needs||[]));
+  const wanted=Math.max(requested||0,needs?.[2]||0);
+  const gap=fit.active && fit.complete && wanted>fit.count?wanted-fit.count:0;
+  const known=facts.length && facts.every(f=>f.matching!=null);
+  const matches=facts.reduce((n,f)=>n+f.matching,0);
+  const alternatives=known?Math.max(requested-matches,gap):gap;
+  return [!common && LucraSizing.describe(needs,language==='tr'),
+    fit.active && fit.count!=null && say(fit.count+' qualifying in stock',fit.count+' uygun plaka stokta'),
+    known && say(matches+' of '+requested+' estimated matches',requested+' plakadan '+matches+' tahmini uygun'),
+    alternatives && say('Please suggest alternatives for the remaining '+alternatives+'.','Kalan '+alternatives+' plaka için alternatif rica ediyorum.'),
+    !alternatives && check?.rank===3 && say('Please suggest a suitable alternative.','Uygun bir alternatif rica ediyorum.'),
+    (check?.rank===1 || facts.some(f=>f.rank===1)) && say('Please verify the measurements and packing.','Ölçüleri ve paketlemeyi teyit eder misiniz?'),
+    needs?.[6] && !verifiedThicknessMm(product) && say('Please confirm thickness.','Kalınlığı teyit eder misiniz?'),
+    check?.modelMismatch && say('Please check the weight at '+product.thicknessMm+' mm.',product.thicknessMm+' mm ağırlığını teyit eder misiniz?'),
+    item.mode==='bundles' && item.quantity>item.bundles && say('Please check availability for the extra bundles.','Ek bandıl stok durumunu teyit eder misiniz?')].filter(Boolean);
 }
 function quoteProductUrl(item){
   const url=new URL(quoteContext.photo||publicCustomerProductUrl(item.product));
@@ -1390,29 +1430,26 @@ function quoteProductUrl(item){
   return LucraNeeds.attach(url,productKey(item.product),item.needs).href;
 }
 function shortlistQuoteRequestMessage(request){
+  const say=LucraReview.say,first=request.items[0]?.needs;
+  const common=first && request.items.every(i=>JSON.stringify(i.needs)===JSON.stringify(first));
   return [
-    'Hello Lucra Marble,',
-    request.plan?'I would like a quote for this container plan.':'I would like a quote for these lots.',
+    say('Hello Lucra, could you quote the following?','Merhaba Lucra, aşağıdaki talebim için teklif alabilir miyim?'),
     request.plan?.summary,
-    ...request.items.map((item,index)=>[
-      `${index+1}. ${item.product.name}${productBlockLabel(item.product)?` · ${productBlockLabel(item.product)}`:''}`,
-      `   Requested: ${item.label||quoteQuantityLabel(item)}`,
-      ...quoteRequirementLines(item),
-      item.product.upcoming ? '   Upcoming. Please confirm pricing and availability.' :
-      item.product.inProduction ? '   In production. Please confirm quantity and expected availability.' : `   Stock reference: ${productStock(item.product)}${item.product.reserved?' · reserved, availability to be confirmed':''}`,
-      `   Product page: ${quoteProductUrl(item)}`,
-    ].join('\n')),
-    `Name: ${request.contactName}`,
-    request.email?`Email: ${request.email}`:'',
-    request.phone?`Phone / WhatsApp: ${request.phone}`:'',
-    request.delivery?`Delivery destination: ${request.delivery}`:'',
-    request.company?`Company: ${request.company}`:'',
-    request.address?`Detailed delivery address: ${request.address}`:'',
-    request.project?`Project information: ${request.project}`:'',
-    request.notes?`Additional notes: ${request.notes}`:'',
-    request.plan?`Open container plan: ${request.plan.link(request.delivery)}`:
-      request.selected.length>1?`My List reference: ${publicCustomerCollectionUrl(request.selected)}`:'',
-    'Please confirm prices, availability, and delivery options.',
+    common && LucraSizing.describe(first,language==='tr'),
+    ...request.items.map(item=>{
+      const lot=item.product;
+      return [lot.name,productBlockLabel(lot),say('Requested: ','Talep: ')+(item.label||quoteQuantityLabel(item)),
+        ...quoteRequirementLines(item,common),
+        lot.upcoming?say('Upcoming. Please confirm availability.','Yakında. Stok durumunu teyit eder misiniz?'):
+        lot.inProduction?say('In production. Please confirm timing.','Üretimde. Teslim süresini teyit eder misiniz?'):
+        lot.reserved?say('Reserved. Please check availability.','Rezerve. Stok durumunu teyit eder misiniz?'):'',
+      ].filter(Boolean).join(' · ')+'\n'+quoteProductUrl(item);
+    }),
+    request.contactName,request.email,request.phone,
+    request.delivery && say('Delivery · ','Teslimat · ')+request.delivery,
+    request.company,request.address,request.project,request.notes,
+    request.plan && request.plan.link(request.delivery),
+    say('Please confirm prices, availability, and delivery options.','Fiyat, stok ve teslimat seçeneklerini teyit eder misiniz?')
   ].filter(Boolean).join('\n');
 }
 
@@ -1428,6 +1465,10 @@ function submitShortlistQuoteRequest(event){
   const request=collectShortlistQuoteRequest(channel);
   if(!request)return;
   const body=shortlistQuoteRequestMessage(request);
+  if(encodeURIComponent(body).length>1750){
+    shortlistQuoteError.textContent=LucraReview.say('This draft is long. Copy the complete draft and paste it into your message.','Taslak uzun. Tamamını kopyalayıp mesajınıza yapıştırın.');
+    copyDraft.focus();return;
+  }
   if(channel==='whatsapp'){openWhatsApp(body);return}
   const subject=`${t(request.plan?'quotePlan':'quoteRequestSubject')} · Lucra Marble`;
   const link=document.createElement('a');
@@ -1441,6 +1482,32 @@ async function copyText(text,button,successText){
     await navigator.clipboard.writeText(text);button.textContent=successText;
   }catch(error){window.prompt('Copy this summary',text);button.textContent='Summary ready'}
   setTimeout(()=>button.textContent=original,1600);
+}
+// Keep native email links as the fallback. Opening the chooser never sends anything.
+const contactOptions=document.createElement('dialog');
+contactOptions.id='contactOptions';
+contactOptions.className='requirements-editor';
+contactOptions.setAttribute('aria-labelledby','contactHeading');
+contactOptions.innerHTML='<form method="dialog"><h2 id="contactHeading">'+escapeHtml(t('contactSales'))+'</h2>'+
+  '<button type="button" data-chat class="primary">WhatsApp</button><a class="secondary" data-mail>'+LucraReview.say('Email','E-posta')+'</a>'+
+  '<button autofocus>'+LucraReview.say('Cancel','İptal')+'</button></form>';
+document.body.append(contactOptions);
+contactOptions.onclose=()=>{if(history.state?.lucraContact)history.back()};
+window.addEventListener('popstate',()=>{if(contactOptions.open&&!history.state?.lucraContact)contactOptions.close()});
+for(const link of document.querySelectorAll('#contactSales,#emptyContactSales,#inventoryContactSales')){
+  link.setAttribute('aria-haspopup','dialog');
+  link.onclick=event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey)return;
+    event.preventDefault();
+    const mail=new URL(link.href);
+    const copy=[mail.searchParams.get('body')||LucraReview.say('Hello Lucra, could you help with my enquiry?','Merhaba, talebim için yardımcı olabilir misiniz?'),
+      link.id==='emptyContactSales' && LucraSizing.describe(LucraNeeds.applied(),language==='tr')].filter(Boolean).join(' · ');
+    mail.searchParams.set('body',copy);
+    contactOptions.querySelector('[data-mail]').href=mail.href.replaceAll('+','%20');
+    contactOptions.querySelector('[data-chat]').onclick=()=>openWhatsApp(copy);
+    history.pushState({...history.state,lucraContact:true},'',location.href);
+    contactOptions.showModal();
+  };
 }
 function openWhatsApp(text){window.open(`${lucraWhatsAppUrl}?text=${encodeURIComponent(text)}`,'_blank','noopener,noreferrer')}
 function renderCompare(){
@@ -1701,6 +1768,8 @@ function renderEmptySearch(visible){
     const body=language==='tr'?`Merhaba, “${query}” için uygun stok bulmama yardımcı olabilir misiniz?`:`Hello, could you help me find stock for “${query}”?`;
     emptyContactSales.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
+  emptyContactSales.className='secondary';
+  emptyClearFilters.className='primary';
   relatedMaterials.hidden=names.length===0;
   relatedMaterials.replaceChildren();
   if(conflict?.kind==='category'){
@@ -1709,8 +1778,9 @@ function renderEmptySearch(visible){
     if(total){
       const label=lucraMaterialCategories.categories.find(item=>item.id===conflict.value)?.label||conflict.text;
       const show=document.createElement('button');
-      show.type='button';show.className='secondary';
-      show.textContent=language==='tr'?total+' '+label+' lotunu göster':'Show '+total+' '+label+' '+(total===1?'lot':'lots');
+      show.type='button';show.className='primary';
+      emptyClearFilters.className='secondary';
+      show.textContent=language==='tr'?total+' '+visualTagLabel(label)+' lotunu göster':'Show '+total+' '+label+' '+(total===1?'lot':'lots');
       show.onclick=()=>{window.LucraMaterialCategory.set('all',true);render();search.focus({preventScroll:true})};
       relatedMaterials.hidden=false;
       relatedMaterials.append(show);
@@ -1747,7 +1817,7 @@ function renderEmptySearch(visible){
   }
 }
 function finishLabels(product){
-  return [...new Set(productSurfaceTypes(product).flatMap(value=>value.split(' · ')))].filter(label=>!/^book\s*matched$/i.test(label));
+  return [...new Set(productSurfaceTypes(product).flatMap(value=>value.split(' · ')))].filter(label=>!/^book\s*matched$/i.test(label)).map(visualTagLabel);
 }
 function bookmatchLabel(product){
   const rows=(product.lines||[]).filter(row=>row&&row.pcs!==0);
@@ -1767,7 +1837,7 @@ function cardSpecifications(product){
   return [size || type,...surfaces,thickness===null?'':`${thickness} mm`].filter(Boolean).join(' · ');
 }
 function materialLabel(product){
-  return lucraMaterialCategories.categories.find(c=>c.id===product.materialCategory)?.label || (language==='tr'?'Diğer':'Other');
+  return visualTagLabel(lucraMaterialCategories.categories.find(c=>c.id===product.materialCategory)?.label) || (language==='tr'?'Diğer':'Other');
 }
 
 function render(){
@@ -1879,6 +1949,8 @@ function renderCatalogCards(visible){
   const template=document.createElement('template');
   const added=[];
   const sizesRequested=slabRequirements();
+  const match=catalogueSearch().match(search.value);
+  const shades=match.parts?.filter(part=>part.kind==='colour').map(part=>part.value)||[];
   visible.forEach((product,index)=>{
     const key=productKey(product);
     const freshness=bundleFreshness(product)?.className||'';
@@ -1895,6 +1967,13 @@ function renderCatalogCards(visible){
     }
     const fit=window.LucraSizing.sizeMatch(product,...(sharedCollectionActive && LucraNeeds.incoming.get(key) || sizesRequested));
     const indicator=card.querySelector('.fit-label');
+    const typed=match.accentMatches?.has(product);
+    const swatch=veinToggle.checked && colourChoices.size && !colourChoices.has(product.baseColour);
+    const veins=(product.veinColours||[]).filter(v=>typed?shades.includes(v):swatch && colourChoices.has(v));
+    const tag=veins.length ? veins.map(visualTagLabel).join(', ')+(language==='tr'?' damar':' veins'):'';
+    const specs=[cardSpecifications(product),tag].filter(Boolean).join(' · ');
+    const line=card.querySelector('.card-specs');
+    if(line.textContent!==specs)line.textContent=specs;
     if(!enquiryOnly(product)&&(product.pcs!=null||product.sqm!=null||product.dimensions?.length)){
       const stock=card.querySelector('.card-meta'),label=productStock(product,fit.active);
       if(stock.textContent!==label)stock.textContent=label;
@@ -2210,7 +2289,7 @@ function openProduct(id){
   const needs=LucraNeeds.current(id);
   const fit=window.LucraSizing.sizeMatch(product,...(needs||[]));
   const summary=document.querySelector('#fitSummary');
-  summary.hidden=!fit.active;
+  summary.hidden=!needs;
   summary.textContent=LucraNeeds.report(product,needs);
   const breakdown=document.querySelector('#fittingSizes');
   breakdown.open=false;
@@ -2232,6 +2311,14 @@ function openProduct(id){
   pairRow.querySelector('dt').textContent=language==='tr'?'Eşleme':'Pairing';
   pairRow.querySelector('dd').textContent=matching;
   const tags=document.querySelector('#dialogVisualTags');
+  const technical=document.querySelector('#technicalDetails');
+  technical.open=false;
+  technical.querySelector('summary').textContent=LucraReview.say('Stone details and colors','Taş detayları ve renkler');
+  const packing=document.querySelector('#buyerPacking');
+  packing.textContent=LucraReview.say('View packing list','Paketleme listesini görüntüle');
+  packing.hidden=!publicPacking(product);
+  if(!packing.hidden)packing.href=packingListUrl(product);
+  else packing.removeAttribute('href');
   const facets=catalogueFacets(product);
   const labels=[materialLabel(product),
     product.baseColour?(language==='tr'?'Zemin · ':'Base · ')+visualTagLabel(product.baseColour):'',
@@ -2239,6 +2326,7 @@ function openProduct(id){
     ...facets.colourFilter.filter(v=>v!==product.baseColour&&!product.veinColours.includes(v)),
     ...facets.patternFilter,...facets.intensityFilter].filter(Boolean);
   tags.hidden=labels.length===0;
+  technical.hidden=tags.hidden && pairRow.hidden && packing.hidden;
   tags.replaceChildren(...labels.map(value=>{
     const tag=document.createElement('li');
     tag.textContent=visualTagLabel(value);
@@ -2248,6 +2336,11 @@ function openProduct(id){
   document.querySelector('#dialogWeight').textContent=weight==null?t('weightNotAvailable'):`${stockNumber.format(Math.round(weight))} kg`;
   document.querySelector('#galleryWeightBasis').hidden=weight==null;
   document.querySelector('#dialogWeightNote').textContent=productWeightAssumption(product);
+  const model=document.querySelector('#weightModel');
+  const mm=LucraContainerCore.packing.slabThicknessMm;
+  model.textContent=weight==null?'':LucraReview.say('Weight estimated at ','Ağırlık varsayımı ')+mm+' mm'+
+    (thickness && thickness!==mm?LucraReview.say(' · Verify weight',' · Ağırlığı doğrulayın'):'');
+  model.hidden=!model.textContent;
   const coverage=document.querySelector('#galleryPhotoCoverage');
   const photoCount=galleryIndexes.slab.length;
   coverage.hidden=photoCount===0;
@@ -2606,7 +2699,15 @@ function lotQuestion(product){
     product.reserved?(tr?'rezervasyon durumunu ve kalınlığı':'the reservation status and thickness'):
     product.pcs==null?(tr?'mevcut adedi ve kalınlığı':'available quantity and thickness'):
     (tr?'stok durumunu ve kalınlığı':'availability and thickness');
-  const [l,w,min,max,low,high,mm]=LucraNeeds.current(productKey(product))||[];
+  const request=LucraNeeds.current(productKey(product));
+  const [l,w,min,max,low,high,mm]=request||[];
+  const fit=LucraSizing.sizeMatch(product,l,w,min,max);
+  const gap=fit.active && fit.complete && min>fit.count ? min-fit.count : 0;
+  const check=LucraContainerCore.decision(product,request,{slabs:1,matching:1});
+  const followup=gap ? LucraReview.say('Only '+fit.count+' qualify. Could you suggest alternatives for the remaining '+gap+'?',
+    fit.count+' plaka uygun. Kalan '+gap+' plaka için alternatif önerebilir misiniz?') :
+    check.rank===3 ? LucraReview.say('Could you suggest a suitable alternative?','Uygun bir alternatif önerebilir misiniz?') :
+    check.rank && LucraReview.say('Please verify the measurements and packing.','Ölçüleri ve paketlemeyi teyit eder misiniz?');
   const needs=[];
   if(min>0)needs.push(tr?`en az ${min} plaka`:`at least ${min} slabs`);
   if(max!=null)needs.push(tr?`en fazla ${max} plaka`:`up to ${max} slabs`);
@@ -2617,7 +2718,7 @@ function lotQuestion(product){
   return [tr?`Merhaba Lucra, ${name} için ${item} teyit edebilir misiniz?`:
     `Hi Lucra, can you confirm ${item} for ${name}?`,
     needs.length?(tr?'Arama kriterlerim: ':'I’m looking for ')+needs.join(', ')+'.':'',
-    LucraSizing.shortfall(product,[l,w,min,max],min,tr),photoUrl(product)
+    followup,photoUrl(product)
   ].filter(Boolean).join('\n');
 }
 document.querySelector('#copyQuestion').addEventListener('click',event=>copyText(lotQuestion(currentProduct),event.currentTarget,t('copied')));

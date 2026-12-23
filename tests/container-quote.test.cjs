@@ -60,9 +60,9 @@ test('a pending lot stays out of the weight, slab, bundle and container totals',
   assert.equal(data.area,'54.25 m²');
   assert.equal(data.weight,'3,238 kg');
   assert.equal(data.review.length,1);
-  assert.match(data.message,/KA × 1/);
-  assert.match(data.message,/Pending review · KB × 1/);
-  assert.match(data.details,/Block KA.*10 slabs/);
+  assert.match(data.message,/Stone A · KA · 1 estimated bundle · 10 slabs/);
+  assert.match(data.message,/Pending review \(excluded from load totals\)\nStone B · Block KB · 1 estimated bundle/);
+  assert.equal(data.message,data.details);
   assert.match(data.details,/Pending review \(excluded from load totals\)\n.*Block KB/);
   assert.equal(data.visual,api.link(state,true,products));
   assert.equal(quote('file:///test/plan.html').describe({state,shipment,products}).visual,'');
@@ -83,15 +83,15 @@ function openLink(api,link,products) {
   return api.read(new URL(link).hash.slice(6),products);
 }
 
-test('the normal six-bundle request fits in three lines with a compact visual link',()=>{
+test('the normal six-bundle request shows each block once with a compact visual link',()=>{
   const api = quote('https://inventory.lucramarble.com/beta/?add=unrelated&view=quote');
   const state = {containers:[core.standard()],lots:[...fixture.keys()].map(id=>({id,qty:2}))};
   const input = loadPlan(state,fixture);
   const data = api.describe(input);
   assert.equal(data.message,[
-    'Hi Lucra, could you confirm pricing and availability?',
-    '1 container · 6 bundles · 60 slabs · 325.5 m²',
-    'K6163 × 2 · K6235 × 2 · K5955 × 2',
+    'Hello Lucra, could you confirm pricing and availability?',
+    'Estimated load · 1 container · 6 bundles · 60 slabs · 325.5 m² · 18,708 kg',
+    ...['K6163','K6235','K5955'].map((code,i)=>'Stone '+i+' · '+code+' · 2 estimated bundles · 20 slabs · 108.5 m²'),
   ].join('\n'));
   assert.equal(data.body,data.message+'\n\nVisual container plan\n'+data.visual);
   assert.ok(data.attached);
@@ -114,8 +114,9 @@ test('a split block is counted once and its original container assignments survi
   const input = loadPlan(state,products);
   const data = api.describe(input);
   assert.match(data.message,/2 containers · 2 bundles · 17 slabs/);
-  assert.equal(data.message.split('\n').at(-1),'KA × 2');
-  assert.match(data.details,/Container 2 · 40 ft/);
+  assert.equal(data.message.split('\n').at(-1),'Stone A · KA · 2 estimated bundles · 17 slabs · 92.23 m² · Reduced bundle');
+  assert.equal(data.message.match(/Stone A/g).length,1);
+  assert.equal(data.loads[1].title,'Container 2 · 40 ft');
   assert.match(data.details,/Reduced bundle/);
   const decoded = openLink(api,data.visual,products);
   assert.deepEqual(decoded,core.restoreDraft(JSON.stringify(state)));
@@ -161,6 +162,7 @@ test('very large requests switch to a complete handoff, never a truncated URL',(
   assert.equal(data.attached,false);
   assert.ok(encodeURIComponent(data.body).length<=1750);
   assert.doesNotMatch(data.body,/https:/);
-  assert.match(data.body,/KA × 1/);
+  assert.match(data.body,/Stone A · KA · 1 estimated bundle/);
+  assert.ok(data.full.endsWith(data.visual));
   assert.match(data.body,/separately/);
 });

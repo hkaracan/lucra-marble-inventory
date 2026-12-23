@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="ui/container-summary.css?v=1a316ea32836">
   <link rel="stylesheet" href="ui/buyer.css?v=9f7b9d534e49">
   <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
+  <link rel="stylesheet" href="ui/buyer-review.css?v=8144f4c34aee">
 </head>
 <body data-layout="classic">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -315,13 +316,16 @@
           <div><dt data-i18n="totalArea">Total area</dt><dd id="dialogSqm"></dd></div>
           <div><dt data-i18n="averageSize">Average dimensions</dt><dd id="dialogSize"></dd></div>
           <div><dt data-i18n="gallerySurfaceFinish">Surface finish</dt><dd id="dialogSurface"></dd></div>
-          <div id="dialogPairing" hidden><dt>Pairing</dt><dd></dd></div>
           <div id="dialogThicknessRow" hidden><dt data-i18n="thicknessFilter">Thickness</dt><dd id="dialogThickness"></dd></div>
-          <div><dt data-i18n="approxWeight">Est. weight</dt><dd id="dialogWeight"></dd></div>
+          <div><dt data-i18n="approxWeight">Est. weight</dt><dd id="dialogWeight"></dd><dd id="weightModel"></dd></div>
         </dl>
         <p id="fitSummary" class="fit-label" hidden></p>
         <details id="fittingSizes" hidden><summary data-i18n="sizeBreakdown">Sizes and slab quantities</summary><ul></ul></details>
+        <details id="technicalDetails"><summary></summary>
+          <dl><div id="dialogPairing" hidden><dt>Pairing</dt><dd></dd></div></dl>
         <ul id="dialogVisualTags" class="visual-tags" aria-label="Visual characteristics" hidden></ul>
+          <a id="buyerPacking" target="_blank" rel="noopener" hidden></a>
+        </details>
         <p id="galleryPhotoCoverage" class="gallery-photo-coverage" hidden></p>
         <div class="dialog-actions enquiry-actions">
           <button id="requestQuote" class="primary" type="button" data-i18n="requestQuote">Request a quote</button>
@@ -413,25 +417,26 @@
 
   <script src="ui/material-categories.js?v=974b1bba41c9"></script>
   <script src="ui/material-resolution.js?v=76bc8fde7be0"></script>
-  <script src="ui/sizing.js?v=5af26d68aa17"></script>
+  <script src="ui/sizing.js?v=c92aefd88908"></script>
   <script src="ui/lot-metadata.js?v=eb51e3208cf7"></script>
   <script src="ui/lot-tags.js?v=7443e465c791"></script>
   <script src="ui/inventory-statistics.js?v=ux-3"></script>
-  <script src="ui/container-core.js?v=cbd4a7585468"></script>
+  <script src="ui/container-core.js?v=fb50f264db4c"></script>
   <script src="ui/container-display.js?v=cb500d161262"></script>
-  <script src="ui/container-summary.js?v=controls-21"></script>
-  <script src="ui/container-cart.js?v=57c5ca058a9d"></script>
+  <script src="ui/container-summary.js?v=3b8e4e80ebf4"></script>
+  <script src="ui/container-cart.js?v=33a1130c876e"></script>
   <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
-  <script src="ui/inventory-search.js?v=4fb487f38c80"></script>
+  <script src="ui/inventory-search.js?v=615a72847322"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
-  <script src="ui/buyer-needs.js?v=13dbc3bb5917"></script>
-  <script src="app.js?v=16c3ef6f1f77"></script>
-  <script src="ui/categories.js?v=33d5de43714f"></script>
+  <script src="ui/buyer-needs.js?v=23f7be7339fe"></script>
+  <script src="ui/bundle-review.js?v=81f4799aea55"></script>
+  <script src="app.js?v=436abff93a2e"></script>
+  <script src="ui/categories.js?v=1bf8b1c42bc9"></script>
   <script src="ui/slab-filters.js?v=0341b8fadde0"></script>
-  <script src="ui/container-selection.js?v=e3d1da505104"></script>
-  <script src="ui/container-links.js?v=24782daa76c9"></script>
-  <script src="ui/container-quote.js?v=a284c541d703"></script>
-  <script src="ui/container-builder.js?v=6ab0a6862833"></script>
-  <script src="ui/container-list.js?v=1215cb4a9e3b"></script>
+  <script src="ui/container-selection.js?v=a7ceb52ab11b"></script>
+  <script src="ui/container-links.js?v=3f110aee2803"></script>
+  <script src="ui/container-quote.js?v=f989c5b12e6f"></script>
+  <script src="ui/container-builder.js?v=0f8ddf1c1381"></script>
+  <script src="ui/container-list.js?v=68ebfa255098"></script>
 </body>
 </html>

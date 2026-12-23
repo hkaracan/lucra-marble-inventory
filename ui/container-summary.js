@@ -82,7 +82,7 @@
     const body=message||(reserved ? (entry ? 'Reserved · +1 bundle' : 'Reserved · Included') : code+' · +1 bundle');
     const count=p.units.length+' '+(p.units.length===1?'bundle':'bundles');
     get('strong').textContent=head; get('.what').textContent=body;
-    get('.weight').textContent=percent+'% of limit';
+    get('.weight').textContent=percent+LucraReview.say('% of payload','% yük kapasitesi');
     undo.hidden=!restore;
     const description=[head,reserved ? code+'. Reserved, availability unconfirmed' : '',body,count,percent+'% of estimated weight capacity'].filter(Boolean).join('. ');
     control.setAttribute('aria-label','View '+description);

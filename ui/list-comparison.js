@@ -141,8 +141,8 @@
         <small class="comparison-code">${escapeHtml(productBlockLabel(product)||t('notProvided'))}</small>
         <div class="comparison-lot-actions">
           ${window.LucraContainerCart?.markup(productKey(product),{detail:true})||''}
-          <button type="button" class="primary comparison-quote" data-comparison-quote>${escapeHtml(t(product.sold?'similarStock':'requestQuote'))}</button>
-          <button type="button" class="comparison-remove" data-comparison-remove aria-label="Remove ${name} from comparison">Remove</button>
+          <button type="button" class="primary comparison-quote" aria-label="${escapeHtml(t(product.sold?'similarStock':'requestQuote')+' · '+optionText(product))}" data-comparison-quote>${escapeHtml(t(product.sold?'similarStock':'requestQuote'))}</button>
+          <button type="button" class="comparison-remove" data-comparison-remove aria-label="${escapeHtml(language==='tr'?optionText(product)+' karşılaştırmadan çıkar':'Remove '+optionText(product)+' from comparison')}">Remove</button>
         </div>
       </th>`;
     });

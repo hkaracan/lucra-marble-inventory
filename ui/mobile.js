@@ -99,6 +99,7 @@
       if (review) review.open = true;
     }
     sheet.showModal();
+    if(sheet===listSheet)$('#previewListBody').scrollTop=0;
     if(sheet===filterSheet)$('#previewFilterBody').scrollTop=0;
 
     update();
@@ -123,7 +124,13 @@
       if (sheet === listSheet) restore(selectionPanel);
 
       update();
-      if (!document.querySelector('dialog[open]')) lastFocus?.focus({preventScroll:true});
+      // Native close events can arrive after the buyer has already started
+      // typing in another field. Only restore focus if it is still unclaimed.
+      const focus=document.activeElement;
+      if (!document.querySelector('dialog[open]') &&
+          (!focus || focus===document.body || sheet.contains(focus) || focus===filterToggle || focus===desktopList || focus===$('#previewList'))) {
+        lastFocus?.focus({preventScroll:true});
+      }
     });
   });
   filterToggle.addEventListener('click', event => {
@@ -153,9 +160,10 @@
   desktopList.addEventListener('click', () => openSheet(listSheet));
 
   function arrange() {
-    closeSheets();
-    // A desktop panel must not stay inline under the mobile sheet after a resize.
-    if (mobile.matches) setInlineFiltersOpen(false);
+    // Both layouts use the same dialogs. Keep the uncommitted filter draft
+    // and the list scroll position when rotating or resizing the window.
+    if (mobile.matches && !filterSheet.open) setInlineFiltersOpen(false);
+    if (listSheet.open) lastFocus=mobile.matches?$('#previewList'):desktopList;
 
     if (mobile.matches && containerNav.parentElement !== mobileNav) mobileNav.append(containerNav);
     if (!mobile.matches && containerNav.parentElement === mobileNav) containerNavSlot.after(containerNav);
@@ -366,6 +374,12 @@
   document.body.append(toast);
   if(language==='tr')toast.querySelector('button').textContent='Geri al';
   let toastTimer, undoSelection;
+  function expireToast(){
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>{if(!toast.contains(document.activeElement)){toast.hidePopover();undoSelection=null}},4800);
+  }
+  toast.onpointerenter=e=>{if(e.pointerType==='mouse')clearTimeout(toastTimer)};
+  toast.onpointerleave=toast.onfocusout=expireToast;
   function notifySelection(key) {
     const selected = presentationSelection.has(key);
     undoSelection = {key, selected:!selected};
@@ -379,7 +393,7 @@
     }
     toast.showPopover();
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {toast.hidePopover(); undoSelection = null;}, 6000);
+    expireToast();
   }
   toast.querySelector('button').addEventListener('click', () => {
     if (!undoSelection) return;

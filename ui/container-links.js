@@ -45,11 +45,11 @@
     const equipment = containers.map(c=>[c.type,c.limit,c.securing]);
     const coords = (state.placements||[]).map(p=>[ids.get(p.lotId),p.number,p.source,p.container]);
     const byRef = products && references(products);
-    if (!lots.length || !byRef || lots.some(lot=>byRef.get(lot.id.slice(-6))!==lot.id)) {
+    if (state.enquiries?.length || !lots.length || !byRef || lots.some(lot=>byRef.get(lot.id.slice(-6))!==lot.id)) {
       // Unknown or colliding references must keep their complete IDs.
       if (preview) url.searchParams.set('view','quote');
       const selection = lots.map(item=>[item.id,item.qty,item.includeReserved?1:0,item.adjustments||[],item.needs]);
-      url.hash = 'plan=b1.'+encode([equipment,selection,coords]);
+      url.hash = 'plan=b1.'+encode([equipment,selection,coords,state.enquiries]);
       return url.href;
     }
 
@@ -74,10 +74,10 @@
     return url.href;
   }
 
-  function restore(equipment,lots,coords) {
+  function restore(equipment,lots,coords,enquiries) {
     const containers = equipment.map(([type,limit,securing])=>({type,limit,securing}));
     const placements = coords.map(([i,number,source,container])=>({lotId:lots[i]?.id,number,source,container}));
-    return core.restoreDraft(JSON.stringify({containers,lots,placements}));
+    return core.restoreDraft(JSON.stringify({containers,lots,placements,enquiries}));
   }
 
   function readCompact(raw,products) {
@@ -107,9 +107,9 @@
     try {
       if (/^[bq]2\./.test(raw)) return readCompact(raw,products);
       if (!raw.startsWith('b1.')) return core.restoreDraft(decodeURIComponent(raw));
-      const [equipment,selection,coords] = decode(raw.slice(3));
+      const [equipment,selection,coords,enquiries] = decode(raw.slice(3));
       const lots = selection.map(([id,qty,flag,adjustments,needs])=>({id,qty,includeReserved:flag===1,adjustments,needs}));
-      return restore(equipment,lots,coords);
+      return restore(equipment,lots,coords,enquiries);
     } catch { return core.restoreDraft(); }
   }
 

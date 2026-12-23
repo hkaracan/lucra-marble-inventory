@@ -4,7 +4,7 @@
 
   function hasDraft(state) {
     const standard = core.standard();
-    return state.lots.length > 0 || state.containers.length > 1 || Boolean(state.destination) ||
+    return state.lots.length > 0 || Boolean(state.enquiries?.length) || state.containers.length > 1 || Boolean(state.destination) ||
       Object.keys(standard).some(key => state.containers[0][key] !== standard[key]);
   }
 
@@ -53,9 +53,30 @@
     const shipment = core.planAfterBundleChange(state,products,{ entering:[...entering] });
     const isNew = unit => entering.has(unit.lotId + ':' + unit.number);
     const selected = [...shipment.selected.values()].flat().filter(isNew);
+    // Re-run from the original draft when a requested prefix crosses a
+    // conflicting source. Never leave an empty container or mutate the base.
+    const blocked=[];
+    const reduced=new Map(amounts);
+    for(const {id,lot,count} of changes){
+      const needs=state.lots.find(item=>item.id===id).needs;
+      if(!needs)continue;
+      const units=(shipment.selected.get(id)||[]).filter(isNew);
+      const stop=units.findIndex(u=>core.decision(lot,needs,u).suitability==='incompatible');
+      if(stop<0)continue;
+      reduced.set(id,stop);
+      blocked.push({id,needs,slabs:summarize(units.slice(stop)).slabs,bundles:count-stop});
+    }
+    if(blocked.length){
+      const safe=preview(base,products,reduced);
+      return {...safe,state:safe.state||core.restoreDraft(JSON.stringify(base)),blocked:[...blocked,...(safe.blocked||[])]};
+    }
+    const review=selected.filter(u=>{
+      const needs=state.lots.find(item=>item.id===u.lotId).needs;
+      return core.decision(products.get(u.lotId),needs,u).rank>0;
+    });
     const packed = shipment.plans.reduce((count,plan) => count + plan.units.filter(isNew).length,0);
     core.rememberPlacements(state,shipment.plans);
-    return { state, shipment, entering:[...entering], totals:summarize(selected), packed,
+    return { state, shipment, review, entering:[...entering], totals:summarize(selected), packed,
       automaticAdded:shipment.plans.length-previous.plans.length };
   }
 

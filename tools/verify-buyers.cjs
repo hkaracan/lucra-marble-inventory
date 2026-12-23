@@ -175,6 +175,12 @@ async function compactHeader(browser,engine,width) {
   assert.equal(await p.locator('.card').count(),customerLots.length);
   await p.click('#advancedFiltersToggle');
   await p.setViewportSize({width:phone?1440:390,height:844});
+  await settle(p);
+  // The same drawer remains open across the breakpoint until explicitly dismissed.
+  assert.ok(await p.isVisible('#previewFilters[open] #advancedFilters'));
+  assert.equal(await p.getAttribute('#advancedFiltersToggle','aria-expanded'),'true');
+  await dismiss(p,'#previewFilters');
+  await p.waitForFunction(()=>!history.state?.lucraDrawer);
   await p.locator('#advancedFilters').waitFor({state:'hidden'});
   await p.locator('#advancedFiltersToggle[aria-expanded="false"]').waitFor();
   assert.equal(await p.inputValue('#sortSelect'),'name');
@@ -213,6 +219,7 @@ async function sizesAndSharing(browser,engine,width) {
   await p.click('#fittingSizes summary');
   assert.match(await p.innerText('#fittingSizes'),/298 × 185 cm · 10 slabs/);
   assert.match(await p.innerText('#dialogThicknessRow'),/Thickness to confirm/);
+  await p.click('#technicalDetails summary');
   assert.match(await p.innerText('#dialogVisualTags'),/Base · Grey/);
   assert.match(await p.innerText('#dialogVisualTags'),/Veins · Gold/);
   await p.click('#nextImage');
@@ -227,6 +234,7 @@ async function sizesAndSharing(browser,engine,width) {
   const text=target.searchParams.get('text');
   assert.match(text,/Golden Roots K5080/);
   assert.match(text,/at least 10 slabs, minimum 300 × 190 cm/);
+  assert.match(text,/Only 4 qualify.*remaining 6/);assert.doesNotMatch(text,/Ask Sales/);
   assert.match(text,/inventory.lucramarble.com.*photo=K5080-B.*#bundle-/);
   await p.click('#galleryMoreActions summary');
   await p.click('#copyQuestion');

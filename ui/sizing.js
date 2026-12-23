@@ -114,7 +114,7 @@
     }
     return result;
   }
-  const api = {requirements,describe,shortfall,sizeMatch, fits, sizes, totals, averageSize};
+  const api = {knownNumber,requirements,describe,shortfall,sizeMatch, fits, sizes, totals, averageSize};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LucraSizing = api;
 })(typeof window !== 'undefined' ? window : this);
