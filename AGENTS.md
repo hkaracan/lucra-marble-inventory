@@ -1,0 +1,21 @@
+# Lucra Marble Inventory
+
+## Work autonomously on beta
+
+- Use `hkaracan/lucra-marble-inventory`. Check the remote, branch and working tree before editing. Preserve existing work. Start each change on a short-lived branch from the latest `origin/beta`, or resume its existing task branch. Never base beta work on `main`.
+- Handle routine decisions, implementation, tests and fixes without waiting for step-by-step approval. Keep changes focused on the requested outcome. Ask only for genuine blockers, consequential ambiguity, or actions outside the approved scope.
+- Use one agent by default. For substantial changes, use at most one additional read-only reviewer if it would materially improve the result. Give it a narrow question and relevant files or diff. Skip duplicate exploration, repeated reviews and background polling.
+- When model and effort selection are available for delegated work, choose the least costly suitable option. Use a lightweight model for simple checks and a stronger model or higher effort only for complex reasoning. Respect the session's settings. Never change global defaults to do this.
+
+## Keep production separate
+
+- Treat `main` and the live catalogue at `https://inventory.lucramarble.com/` as production. Beta approval never authorizes a production release. Require explicit owner approval for the exact release before taking any production action. Leave the final merge to the owner unless specifically directed otherwise.
+- Never push directly to `main`, merge all of `beta` into it, enable auto-merge, bypass or weaken protections, or force-push shared branches. An approved release must use a separate pull request from current `main` containing only the reviewed changes.
+- Keep beta work away from publishing workflows, manual Actions runs, Pages settings, domains, credentials, authentication, external writes, Drive sync, stock records and generated data. Ask for separate approval before changing any of these. Never place secrets or private data in the public preview.
+- The scheduled production workflow also stages selected static files from `beta` at `/beta/` with the same validated inventory. It is public and shares the production origin. Use relative paths and isolated browser storage. Test with local fixtures or a read-only snapshot. Avoid live writes and real customer actions.
+
+## Verify and deliver
+
+- Review the diff against the beta base and run `git diff --check`. Run the smallest relevant tests first, for example `node --test tests/inventory-search.test.cjs` for search. Expand coverage for shared logic. For UI work, verify the changed journeys locally on desktop and mobile, capture relevant screenshots, and check for browser errors. The offline harnesses in `tools/verify-*.cjs` use Playwright.
+- Once checks pass, integrate only the requested, tested changes into `beta`. Recheck the remote first. If it advanced, reconcile and retest before integrating. Leave failed or unverified work on its task branch. Let the normal publishing schedule refresh the preview. Never dispatch the shared deployment to speed it up.
+- Report the outcome, tests and any limitations briefly. Distinguish local, pushed and published changes. When claiming a published beta update, check `/beta/revision.txt` against the intended commit. Do not wait in a polling loop.
