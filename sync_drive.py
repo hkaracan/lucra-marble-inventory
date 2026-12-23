@@ -17,6 +17,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from openpyxl import load_workbook
+from tools.cover_photos import refresh_covers
 from tools.restore_published_inventory import catalogue_dates, merge_dates
 
 ROOT_FOLDER_ID = "1eEHJTGshR3HcP8bbW21eMIVsdM1IDemp"
@@ -111,7 +112,7 @@ SOURCE_MIGRATION = json.loads(
 )
 
 
-def fetch(url: str, timeout: int = 35, attempts: int = 3) -> bytes:
+def fetch(url: str, timeout: int = 35, attempts: int = 3, *, limit: int | None = None) -> bytes:
     global LAST_REQUEST_AT
     last_error = None
     for attempt in range(attempts):
@@ -123,7 +124,7 @@ def fetch(url: str, timeout: int = 35, attempts: int = 3) -> bytes:
         request = Request(url, headers={"User-Agent": USER_AGENT})
         try:
             with urlopen(request, timeout=timeout) as response:
-                return response.read()
+                return response.read(limit) if limit is not None else response.read()
         except Exception as exc:
             last_error = exc
             if attempt < attempts - 1:
@@ -1190,6 +1191,9 @@ def sync_inventory(root_folder_id: str = ROOT_FOLDER_ID) -> dict:
     def stable_id(product):
         return product.get("stableFolderId") or product.get("folderId")
     previous_by_id={stable_id(product):product for product in previous_payload.get("products",[]) if product.get("folderId")}
+    # Keep orientation checks outside lot records so cache refreshes do not count
+    # as stock updates. All catalogue consumers receive the same selected file ID.
+    payload["coverChecks"] = refresh_covers(products, previous_payload.get("coverChecks", {}), fetch, MAX_WORKERS)
     ledger_path = OUTPUT.with_name("first_seen.json")
     try:
         saved_dates = json.loads(ledger_path.read_text(encoding="utf-8"))["dates"]

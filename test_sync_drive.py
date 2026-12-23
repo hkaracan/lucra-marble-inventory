@@ -32,7 +32,96 @@ def workbook_bytes(rows: list[list]) -> bytes:
     return output.getvalue()
 
 
+class LandscapeCoverTests(unittest.TestCase):
+    def setUp(self):
+        self.slabs = [
+            {"fileId": name, "number": number, "label": str(number)}
+            for name, number in [("four", 4), ("five", 5), ("duplicate", 5), ("six", 6), ("seven", 7)]
+        ]
+        self.product = {"images": self.slabs, "thumbnailFileId": "five",
+                        "thumbnailSource": "nearest-slab-5", "thumbnailLabel": "5"}
+
+    def run_check(self, sizes, cache=None):
+        product = self.product.copy()
+        probes = []
+
+        def inspect(file_id, fetch):
+            probes.append(file_id)
+            if file_id not in sizes:
+                raise OSError("Preview unavailable")
+            return sizes[file_id]
+
+        with patch("tools.cover_photos.preview_size", inspect):
+            measured = sync_drive.refresh_covers([product], cache or {}, None, 1)
+        return product, measured, probes
+
+    def test_vertical_slab_five_uses_six_without_reordering_or_rechecking(self):
+        original = json.dumps(self.product)
+        chosen, cache, probes = self.run_check({"five": (160, 284), "six": (160, 113)})
+        self.assertEqual(probes, ["five", "six"])
+        self.assertEqual(chosen["thumbnailFileId"], "six")
+        self.assertEqual(chosen["thumbnailLabel"], "6")
+        self.assertEqual(chosen["thumbnailSource"], "landscape-slab")
+        self.assertEqual(json.dumps(self.product), original)
+        self.assertEqual(self.run_check({}, cache), (chosen, cache, []))
+        self.product["images"] = [s for s in self.slabs if s["fileId"] != "six"]
+        updated, new_cache, probes = self.run_check({"four": (160, 112)}, cache)
+        self.assertEqual(updated["thumbnailFileId"], "four")
+        self.assertNotIn("six", new_cache)
+        self.assertEqual(probes, ["four"])
+
+    def test_preserve_landscape_square_missing_and_single_covers(self):
+        for sizes in ({"five": (160, 111)}, {"five": (160, 160)}, {}):
+            chosen, cache, probes = self.run_check(sizes)
+            self.assertEqual(chosen, self.product)
+            self.assertEqual(probes, ["five"])
+            if not sizes:
+                self.assertEqual(cache, {})
+        self.product["images"] = self.slabs[1:2]
+        self.assertEqual(self.run_check({}), (self.product, {}, []))
+
+    def test_bad_previews_do_not_block_later_slabs_or_promote_detail_photos(self):
+        self.product["extraImages"] = [{"fileId": "detail"}]
+        sizes = {"five": (160, 250), "seven": (160, 90), "detail": (160, 100)}
+        chosen, cache, probes = self.run_check(sizes)
+        self.assertEqual(chosen["thumbnailFileId"], "seven")
+        self.assertNotIn("six", cache)
+        self.assertNotIn("detail", probes)
+        self.assertEqual(self.run_check({k:(160, 284) for k in probes})[0], self.product)
+
+    def test_named_cover_only_yields_to_a_confirmed_landscape_when_vertical(self):
+        self.product.update(thumbnailFileId="kapak", thumbnailLabel="Kapak", thumbnailSource="named")
+        self.assertEqual(self.run_check({"kapak": (160, 77)})[0], self.product)
+        chosen, _, _ = self.run_check({"kapak": (160, 270), "five": (160, 100)})
+        self.assertEqual(chosen["thumbnailFileId"], "five")
+
+    def test_recheck_stale_dimensions_and_keep_last_known_size_on_failure(self):
+        cache = {"five": {"width":160, "height":284, "checkedAt":0}}
+        chosen, stale, _ = self.run_check({"six": (160, 114)}, cache)
+        self.assertEqual(chosen["thumbnailFileId"], "six")
+        self.assertEqual(stale["five"], cache["five"])
+        chosen, _, probes = self.run_check({"five": (160, 110)}, stale)
+        self.assertEqual(chosen, self.product)
+        self.assertEqual(probes, ["five"])
+
+    def test_preview_size_respects_exif_orientation(self):
+        from PIL import Image
+        from tools.cover_photos import preview_size
+        output = io.BytesIO()
+        exif = Image.Exif()
+        exif[274] = 6
+        Image.new("RGB", (160, 90)).save(output, "JPEG", exif=exif)
+        size = preview_size("photo", lambda url, **kwargs: output.getvalue())
+        self.assertEqual(size, (90, 160))
+
+
 class MockedSyncTest(unittest.TestCase):
+    def setUp(self):
+        # Mock inventory fixtures contain synthetic Drive IDs and no network photos.
+        mock_preview = patch("tools.cover_photos.preview_size", return_value=(160, 100))
+        mock_preview.start()
+        self.addCleanup(mock_preview.stop)
+
     def test_reserved_prefix_typo_marks_bundle_reserved_and_cleans_name(self):
         for prefix in ["Reserved", "Reseved", "reseved -"]:
             with self.subTest(prefix=prefix):
