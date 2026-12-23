@@ -33,7 +33,8 @@
   function report(lot,needs,units){
     if(!needs||!lot)return '';
     const fit=s.sizeMatch(lot,...needs);
-    const parts=[s.describe(needs,tr()),fitLabel(lot,fit)];
+    const label=fitLabel(lot,fit);
+    const parts=[s.describe(needs,tr()),units?.length && label ? (tr()?'Lot genelinde ':'Across the lot, ')+label : label];
     if(units?.length){
       const facts=units.map(unit=>LucraContainerCore.decision(lot,needs,unit));
       const n=units.reduce((total,u)=>total+u.slabs,0);
@@ -78,11 +79,11 @@
     const button=document.createElement('button');
     button.type='button';button.className='needs-control';
     const label=()=>{
-      button.textContent=(button.closest('.collection-review-copy')?s.describe(needs,tr()):report(lot,needs))||
+      button.textContent=report(lot,needs)||
         (tr()?'Ölçü ekle':'Add requirements');
       button.setAttribute('aria-label',(tr()?'Ölçüleri düzenle':'Edit requirements')+' · '+lot.name+' '+lot.code+' · '+button.textContent);
     };
-    label();queueMicrotask(label);
+    label();
     button.onclick=event=>{
       event.stopPropagation();
       editor(lot,needs,value=>{needs=value;label();change(value);});

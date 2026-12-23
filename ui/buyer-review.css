@@ -32,6 +32,14 @@ html:has(.bundle-review[open],#contactOptions[open]){overflow:hidden}
 #cbWorkspace [hidden],#cbListReview[hidden]{display:none!important}
 #cbListReview{display:flex;gap:8px;align-items:center;color:#714421;font-size:14px;padding:6px 0;min-height:44px}
 #cbListReview input{width:20px;height:20px;flex:none}
+/* Keep the list's Undo action in My List, clear of the shipment controls. */
+:is(#cbListSelection,#cbWorkspace,#cbRequest) > .list-undo{display:none}
+#cbListFit:not(:empty){margin-top:6px;color:#754014;font-weight:600}
+#cbWorkspace .cb-weight-note,#cbRequest .cq-total small{color:#425970;font-size:13px;line-height:1.4}
+@media(max-height:660px){
+ #cbListSelection .cb-list-form{display:block;overflow-y:auto}
+ #cbListSelection .cb-list-body{overflow:visible}
+}
 #cbWorkspace .cb-bottom{position:sticky;bottom:0;z-index:3;background:white;padding-block:12px max(12px,env(safe-area-inset-bottom));box-shadow:0 -7px 15px #172e4008}
 #cbWorkspace{scroll-padding-bottom:104px}
 #cbWorkspace .cb-bottom #cbPackingDetails{font-size:12px;line-height:1.4}
@@ -73,6 +81,11 @@ html:has(.bundle-review[open],#contactOptions[open]){overflow:hidden}
 #previewListDialog .collection-review-copy small{font-size:14px;line-height:1.4;color:#435a71;white-space:normal}
 #previewListDialog .collection-review-copy small:first-of-type{font-weight:650;color:#28425e;font-variant-numeric:tabular-nums}
 #previewListDialog .collection-review-copy .needs-control{margin:0;min-height:44px}
+@container (max-width:180px){
+ body[data-preview-columns="2"] #productGrid .card .card-image .preview-photo-position{
+   white-space:normal;width:46px;line-height:1.15;padding:3px 1px;bottom:6px
+ }
+}
 #previewListDialog .preview-review-order{display:flex;flex-direction:row;gap:4px}
 #previewListDialog :is(.preview-review-order button,.collection-review-remove){width:44px;height:44px;min-width:44px;color:#344e64;border-radius:12px}
 #previewListDialog .preview-review-order button:disabled{opacity:.35}

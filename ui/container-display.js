@@ -3,6 +3,14 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
   const lotLabel = lot => lot ? lot.name + (lot.code && lot.code !== '—' ? ' · Block ' + lot.code : '') : 'Unavailable lot';
   const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+  function frameNote(bundles, securing=0) {
+    if (!bundles) return '';
+    const tr = typeof language!=='undefined' && language==='tr';
+    const kg = n => Math.round(n).toLocaleString(tr?'tr-TR':'en-GB')+' kg';
+    const frames = kg(bundles * window.LucraContainerCore.packing.frameKg);
+    if (tr) return frames+' çerçeve'+(securing?' ve '+kg(securing)+' sabitleme':'')+' dahil';
+    return 'Includes '+frames+' of frames'+(securing?' and '+kg(securing)+' for securing':'');
+  }
   function fitDescription(unit) {
     if(unit.confirm==null)return '';
     const tr=document.documentElement.lang==='tr';
@@ -253,5 +261,5 @@
     </div>`;
   }
 
-  window.LucraContainerDisplay = { floorModel, bindDiagram, assignLotColors, escape, icon, capacityIcon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitReason, fitDecision, longSlabNote, lotColor, lotLabel, plural, quantityMarkup, floorDiagram };
+  window.LucraContainerDisplay = { floorModel, bindDiagram, assignLotColors, escape, icon, capacityIcon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitReason, fitDecision, longSlabNote, lotColor, lotLabel, plural, frameNote, quantityMarkup, floorDiagram };
 })();

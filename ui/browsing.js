@@ -97,9 +97,13 @@
       });
       row.prepend(view);
       const stock = document.createElement('small');
-      stock.textContent = productStock(product,!!LucraNeeds.list(productKey(product)));
       const id=productKey(product);
-      row.querySelector('.collection-review-copy').append(stock,LucraNeeds.control(product,LucraNeeds.list(id),needs=>LucraNeeds.remember(id,needs)));
+      const savedNeeds=LucraNeeds.list(id);
+      stock.textContent = productStock(product,!!savedNeeds);
+      row.querySelector('.collection-review-copy').append(stock,LucraNeeds.control(product,savedNeeds,needs=>{
+        LucraNeeds.remember(id,needs);
+        stock.textContent=productStock(product,!!needs);
+      }));
       const reorder = document.createElement('div');
       reorder.className = 'preview-review-order';
       ['up', 'down'].forEach((direction, directionIndex) => {

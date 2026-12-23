@@ -30,9 +30,23 @@
     return [count,reason(f)].filter(Boolean).join(' · ');
   }
   function totals(f){
+    if(f.unknown){
+      const decisions=f.rows.flatMap(row=>row.facts).filter(item=>item.needs);
+      const matched=decisions.filter(item=>item.matching>0).length;
+      const pending=decisions.filter(item=>item.matching==null);
+      const bundles=n=>n+(n===1?' bundle':' bundles');
+      return [
+        f.matched && say(f.matched+' estimated matches in '+bundles(matched),matched+' bandılda '+f.matched+' tahmini uygun plaka'),
+        say('Sales must check '+f.unknown+' unverified '+(f.unknown===1?'slab':'slabs')+' in '+bundles(pending.length),
+          pending.length+' bandıldaki '+f.unknown+' plaka için satış ekibinin teyidi gerekiyor'),
+        pending.every(item=>item.reason==='membership') &&
+          say('The lot measurements don’t show which slabs go in each bundle','Lot ölçüleri hangi plakanın hangi bandılda olduğunu göstermiyor'),
+        f.alternatives && say(f.alternatives+' need alternatives',f.alternatives+' alternatif gerekli'),
+        f.unrestricted && say(f.unrestricted+' unrestricted',f.unrestricted+' ölçü koşulsuz')
+      ].filter(Boolean).join('. ')+'.';
+    }
     return [say(f.placed+' slabs planned',f.placed+' plaka planlandı'),
       f.placed!==f.unrestricted && say(f.matched+' estimated matches',f.matched+' tahmini uygun'),
-      f.unknown && say(f.unknown+' unverified',f.unknown+' belirsiz'),
       f.alternatives && say(f.alternatives+' need alternatives',f.alternatives+' alternatif gerekli'),
       f.unrestricted && f.placed!==f.unrestricted && say(f.unrestricted+' unrestricted',f.unrestricted+' ölçü koşulsuz')].filter(Boolean).join(' · ');
   }

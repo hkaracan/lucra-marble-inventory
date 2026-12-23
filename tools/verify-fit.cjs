@@ -278,6 +278,9 @@ async function fitPlan(b,engine,w){
     await dismiss(p,'#shortlistQuoteDialog');
     await p.waitForFunction(()=>!history.state?.__lucraQuote);
     await p.click('#buildContainerFromList');
+    await p.waitForSelector('#cbListReview input:visible');
+    assert.ok(await p.isDisabled('#cbListConfirm'));
+    await p.check('#cbListReview input');
     await p.waitForSelector('#cbListConfirm:enabled');
     assert.match(await p.innerText('#cbListLots'),/300 × 180/);
     await dismiss(p,'#cbListSelection');

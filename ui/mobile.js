@@ -261,8 +261,7 @@
       position.setAttribute('aria-live', 'polite');
       card.querySelector('.card-image').append(position);
     }
-    const number = catalogImageIndex(product, images) + 1;
-    setText(position, `${number} / ${images.length}`);
+    setText(position, catalogImagePosition(product,catalogCardImage(product,images),images));
     position.setAttribute('aria-label', (language==='tr'?'Sonraki fotoğraf':'Next photo')+' · '+product.name+' · '+position.textContent);
   }
   // A photo swipe, quantity change or favourite should never rescan the entire grid.

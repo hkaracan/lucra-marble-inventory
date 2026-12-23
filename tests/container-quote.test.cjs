@@ -59,6 +59,7 @@ test('a pending lot stays out of the weight, slab, bundle and container totals',
   assert.equal(data.total,'1 container · 1 bundle · 10 slabs');
   assert.equal(data.area,'54.25 m²');
   assert.equal(data.weight,'3,238 kg');
+  assert.equal(data.frameNote,'Includes 80 kg of frames and 120 kg for securing');
   assert.equal(data.review.length,1);
   assert.match(data.message,/Stone A · KA · 1 estimated bundle · 10 slabs/);
   assert.match(data.message,/Pending review \(excluded from load totals\)\nStone B · Block KB · 1 estimated bundle/);
@@ -88,6 +89,7 @@ test('the normal six-bundle request shows each block once with a compact visual 
   const state = {containers:[core.standard()],lots:[...fixture.keys()].map(id=>({id,qty:2}))};
   const input = loadPlan(state,fixture);
   const data = api.describe(input);
+  assert.equal(data.frameNote,'Includes 480 kg of frames');
   assert.equal(data.message,[
     'Hello Lucra, could you confirm pricing and availability?',
     'Estimated load · 1 container · 6 bundles · 60 slabs · 325.5 m² · 18,708 kg',

@@ -34,20 +34,23 @@
   dialog.querySelector('[data-comparison-close]').addEventListener('click', () => dialog.close());
 
   const gallery = $('#productDialog');
-  const returnButton = document.createElement('button');
-  returnButton.type = 'button';
-  returnButton.className = 'preview-return-comparison secondary';
-  returnButton.textContent = '← Back to comparison';
-  returnButton.hidden = true;
-  $('#dialogClose').after(returnButton);
-  returnButton.addEventListener('click', () => gallery.close());
+  // Use the existing close control so the mobile toolbar, focus and Escape
+  // all have the same destination, including after a viewport change.
+  const closeGallery = $('#dialogClose');
+  function setReturnControl(fromComparison) {
+    closeGallery.classList.toggle('preview-return-comparison',fromComparison);
+    closeGallery.textContent = fromComparison ? (language==='tr'?'← Geri':'← Back') : '×';
+    const label = fromComparison ? (language==='tr'?'Karşılaştırmaya dön':'Back to comparison') : t('closeGallery');
+    closeGallery.setAttribute('aria-label',label);
+    closeGallery.title=label;
+  }
   const originalOpenProduct = openProduct;
   openProduct = function(...args) {
     const result = originalOpenProduct(...args);
-    returnButton.hidden = !dialog.open || !gallery.open;
+    setReturnControl(dialog.open && gallery.open);
     return result;
   };
-  gallery.addEventListener('close', () => { returnButton.hidden = true; });
+  gallery.addEventListener('close', () => setReturnControl(false));
 
   const compact = matchMedia('(max-width:720px), (max-width:1024px) and (max-height:500px) and (orientation:landscape)');
   const table = dialog.querySelector('table');
@@ -119,7 +122,7 @@
     placeholder.hidden = Boolean(photo);
     if (photo) image.src = photo.thumbSrc || photo.src;
     else image.removeAttribute('src');
-    header.querySelector('.comparison-photo-count').textContent = photo ? `${index+1} / ${product.images.length}` : '';
+    header.querySelector('.comparison-photo-count').textContent = photo ? catalogImagePosition(product,photo) : '';
   }
   function renderHeader(records) {
     const headings = records.map(product => {
@@ -177,14 +180,14 @@
       [language==='tr'?'Damar':'Vein colors',p=>p.veinColours.map(visualTagLabel).join(' · ')||null,true],
       ...['patternFilter','intensityFilter'].map(id =>
         [t(id), product => catalogueFacets(product)[id].map(visualTagLabel).join(' · ') || null, true]),
-      [language==='tr'?'Ölçüler':'Requirements',p=>LucraNeeds.report(p,LucraNeeds.list(productKey(p)))||null,true],
+      [language==='tr'?'Ölçüler':'Criteria',p=>LucraNeeds.report(p,LucraNeeds.list(productKey(p)))||null,true],
       ['Slabs', product => listedNumber(product.pcs) ? format.format(product.pcs) : null],
       [language==='tr'?'Lot alanı':'Whole lot area', product => listedNumber(product.sqm) ? `${Number(product.sqm).toFixed(2)} m²` : null],
       ['Dimensions', sizeLabel],
       [language==='tr'?'Yüzey işlemi':'Finish', product => finishLabels(product).join(' · ') || null],
       [language==='tr'?'Eşleme':'Pairing', product => bookmatchLabel(product)||null,true],
       ['Thickness', product => { const value = verifiedThicknessMm(product); return value === null ? null : `${value} mm`; }, true],
-      ['Est. weight', product => { const value = productApproxWeight(product); return value === null ? null : `${format.format(Math.round(value))} kg`; }, true],
+      [t('approxWeight'), product => { const value = productApproxWeight(product); return value === null ? null : `${format.format(Math.round(value))} kg`; }, true],
     ];
     const markup = rows.flatMap(([label, value, optional]) => {
       const values = records.map(value);

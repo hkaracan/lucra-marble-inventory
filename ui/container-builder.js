@@ -540,6 +540,7 @@
       <progress id="cbPayloadBar" aria-label="Weight capacity used" max="100" value="${Math.min(100,kg/limit*100)}"></progress>
       <div class="cb-row cb-remaining"><span>${roundKg(Math.floor(Math.max(0,limit-kg)))} ${say('remaining','kalan')}</span><span>${capacity}</span></div>
       <p class="cb-totals">${plural(units.length,'bundle')} <i>·</i> ${plural(sum(units,'slabs'),'slab')} <i>·</i> ${format.format(area)} m²</p>
+      ${units.length ? `<p class="cb-weight-note">${escape(window.LucraContainerDisplay.frameNote(units.length,config.securing))}</p>` : ''}
       ${warnings.map(w=>`<p class="cb-warning">${escape(w)}</p>`).join('')}
       ${fitDecision(shipment,products)}`;
     addOptimizer();

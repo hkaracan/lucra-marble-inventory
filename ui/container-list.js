@@ -2,7 +2,7 @@
   const core = window.LucraContainerCore;
   const selection = window.LucraContainerSelection;
   const { escape, lotLabel, plural } = window.LucraContainerDisplay;
-  const number = new Intl.NumberFormat('en-GB',{ maximumFractionDigits:1 });
+  const number = new Intl.NumberFormat('en-GB',{ maximumFractionDigits:2 });
   const dialog = document.createElement('dialog');
   dialog.id = 'cbListSelection';
   dialog.className = 'container-builder cb-list-dialog';
@@ -33,8 +33,9 @@
         <div class="cb-list-summary" role="status">
           <strong id="cbListTotals"></strong>
           <p id="cbListPlacement"></p>
+          <p id="cbListFit"></p>
         </div>
-        <label id="cbListReview" hidden><input type="checkbox" required><span></span></label>
+        <label id="cbListReview" hidden><input type="checkbox" required aria-describedby="cbListFit"><span></span></label>
         <p id="cbListError" role="alert"></p>
         <div class="cb-list-buttons">
           <button id="cbListCancel" type="button" class="cb-secondary">Cancel</button>
@@ -74,7 +75,7 @@
 
   function measured(total, missing, bundles, unit, approximate = false) {
     if (missing === bundles) return unit === 'kg' ? 'Weight unavailable' : 'Area unavailable';
-    return `${approximate?'Est. ':''}${number.format(unit==='kg'?Math.round(total):total)} ${unit}${missing?' (known only)':''}`;
+    return `${approximate?LucraReview.say('Est. shipping weight ','Tahmini sevkiyat ağırlığı '):''}${number.format(unit==='kg'?Math.round(total):total)} ${unit}${missing?' (known only)':''}`;
   }
 
   function showResult(result, valid) {
@@ -90,6 +91,7 @@
       : !valid ? 'Enter a whole bundle quantity within the available amount for each lot.'
       : totals?.bundles ? [
         `${plural(prepared.packed,'bundle')} placed in the preview`,
+        !totals.missingWeight && window.LucraContainerDisplay.frameNote(totals.bundles),
         pending ? `${plural(pending,'bundle')} still ${pending===1?'needs':'need'} review or space` : '',
       ].filter(Boolean).join(' · ') : '';
     for(const row of rows.children){
@@ -105,12 +107,24 @@
     const check=$('cbListReview'),box=check.querySelector('input');
     check.hidden=box.disabled=!(prepared?.review?.length || prepared?.blocked?.length);
     box.checked=false;
+    // Use the same placed load as the builder and quote. The lot-level fit above
+    // cannot tell us which physical bundles contain the qualifying slabs.
+    const facts=prepared?.review?.length && core.loadFacts(prepared.state,prepared.shipment,products);
+    $('cbListFit').textContent=facts?.placed && facts.placed!==facts.unrestricted ?
+      (target==='existing'?LucraReview.say('Updated plan · ','Güncel plan · '):'')+LucraReview.totals(facts) : '';
     check.querySelector('span').textContent=[
-      prepared?.review?.length && LucraReview.say('Include provisional bundles','Geçici bandılları dahil et'),
+      prepared?.review?.length && LucraReview.say('Include provisional bundles to continue','Devam etmek için geçici bandılları dahil et'),
       prepared?.blocked?.length && LucraReview.say('Request alternatives for excluded slabs without loading them','Yük dışı plakalar için alternatif iste')
     ].filter(Boolean).join(' · ');
-    $('cbListConfirm').disabled = !totals?.bundles && !prepared?.blocked?.length;
+    updateConfirmation();
   }
+
+  function updateConfirmation(){
+    const hasSelection=prepared?.totals?.bundles || prepared?.blocked?.length;
+    $('cbListConfirm').disabled=!hasSelection ||
+      Boolean(prepared?.review?.length && !$('cbListReview').querySelector('input').checked);
+  }
+  $('cbListReview').addEventListener('change',updateConfirmation);
 
   function stopCalculation() {
     worker?.terminate();
@@ -137,6 +151,8 @@
     prepared = null;
     $('cbListTotals').textContent = 'Calculating shipment preview…';
     $('cbListPlacement').textContent = '';
+    $('cbListFit').textContent = '';
+    $('cbListReview').hidden = true;
     $('cbListConfirm').disabled = true;
     if (typeof Worker === 'function' && location.protocol !== 'file:') {
       try {

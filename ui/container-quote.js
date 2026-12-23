@@ -65,6 +65,7 @@
     const total=join([tr()?loads.length+' konteyner':plural(loads.length,'container'),
       tr()?all.length+' bandıl':plural(all.length,'bundle'),slabs(facts.placed)]);
     const sqm=area(count(shipment.used,'area')),weight=kg(count(shipment.used,'kg'));
+    const frameNote=window.LucraContainerDisplay.frameNote(all.length,shipment.used.reduce((n,p)=>n+(p.config.securing||0),0));
     const plan=location.protocol==='file:'?null:new URL(link(state,true,products));
     if(plan && ['127.0.0.1','localhost','[::1]'].includes(plan.hostname)){
       const publicPlan=new URL('https://inventory.lucramarble.com/beta/');
@@ -102,7 +103,7 @@
     const short=message+'\n'+handoff;
     const body=!long?withPlan:encodeURIComponent(short).length<=1750?short:
       [intro,totals,handoff].filter(Boolean).join('\n');
-    return {loads,review,total,message,details,requirements,visual,area:sqm,weight,body,attached,full:withPlan,
+    return {loads,review,total,message,details,requirements,visual,area:sqm,weight,frameNote,body,attached,full:withPlan,
       long,facts,groups,alternatives,pendingTitle,altTitle};
   }
 
@@ -140,7 +141,7 @@
     dialog.innerHTML = `<header><div><img src="public/lucra-logo.png" alt="Lucra Marble"><h2 id="cbRequestTitle">${text('Quote request','Teklif isteği')}</h2></div>
       <button data-close aria-label="${text('Back to plan','Plana dön')}">×</button></header>
       <div class="cq-body">
-        ${loads.length?`<div class="cq-total"><b>${total}</b><p>${data.area} · ${data.weight} ${text("estimated","tahmini")}</p></div>`:''}
+        ${loads.length?`<div class="cq-total"><b>${total}</b><p>${data.area} · ${text("Est. shipping weight","Tahmini sevkiyat ağırlığı")} ${data.weight}</p><small>${escape(data.frameNote)}</small></div>`:''}
         ${data.facts.review?`<aside class="cq-warning"><b>${text('Provisional plan','Geçici plan')}</b>
           <p>${escape(LucraReview.totals(data.facts))}</p><button data-close class="cb-link">${text('Edit plan','Planı düzenle')}</button></aside>`:''}
         ${data.groups?`<p class="plan-requirements">${escape(data.groups)}</p>`:''}

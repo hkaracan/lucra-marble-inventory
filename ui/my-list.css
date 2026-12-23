@@ -225,14 +225,18 @@ body.mobile-preview:not(.sales-mode) #catalog > #presentationCollection:not([hid
   .comparison-tools select {display:block;width:100%;margin:2px 0 0}
   .preview-comparison-table {min-width:0;font-size:12px}
   .preview-comparison-table th,.preview-comparison-table td {padding:6px 4px}
-  .preview-comparison-table tr > :first-child {width:76px;overflow-wrap:normal;word-break:normal;hyphens:none}
+  .preview-comparison-table tr > :first-child {width:76px;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
   .comparison-gallery-label {inset:auto 3px 3px auto;padding:3px 4px;font-size:10px}
   .comparison-photo-tools button {min-width:32px}
   .comparison-lot-actions {grid-template-columns:1fr}
-  .comparison-photo-count {font-size:10px}
+  .comparison-photo-count {font-size:11px;text-align:center;line-height:1.35}
   .comparison-lot-actions :is(.cb-quick-add,.cb-stepper,.comparison-quote,.comparison-remove) {font-size:11px;padding:4px}
   .comparison-lot-actions .cb-quick-add svg {width:16px;height:16px}
   .comparison-lot-actions .cb-stepper-controls button {min-width:27px;width:27px}
+}
+@media (max-width:370px) {
+  .comparison-photo-tools {display:grid;grid-template-columns:1fr 1fr;gap:3px}
+  .comparison-photo-count {grid-area:1/1/2/3}
 }
 @media print {
   .preview-comparison,.preview-list-summary-row {display:none!important}
