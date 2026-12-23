@@ -178,9 +178,11 @@ function setMetaContent(selector,content){const element=document.querySelector(s
 function thumbnailNameStem(value){return String(value||'').replace(/\.[^.]+$/,'').trim().replace(/[\s_-]+/g,'').toLowerCase()}
 function productThumbnailImage(product){
   const images=product?.images||[];
+  // A verified landscape replacement can supersede a named portrait cover.
+  const synced=product?.thumbnailFileId && images.find(image=>image.fileId===product.thumbnailFileId);
+  if(synced && product.thumbnailSource==='landscape-slab')return synced;
   const named=images.find(image=>['kapak','cover','thumbnail'].includes(thumbnailNameStem(image.name)));
-  if(named)return named;
-  if(product?.thumbnailFileId){const synced=images.find(image=>image.fileId===product.thumbnailFileId);if(synced)return synced}
+  if(named || synced)return named || synced;
   const numberedSlabs=images.filter(image=>image.type==='slab'&&Number(image.label)>0);
   const slabsAtOrAfterFive=numberedSlabs.filter(image=>Number(image.label)>=5).sort((a,b)=>Number(a.label)-Number(b.label));
   const slabsBeforeFive=numberedSlabs.filter(image=>Number(image.label)<5).sort((a,b)=>Number(b.label)-Number(a.label));

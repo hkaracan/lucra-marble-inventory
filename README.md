@@ -122,3 +122,9 @@ Quote quantity fields show an advisory, screen-reader-announced warning above kn
 Eight newly confirmed material names are Marble; missing assignments now appear in Sales → Data checks. Publishing checks that the JSON taxonomy and generated browser mapping agree. Stock sync does not guess classifications.
 
 Manual browser regression: enter length and width character by character in one open filter sheet, change availability/sort/surface, apply/reset/reopen; repeat at phone/tablet widths; switch authenticated Sales/Customer repeatedly; open a card by image/title/Enter and in a new tab; close and verify focus; use hearts/Undo and photo arrows independently; enter an above-stock quote, reduce it and restore it via Back/Forward.
+
+## Slab cover orientation
+
+The sync keeps the normal cover selection (named cover or preferred slab near number 5) unless a small Drive preview confirms it is portrait. It checks nearby slabs in the same lot, preferring the next slab number on a tie. The first confirmed landscape slab becomes the cover across the catalogue, sales and print views. Detail photos never replace the cover. If all alternatives are vertical or unavailable, the original stays in place.
+
+The importer uses Pillow from the project requirements to read preview dimensions and EXIF rotation. It reuses measurements by Drive file ID for seven days, with a 90-second budget for new checks per sync. A different file ID gets a new check. Only the selected cover ID, label and source can change on a lot. Gallery order, direct photo links, individually browsed photos and Drive files are untouched.
