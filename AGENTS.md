@@ -5,7 +5,7 @@
 - Use `hkaracan/lucra-marble-inventory`. Check the remote, branch and working tree before editing. Preserve existing work. Start each change on a short-lived branch from the latest `origin/beta`, or resume its existing task branch. Never base beta work on `main`.
 - Handle routine decisions, implementation, tests and fixes without waiting for step-by-step approval. Keep changes focused on the requested outcome. Ask only for genuine blockers, consequential ambiguity, or actions outside the approved scope.
 - Use one agent by default. For substantial changes, use at most one additional read-only reviewer if it would materially improve the result. Give it a narrow question and relevant files or diff. Skip duplicate exploration, repeated reviews and background polling.
-- When model and effort selection are available for delegated work, choose the least costly suitable option. Use a lightweight model for simple checks and a stronger model or higher effort only for complex reasoning. Respect the session's settings. Never change global defaults to do this.
+- Start with GPT-6.2 Sol at low reasoning effort unless the user selects another setting. When delegating, decide the model and effort for that task without asking. Raise effort for subtle edge cases or conflicting evidence. Choose a stronger available model if the task needs deeper analysis across components. Apply overrides only to that task. Keep project and global defaults unchanged.
 
 ## Keep production separate
 
