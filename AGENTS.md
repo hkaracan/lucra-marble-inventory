@@ -7,6 +7,12 @@
 - Use one agent by default. For substantial changes, use at most one additional read-only reviewer if it would materially improve the result. Give it a narrow question and relevant files or diff. Skip duplicate exploration, repeated reviews and background polling.
 - Start with GPT-6.2 Sol at low reasoning effort unless the user selects another setting. When delegating, decide the model and effort for that task without asking. Raise effort for subtle edge cases or conflicting evidence. Choose a stronger available model if the task needs deeper analysis across components. Apply overrides only to that task. Keep project and global defaults unchanged.
 
+## Independent buyer review
+
+- On request and once per significant buyer-facing milestone, use `buyer_reviewer` as the single read-only reviewer. Skip routine edits. For a milestone, focus on the changed journey before integration. A full UX review covers the whole buying process.
+- Start with fresh context. Supply a safe local preview or isolated beta snapshot, revision, buyer goal and constraints. Withhold implementation notes and previous findings until first impressions are recorded. If named agents are unavailable, give one fresh reviewer the instructions in `.codex/agents/buyer_reviewer.toml`.
+- Reproduce consequential findings before recommending changes. Report strengths, prioritized friction and sales impact. A review request alone does not authorize site changes.
+
 ## Keep production separate
 
 - Treat `main` and the live catalogue at `https://inventory.lucramarble.com/` as production. Beta approval never authorizes a production release. Require explicit owner approval for the exact release before taking any production action. Leave the final merge to the owner unless specifically directed otherwise.
