@@ -12,13 +12,14 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from decimal import Decimal, ROUND_HALF_UP
 from functools import lru_cache
+from http.client import HTTPException
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from openpyxl import load_workbook
 from tools.material_rules import classify
-from tools.cover_photos import refresh_covers
+from tools.cover_photos import preview_size, refresh_covers
 from tools.restore_published_inventory import catalogue_dates, merge_dates
 
 ROOT_FOLDER_ID = "1eEHJTGshR3HcP8bbW21eMIVsdM1IDemp"
@@ -470,6 +471,15 @@ def folder_items(folder_id: str, timeout: int = 35, attempts: int = 3) -> list[d
     for item in overflow_items:
         if item["id"] in seen:
             continue
+        # A saved ID can outlive public access, even alongside a public file
+        # with the same name. Require an anonymous image before restoring it.
+        if item.get("kind") == "image" or IMAGE_PATTERN.search(item["name"]):
+            try:
+                preview_size(item["id"], fetch, attempts=2)
+            except (OSError, ValueError, HTTPException):
+                # Login HTML, HTTP errors and timeouts are not usable photos.
+                # This decision lasts one sync. Live listings always win.
+                continue
         found.append({"id": item["id"], "name": item["name"], "kind": item.get("kind", "unknown")})
         seen.add(item["id"])
     return found

@@ -8,12 +8,12 @@ RECHECK_SECONDS = 7 * 24 * 60 * 60
 CHECK_BUDGET_SECONDS = 90
 
 
-def preview_size(file_id, fetch):
+def preview_size(file_id, fetch, *, attempts=1):
     """Read a small, bounded preview, accounting for rotation as browsers do."""
     from PIL import Image
 
     url = "https://drive.google.com/thumbnail?" + urlencode({"id": file_id, "sz": "w160"})
-    raw = fetch(url, timeout=5, attempts=1, limit=256 * 1024)
+    raw = fetch(url, timeout=5, attempts=attempts, limit=256 * 1024)
     with Image.open(BytesIO(raw), formats=("JPEG", "PNG", "WEBP")) as image:
         width, height = image.size
         if image.getexif().get(274) in {5, 6, 7, 8}:

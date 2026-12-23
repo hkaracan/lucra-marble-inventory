@@ -269,6 +269,56 @@ class MockedSyncTest(unittest.TestCase):
         finally:
             sync_drive.folder_items.cache_clear()
 
+    def test_only_anonymously_viewable_cache_photos_rejoin_large_galleries(self):
+        from PIL import Image
+        from urllib.error import HTTPError
+        from urllib.parse import parse_qs, urlsplit
+
+        photo = io.BytesIO()
+        Image.new("RGB", (160, 100)).save(photo, "JPEG")
+        primary = "".join(f'<tr data-id="public-{n}"><title>image</title><strong>{n}.jpg</strong></tr>'
+                          for n in range(5, 55)).encode()
+        expanded = b'<div id="entry-extra"><div class="flip-entry-title">BM.jpg</div></div></body>'
+        saved = [
+            {"id": "public-5", "name": "5.jpg", "kind": "image"},
+            {"id": "extra", "name": "BM.jpg", "kind": "image"},
+            {"id": "login", "name": "5.jpg", "kind": "image"},
+            {"id": "private", "name": "Kapak.jpg"},
+            {"id": "timeout", "name": "Bookmatch", "kind": "image"},
+            {"id": "reachable", "name": "55.jpg"},
+            {"id": "packing", "name": "PL.xlsx", "kind": "spreadsheet"},
+            {"id": "video", "name": "Movie.mp4", "kind": "video"},
+        ]
+        probes = []
+        def fetch(url, **kwargs):
+            if "embeddedfolderview" in url:
+                return expanded
+            if "thumbnail?" not in url:
+                return primary
+            file_id = parse_qs(urlsplit(url).query)["id"][0]
+            probes.append(file_id)
+            if file_id == "login":
+                return b"<html><title>Sign in - Google Accounts</title></html>"
+            if file_id == "private":
+                raise HTTPError(url, 401, "Unauthorized", {}, None)
+            if file_id == "timeout":
+                raise TimeoutError
+            return photo.getvalue()
+
+        sync_drive.folder_items.cache_clear()
+        self.addCleanup(sync_drive.folder_items.cache_clear)
+        with patch.object(sync_drive, "fetch", fetch), \
+                patch.object(sync_drive, "OVERFLOW_MANIFEST", {"lot": {"items": saved}}):
+            listing = sync_drive.folder_items("lot")
+            self.assertEqual(probes, ["login", "private", "timeout", "reachable"])
+            self.assertEqual([i["id"] for i in listing], [f"public-{n}" for n in range(5, 55)]
+                             + ["extra", "reachable", "packing", "video"])
+            # A photo made public later is discovered normally on the next sync.
+            primary += b'<tr data-id="login"><title>image</title><strong>5.jpg</strong></tr>'
+            sync_drive.folder_items.cache_clear()
+            self.assertIn("login", [i["id"] for i in sync_drive.folder_items("lot")])
+            self.assertEqual(probes.count("login"), 1)
+
     def test_empty_live_listing_does_not_restore_removed_cache(self):
         sync_drive.folder_items.cache_clear()
         try:
@@ -363,7 +413,8 @@ class MockedSyncTest(unittest.TestCase):
                 ).encode()
                 sync_drive.folder_items.cache_clear()
                 try:
-                    with patch.object(sync_drive, "fetch", return_value=html):
+                    with patch.object(sync_drive, "fetch", return_value=html), \
+                            patch.object(sync_drive, "preview_size", return_value=(160, 110)):
                         items = sync_drive.folder_items(folder_id)
                     self.assertEqual(len(items), len({item["id"] for item in items}))
                     with patch.object(sync_drive, "download_file", return_value=packing_list_bytes()) as download:
