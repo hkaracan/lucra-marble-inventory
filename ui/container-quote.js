@@ -34,14 +34,16 @@
     const common=constrained[0]?.needs && constrained.every(i=>JSON.stringify(i.needs)===JSON.stringify(constrained[0].needs))
       ? constrained[0].needs:null;
     const format=needs=>core.describeNeeds(needs,tr());
+    const planned=(item,n)=>item.needs?.[2] || item.needs?.[3]!=null
+      ? text(slabs(n)+' planned',slabs(n)+' planlandı') : slabs(n);
     const shown=new Set();
     const loads = shipment.plans.flatMap((p,index) => {
       if (!p.units.length) return [];
       const rows = [...new Set(p.units.map(unit=>unit.lotId))].map(id=>{
         const lot = products.get(id), units = p.units.filter(u=>u.lotId===id);
-        const line = join([bundles(units.length),slabs(count(units,'slabs')),area(count(units,'sqm'))]);
         const row=facts.rows.find(r=>r.item.id===id);
         const n=count(units,'slabs');
+        const line = join([bundles(units.length),planned(row.item,n),area(count(units,'sqm'))]);
         const decisions=units.map(u=>core.decision(lot,row.item.needs,u));
         const unknown=decisions.filter(f=>f.matching==null).reduce((s,f)=>s+f.quantity,0);
         const fit=decisions.reduce((s,f)=>s+(f.matching||0),0);
@@ -88,7 +90,7 @@
     const intro=text('Hello Lucra, could you confirm pricing and availability?','Merhaba Lucra, fiyat ve stok durumunu teyit eder misiniz?');
     const heading=facts.review?text('Provisional load','Geçici yük'):text('Estimated load','Tahmini yük');
     const totals=all.length ? heading+' · '+join([total,sqm,weight]):'';
-    const groups=common?text(common[0] || common[1]?'Minimum size and requirements':'My requirements',common[0] || common[1]?'Minimum ölçü ve koşullar':'Koşullarım')+' · '+format(common):'';
+    const groups=common?text(common[0] || common[1]?'Minimum size':'Lot criteria',common[0] || common[1]?'Minimum ölçü':'Lot kriterleri')+' · '+format(common):'';
     // Preferences are quote notes only. Never serialize them into a plan or
     // combine a received plan with selections stored in the recipient's browser.
     const picks=sharedPlan?[]:facts.rows.flatMap(({lot})=>{
@@ -97,7 +99,7 @@
     });
     const requirements=facts.rows.map(row=>{
       const {item,lot,units,matched,unknown,alternatives,slabs:n}=row;
-      return join([lot.name,lot.code,!common && format(item.needs),bundles(units.length),slabs(n),area(count(units,'sqm')),
+      return join([lot.name,lot.code,!common && format(item.needs),bundles(units.length),planned(item,n),area(count(units,'sqm')),
         item.needs && unknown && matched && text(matched+' estimated matches',matched+' tahmini uygun'),
         item.needs && !unknown && text(matched+' of '+n+' estimated matches',n+' plakadan '+matched+' tahmini uygun'),
         unknown && text('Please check dimensions for '+slabs(unknown)+'.',slabs(unknown)+' için ölçüleri teyit eder misiniz?'),

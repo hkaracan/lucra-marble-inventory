@@ -60,15 +60,18 @@
     const units=unitsFor(id,lot);
     const missing = !units[0]?.kg || !units[0].length;
     const confirm = count && core.needsReservedConfirmation(state, id, lot);
-    const action = missing ? 'Check packing details' : confirm ? `Include ${plural(count, 'bundle')} in estimate`
-      : count === units.length ? 'All bundles selected'
-      : count ? `Add another bundle · ${plural(count, 'bundle')} in plan` : 'Add one bundle to container';
+    const {say}=LucraReview;
+    const action = missing ? say('Check packing details','Paketleme bilgilerini kontrol edin')
+      : confirm ? say(`Include ${plural(count, 'bundle')} in estimate`,count+' bandılı tahmine dahil et')
+      : count === units.length ? say('All bundles selected','Tüm bandıllar seçildi')
+      : count ? say(`Add another bundle · ${plural(count, 'bundle')} in plan`,'Bir bandıl daha ekle · Planda '+count+' bandıl')
+      : say('Add one bundle to container','Konteynere bir bandıl ekle');
     const item=state.lots.find(i=>i.id===id);
     const needs=item?item.needs:LucraNeeds.current(id);
     const next=shipment?.available.get(id)?.[0]??units[count];
     const facts=next && core.decision(lot,needs,next);
-    const title = lot.reserved ? `Reserved · ${action} · Availability unconfirmed` :
-      facts?.rank ? LucraReview.say('Review bundle','Bandılı inceleyin')+' · '+LucraReview.reason(facts):action;
+    const title = lot.reserved ? say(`Reserved · ${action} · Availability unconfirmed`,`Rezerve · ${action} · Stok teyidi gerekli`) :
+      facts?.rank ? say('Review bundle','Bandılı inceleyin')+' · '+LucraReview.reason(facts):action;
     return {title, label: title + ' · ' + lotLabel(lot), pin: count || (missing ? '?' : '+')};
   }
 

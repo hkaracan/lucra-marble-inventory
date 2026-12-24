@@ -13,7 +13,7 @@
   const density = $('.catalog-view');
   const one = document.createElement('button');
   one.type = 'button'; one.className = 'catalog-view-button'; one.dataset.columns = '1';
-  one.textContent = '1'; one.setAttribute('aria-label', '1 card per row');
+  one.textContent = '1';
   density.insertBefore(one, density.querySelector('button'));
   function applyColumns() {
     const kind = device();
@@ -23,6 +23,8 @@
     grid.style.setProperty('--preview-columns', chosen);
     density.querySelectorAll('button').forEach(button => {
       const number = Number(button.dataset.columns), active = number === chosen;
+      button.setAttribute('aria-label',language==='tr' ? 'Satır başına '+number+' kart' :
+        number+(number===1?' card per row':' cards per row'));
       button.hidden = !allowed.includes(number);
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));

@@ -33,7 +33,9 @@
     (sales ? salesActions : staff).append(headerActions);
     staff.hidden = sales;
     salesActions.hidden = !sales;
-    const label = sales ? 'Back to inventory' : salesUnlocked ? 'Sales dashboard' : 'Staff sign-in';
+    const label = language==='tr'
+      ? (sales ? 'Envantere dön' : salesUnlocked ? 'Satış paneli' : 'Personel girişi')
+      : (sales ? 'Back to inventory' : salesUnlocked ? 'Sales dashboard' : 'Staff sign-in');
     $('#modeLabel').textContent = label;
     $('#modeSwitch').setAttribute('aria-label', label);
   }

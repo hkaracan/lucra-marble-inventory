@@ -16,6 +16,18 @@ async function languageTests(browser,w,locale){
   const {page:p,close}=await open(browser,w,844,'?lang='+locale);
   try{
     assert.equal(await p.getAttribute('html','lang'),locale);
+    if(locale==='tr'){
+      assert.equal(await p.getAttribute('#materialStrip','aria-label'),'Malzeme');
+      assert.equal(await p.getAttribute('#catalogView [data-columns="1"]','aria-label'),'Satır başına 1 kart');
+      assert.equal(await p.getAttribute('#modeSwitch','aria-label'),'Personel girişi');
+      assert.match(await p.innerText('footer [data-i18n="footerTagline"]'),/doğal taşlar/);
+    }
+    await show(p);
+    assert.equal(await p.innerText('#previewFiltersTitle'),locale==='tr'?'Filtreler':'Filters');
+    assert.equal(await p.textContent('[data-filter=recent]'),locale==='tr'?'Yeni eklenenler':'Recently added');
+    assert.deepEqual(await p.locator('#sortSelect :is([value="newest"],[value="oldest"])').allTextContents(),
+      locale==='tr'?['Yeniden eskiye','Eskiden yeniye']:['New to old','Old to new']);
+    await dismiss(p,'#previewFilters');
     const sets=await p.evaluate(groups=>groups.map(words=>words.map(query=>
       catalogueSearch().match(query).products.map(productKey).sort())),aliases);
     for(const [i,results] of sets.entries())for(const ids of results)assert.deepEqual(ids,results[0],aliases[i].join(' / '));
@@ -310,6 +322,12 @@ async function capacity(browser,w){
       await page.waitForSelector('#cbWorkspace[open]');
       assert.match(await page.innerText('.cb-accounting'),/12 slabs planned · 6 estimated matches · 6 need alternatives/);
       assert.equal(await page.locator('#cbPlan [data-cargo]').count(),2);
+      for(const mode of ['Fill','Combine']){
+        await page.click('#cb'+mode);
+        assert.match(await page.innerText('#cpResult .cp-fit'),/6 need alternatives .*included in estimated weight/);
+        assert.doesNotMatch(await page.innerText('#cpResult'),/already loaded/);
+        await dismiss(page,'#cbPreview');
+      }
       assert.match(await page.innerText('.cb-remaining'),/2 of 8 spaces/);
       assert.match(await page.innerText('.cb-mass'),/14% of payload/);
       await page.click('#cbReviewQuote');await page.click('#cbRequest [data-copy]');

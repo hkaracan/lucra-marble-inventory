@@ -84,8 +84,8 @@
     const [l,w,min,max,low,high,mm]=requirements(input)||[];
     return [
       l||w ? [l,w].filter(Boolean).join(' × ')+' cm'+(l&&w?'':tr?' tek kenar':' on one side'):'',
-      min ? '≥ '+min+(tr?' plaka':' slabs'):'',
-      max!=null ? '≤ '+max+(tr?' plaka':' slabs'):'',
+      min||max!=null ? (tr?'Lot başına uygun stok ':'Matching stock per lot ')+
+        (min && max!=null ? min+'–'+max : min ? '≥ '+min : '≤ '+max)+(tr?' plaka':' slabs'):'',
       low ? (tr?'lot':'whole lot')+' ≥ '+low+' m²':'',
       high!=null ? (tr?'lot':'whole lot')+' ≤ '+high+' m²':'',
       mm ? mm+' mm':''

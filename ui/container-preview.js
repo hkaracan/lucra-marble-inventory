@@ -45,6 +45,14 @@
         <button class="cb-action cb-dark" id="cpApply" disabled>${say('Add to plan','Plana ekle')}</button></div>
       </div>`;
     const loaded=plan.units.reduce((sum,u)=>sum+u.slabs,0);
+    // Use the same eligibility rules as the quote, scoped to this container.
+    function projectedFit(draft,container) {
+      const facts=core.loadFacts(draft,{used:[container],unplaced:[]},products);
+      if(facts.placed===facts.unrestricted)return '';
+      const warning=facts.unknown || facts.alternatives;
+      const summary=LucraReview.totals(facts);
+      return `<p class="${warning?'cp-warning':'cp-hint'} cp-fit">${esc(summary)}</p>`;
+    }
     let result,usedTotal=false;
     const mix=$('cpMix'),apply=$('cpApply'),consent=$('cpConsent'),out=$('cpResult');
     function enable(){apply.disabled=!result?.additions.length || !consent.hidden && !mix.checked;}
@@ -77,7 +85,7 @@
           limit:say('This plan has reached its request limit.','Plan istek sınırına ulaştı.'),
           capacity:say('No suitable bundle fits the remaining space and payload. Check equipment or add a container.','Kalan alan ve yük sınırına uygun bandıl yok. Ekipmanı kontrol edin veya konteyner ekleyin.')
         };
-        out.innerHTML=intro+`<p class="cp-warning">${split?target+say(' unfilled. ',' eksik. '):''}${reasons[result.reason]}</p>`;
+        out.innerHTML=intro+projectedFit(state,plan)+`<p class="cp-warning">${split?target+say(' unfilled. ',' eksik. '):''}${reasons[result.reason]}</p>`;
         return;
       }
       const next=result.shipment.plans[active];
@@ -102,8 +110,8 @@
       });
       const canSubtract=commonStone && !usedTotal && target-loaded>=core.packing.minBundleSlabs;
       const arithmetic=loaded?say(
-        loaded+' already loaded + '+result.slabs+' to add = '+(loaded+result.slabs)+' slabs in Container '+(active+1),
-        loaded+' yüklü + '+result.slabs+' eklenecek = Konteyner '+(active+1)+' için '+(loaded+result.slabs)+' plaka'
+        loaded+' already planned + '+result.slabs+' to add = '+(loaded+result.slabs)+' slabs in Container '+(active+1),
+        loaded+' planda + '+result.slabs+' eklenecek = Konteyner '+(active+1)+' için '+(loaded+result.slabs)+' plaka'
       ):'';
       const metric=(name,before,after,note)=>`<div><span>${name}</span><strong>${before} → ${after}</strong><small>${note}</small></div>`;
       out.innerHTML=intro+`
@@ -113,6 +121,7 @@
         </div>
         <h3>${split?result.slabs+' / '+target+say(' slabs planned',' plaka planlandı'):'+'+result.slabs+say(' slabs',' plaka')+' · '+result.additions.length+say(' bundles',' bandıl')}</h3>
         ${arithmetic?`<div class="cp-sum">${arithmetic}${canSubtract?`<button type="button" id="cpTotal">${say('Make it '+target+' total','Toplam '+target+' plaka olsun')}</button>`:''}</div>`:''}
+        ${projectedFit(result.state,next)}
         ${pending || enquiries?`<p class="cp-warning">${say('Separate requests remain open','Diğer talepler açık kalır')} · ${pending+say(' unfilled or unverified',' eksik veya teyitsiz')} · ${enquiries+say(' requested as alternatives',' alternatif talebi')}</p>`:''}
         ${unavailable?`<p class="cp-warning">${say('The starting block has no usable bundle here. Review the alternatives below.','İlk bloktan uygun bandıl yok. Aşağıdaki alternatifleri inceleyin.')}</p>`:''}
         ${result.unfilled?`<p class="cp-warning">${result.unfilled+say(' slabs unfilled. Remaining demand stays separate from the load.',' plaka eksik. Kalan talep yükten ayrı tutulur.')}</p>`:''}

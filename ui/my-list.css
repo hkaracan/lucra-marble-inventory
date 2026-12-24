@@ -228,13 +228,22 @@ body.mobile-preview:not(.sales-mode) #catalog > #presentationCollection:not([hid
   .preview-comparison-table tr > :first-child {width:76px;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
   .comparison-gallery-label {inset:auto 3px 3px auto;padding:3px 4px;font-size:10px}
   .comparison-photo-tools button {min-width:32px}
-  .comparison-lot-actions {grid-template-columns:1fr}
+  .comparison-lot-actions {grid-template-columns:44px minmax(0,1fr);gap:2px 4px}
+  .comparison-lot-actions .cb-quick-add {gap:2px;justify-content:center}
+  .comparison-lot-actions .comparison-remove,
+  .comparison-lot-actions .cb-card-control:has(.cb-stepper),
+  .comparison-lot-actions .comparison-quote:first-child,
+  .comparison-lot-actions .cb-card-control:has(.cb-stepper) + .comparison-quote {grid-column:1/-1}
+  .comparison-lot-actions .comparison-remove {min-height:32px}
+  .comparison-photo-tools {margin-bottom:4px}
+  .preview-comparison-photo {margin-bottom:4px}
   .comparison-photo-count {font-size:11px;text-align:center;line-height:1.35}
   .comparison-lot-actions :is(.cb-quick-add,.cb-stepper,.comparison-quote,.comparison-remove) {font-size:11px;padding:4px}
   .comparison-lot-actions .cb-quick-add svg {width:16px;height:16px}
   .comparison-lot-actions .cb-stepper-controls button {min-width:27px;width:27px}
 }
 @media (max-width:370px) {
+  .comparison-lot-actions {grid-template-columns:1fr}
   .comparison-photo-tools {display:grid;grid-template-columns:1fr 1fr;gap:3px}
   .comparison-photo-count {grid-area:1/1/2/3}
 }

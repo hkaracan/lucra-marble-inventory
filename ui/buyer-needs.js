@@ -48,12 +48,13 @@
     return parts.filter(Boolean).join(' · ');
   }
   function editor(lot,needs,onChange,plan=false){
-    const labels=tr()?['Min. uzunluk (cm)','Min. genişlik (cm)','Min. plaka','Maks. plaka','Min. lot (m²)','Maks. lot (m²)','Kalınlık (mm)']:
-      ['Min. length (cm)','Min. width (cm)','Min. slabs','Max. slabs','Min. lot (m²)','Max. lot (m²)','Thickness (mm)'];
+    const labels=tr()?['Min. uzunluk (cm)','Min. genişlik (cm)','Lot başına min. plaka','Lot başına maks. plaka','Min. lot (m²)','Maks. lot (m²)','Kalınlık (mm)']:
+      ['Min. length (cm)','Min. width (cm)','Min. slabs per lot','Max. slabs per lot','Min. lot (m²)','Max. lot (m²)','Thickness (mm)'];
     const panel=document.createElement('dialog');
     panel.className='requirements-editor';
     panel.setAttribute('aria-labelledby','needsHeading');
     panel.innerHTML='<form method="dialog"><h2 id="needsHeading">'+escapeHtml(lot.name+' '+lot.code)+'</h2>'+
+      '<p>'+(tr()?'Adet sınırları lottaki uygun plakalar içindir. Sipariş adedini ayrıca seçin.':'Slab limits filter matching stock in each lot. Choose your order quantity separately.')+'</p>'+
       (plan?'<p>'+(tr()?'Değişiklik bu lotun yükünü yeniden hesaplar.':'Changing requirements recalculates this lot’s bundles and resets its partial adjustments.')+'</p>':'')+
       '<div>'+labels.map((label,i)=>'<label>'+label+'<input type="number" min="0" step="'+([2,3].includes(i)?1:'any')+'" inputmode="decimal" value="'+(needs?.[i]??'')+'"></label>').join('')+'</div>'+
       '<output aria-live="polite"></output><footer><button value="cancel" formnovalidate>'+ (tr()?'İptal':'Cancel')+'</button>'+

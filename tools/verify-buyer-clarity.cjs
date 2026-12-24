@@ -8,7 +8,7 @@ const {lot} = require('../tests/size-fixture.cjs');
 const sample = {
   ...lot('K9911', [[1,2,310,150],[0,11,310,174],[2,12,310,174],[3,12,310,174],[4,12,310,174]]),
   name:'White Marble', dimensions:[], packingList:'fixture', videos:[],
-  images:Array.from({length:49},(_,i)=>({fileId:'slab-'+i,name:(i+1)+'.jpg',number:i+1})),
+  images:Array.from({length:49},(_,i)=>({fileId:'slab-'+i,name:i===1?'IMG_002.jpg':(i+1)+'.jpg',number:i===0?83:i+1})),
   extraImages:[{fileId:'detail',name:'detail.jpg'},{fileId:'edge',name:'edge.jpg'}]
 };
 const stock = {products:[sample,{...sample,code:'K9912',folderId:'K9912',name:'Grey Marble',thumbnailFileId:'edge'}]};
@@ -16,7 +16,7 @@ async function verify(browser,width,height) {
   const {page:p,close} = await open(browser,width,height,'',stock);
   try {
     const card=p.locator('.card').filter({hasText:'K9911'});
-    assert.match(await card.innerText(),/Slab 5\/49/);
+    assert.equal(await card.locator('.preview-photo-position').textContent(),'Slab 5');
     await card.locator('.card-collection-toggle').click();
     const other=p.locator('.card').filter({hasText:'K9912'});
     assert.match(await other.innerText(),/Extra 2\/2/);
@@ -35,15 +35,16 @@ async function verify(browser,width,height) {
     await p.click('.preview-compare-list');
     const header=p.locator('[data-comparison-lot]').first();
     const count=header.locator('.comparison-photo-count');
-    assert.equal(await count.textContent(),'Slab 5/49');
+    assert.equal(await count.textContent(),'Slab 5');
     const table=p.locator('.preview-comparison-table');
     assert.match(await table.innerText(),/Est. stone weight/);
     assert.match(await table.innerText(),/47 of 49 slabs fit/);
     assert.ok(await table.locator('tbody th').evaluateAll(ths=>ths.every(th=>th.scrollWidth<=th.clientWidth+1)));
     await checkSize(p,'comparison-'+width);
-    for(const expected of ['Slab 4/49','Slab 3/49','Slab 2/49','Slab 1/49','Extra 2/2','Extra 1/2','Slab 49/49']){
+    for(const expected of ['Slab 4','Slab 3','Photo 2/49','Slab 83','Extra 2/2','Extra 1/2','Slab 49']){
       await header.locator('[data-comparison-step="-1"]').click();
       assert.equal(await count.textContent(),expected);
+      assert.ok((await header.locator('[data-compare-gallery]').getAttribute('aria-label')).endsWith(expected));
     }
     const gallery=header.locator('[data-compare-gallery]');
     await gallery.click();
@@ -53,7 +54,7 @@ async function verify(browser,width,height) {
     assert.match(await p.innerText('#galleryCount'),/49 of 49/);
     await back.click();await settle(p);
     assert.ok(await gallery.evaluate(el=>document.activeElement===el));
-    assert.equal(await count.textContent(),'Slab 49/49');
+    assert.equal(await count.textContent(),'Slab 49');
     if(width!==390 && width!==1440)return;
     await dismiss(p,'.preview-comparison');
     await p.locator('#previewListDialog .collection-review-remove').last().click();

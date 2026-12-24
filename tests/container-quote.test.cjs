@@ -48,6 +48,16 @@ test('previous plan links still open and damaged data cannot create a phantom lo
   for (const raw of ['b1.***','b1.e30','%00','%']) assert.deepEqual(api.read(raw),core.restoreDraft());
 });
 
+test('stock per lot and selected quantity stay distinct in copied quotes',()=>{
+  const state={containers:[core.standard()],lots:[{id:'drive-A',qty:1,needs:[300,170,15,25]}]};
+  const shipment=core.planShipment(state,products);
+  const data=quote().describe({state,shipment,products});
+  assert.match(data.details,/Matching stock per lot 15–25 slabs/);
+  assert.match(data.details,/KA · 1 estimated bundle · 10 slabs planned/);
+  assert.equal(data.total,'1 container · 1 bundle · 10 slabs');
+  assert.match(core.describeNeeds([300,170,15],true),/Lot başına uygun stok ≥ 15 plaka/);
+});
+
 test('a pending lot stays out of the weight, slab, bundle and container totals',()=>{
   const api = quote();
   const state = {

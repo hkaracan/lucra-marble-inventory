@@ -1,7 +1,11 @@
 (() => {
   const escape = value => String(value ?? '').replace(/[&<>"']/g, character =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
-  const lotLabel = lot => lot ? lot.name + (lot.code && lot.code !== '—' ? ' · Block ' + lot.code : '') : 'Unavailable lot';
+  function lotLabel(lot) {
+    const tr=typeof language!=='undefined' && language==='tr';
+    if(!lot)return tr?'Mevcut olmayan lot':'Unavailable lot';
+    return lot.name + (lot.code && lot.code !== '—' ? (tr?' · Blok ':' · Block ') + lot.code : '');
+  }
   const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
   function frameNote(bundles, securing=0) {
     if (!bundles) return '';

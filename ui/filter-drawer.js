@@ -57,7 +57,7 @@
     for(const el of [menu,dimensionFilter,thicknessFilter,patternFilter,intensityFilter,packingFilter,mediaFilter])move(el.closest('label'),others);
     others.open=!!dimensionFilter.value||[thicknessFilter,patternFilter,intensityFilter,packingFilter,mediaFilter].some(el=>el.value!=='all');
     move(sort,panel);
-    const hint=create(panel,'p','drawer-hint',label('Rotation allowed. Quantity limits apply to fitting slabs. Area is for the whole lot.','Döndürülebilir. Adet sınırları uygun plakalara, alan lotun tamamına uygulanır.'));
+    const hint=create(panel,'p','drawer-hint',label('Slabs may be rotated. Quantity filters count matching slabs per lot. Area covers the whole lot.','Plakalar döndürülebilir. Adet filtresi her lottaki uygun plakaları sayar. Alan lotun tamamına aittir.'));
     hint.hidden=true;
     sizeBody.append(hint);
     size.ontoggle=()=>{hint.hidden=!extra.open;};
@@ -158,6 +158,10 @@
     }
     refresh();
   },true);
+  // The sheet is parsed after the initial language pass in app.js.
+  $('previewFiltersTitle').textContent=t('moreFilters');
+  $('colourRow').setAttribute('aria-label',label('Base colors','Zemin renkleri'));
+  $('extraColours').setAttribute('aria-label',label('More colors','Diğer renkler'));
   sheet.querySelector('[data-preview-close]').setAttribute('aria-label',label('Close filters','Filtreleri kapat'));
   $('previewReset').textContent=label('Reset filters','Filtreleri sıfırla');
   $('previewReset').onclick=()=>{

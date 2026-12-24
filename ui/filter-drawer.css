@@ -44,6 +44,11 @@ body.mobile-preview:not(.sales-mode) #catalog #advancedFilters {display:none!imp
 #previewFilters .drawer-availability .filter::after {content:'';flex:none;width:43px;height:25px;border-radius:20px;background:radial-gradient(circle at 13px 50%,white 9px,transparent 10px) #788999}
 #previewFilters .drawer-availability .filter.active::after {background:radial-gradient(circle at 30px 50%,white 9px,transparent 10px) #006f70}
 #previewFilters #advancedFilters #colourOptions {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 0;align-items:start;padding:11px 0}
+html[lang=tr] #previewFilters #advancedFilters #colourOptions {grid-template-columns:repeat(6,1fr)}
+html[lang=tr] #previewFilters #colourOptions [data-colour=Brown] {min-width:72px}
+@media(max-width:359px) {
+  html[lang=tr] #previewFilters #advancedFilters #colourOptions {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 #previewFilters #colourOptions h3 {grid-column:1/-1;margin:0;display:flex;justify-content:space-between;align-items:center}
 #previewFilters #colourOptions :is(#colourRow,#extraColours):not([hidden]) {display:contents}
 #previewFilters #colourOptions button {background:none;border:0;box-shadow:none;padding:0;min-width:0;width:auto;color:var(--buyer-sub);font:400 12px/1.25 'DM Sans',sans-serif;cursor:pointer}

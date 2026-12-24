@@ -1,9 +1,10 @@
 (() => {
   const $ = selector => document.querySelector(selector);
+  const say = (en,tr) => language==='tr' ? tr : en;
   const openButton = document.createElement('button');
   openButton.type = 'button';
   openButton.className = 'secondary preview-compare-list';
-  openButton.textContent = 'Compare My List';
+  openButton.textContent = say('Compare My List','Listemi karşılaştır');
   openButton.disabled = true;
   $('.presentation-collection-actions').prepend(openButton);
 
@@ -12,19 +13,19 @@
   dialog.setAttribute('aria-labelledby', 'previewComparisonTitle');
   dialog.innerHTML = `
     <header class="comparison-header">
-      <h2 id="previewComparisonTitle">Compare My List</h2>
-      <button type="button" data-comparison-close aria-label="Close list comparison">×</button>
+      <h2 id="previewComparisonTitle">${say('Compare My List','Listemi karşılaştır')}</h2>
+      <button type="button" data-comparison-close aria-label="${say('Close list comparison','Karşılaştırmayı kapat')}">×</button>
     </header>
     <div class="preview-comparison-body">
       <div class="comparison-tools">
-        <label class="comparison-differences"><input type="checkbox" id="comparisonDifferences"> Show differences only</label>
+        <label class="comparison-differences"><input type="checkbox" id="comparisonDifferences"> ${say('Show differences only','Sadece farkları göster')}</label>
         <div class="comparison-pair"></div>
-        <label class="comparison-restore" hidden>Add lot to comparison <select id="comparisonRestore"></select></label>
+        <label class="comparison-restore" hidden>${say('Add lot to comparison','Karşılaştırmaya lot ekle')} <select id="comparisonRestore"></select></label>
       </div>
       <p class="comparison-feedback" role="status"></p>
-      <div class="preview-comparison-scroll" role="region" aria-label="Lot comparison" tabindex="0">
+      <div class="preview-comparison-scroll" role="region" aria-label="${say('Lot comparison','Lot karşılaştırması')}" tabindex="0">
         <table class="preview-comparison-table">
-          <caption class="sr-only">Saved lot comparison</caption>
+          <caption class="sr-only">${say('Saved lot comparison','Kayıtlı lot karşılaştırması')}</caption>
           <thead></thead>
           <tbody></tbody>
         </table>
@@ -90,7 +91,7 @@
     if (compact.matches && available.length > 2) {
       mobilePair.forEach((key,index) => {
         const label = document.createElement('label');
-        label.textContent = index === 0 ? 'First lot' : 'Second lot';
+        label.textContent = index === 0 ? say('First lot','İlk lot') : say('Second lot','İkinci lot');
         const select = document.createElement('select');
         select.dataset.comparisonSlot = String(index);
         setOptions(select, available.filter(product => productKey(product) !== mobilePair[1-index]), key);
@@ -100,7 +101,7 @@
     }
     const excluded = savedLots.filter(product => !included.includes(productKey(product)));
     setOptions(restoreSelect, excluded);
-    restoreSelect.prepend(new Option('Choose a saved lot',''));
+    restoreSelect.prepend(new Option(say('Choose a saved lot','Kayıtlı bir lot seçin'),''));
     restoreSelect.value = '';
     restoreSelect.closest('label').hidden = excluded.length === 0;
     difference.disabled = visibleLots().length < 2;
@@ -122,7 +123,10 @@
     placeholder.hidden = Boolean(photo);
     if (photo) image.src = photo.thumbSrc || photo.src;
     else image.removeAttribute('src');
-    header.querySelector('.comparison-photo-count').textContent = photo ? catalogImagePosition(product,photo) : '';
+    const position = photo ? catalogImagePosition(product,photo) : '';
+    header.querySelector('.comparison-photo-count').textContent = position;
+    header.querySelector('[data-compare-gallery]').setAttribute('aria-label',
+      [say('Open gallery for ','Galeriyi aç · ')+optionText(product),position].filter(Boolean).join(' · '));
   }
   function renderHeader(records) {
     const headings = records.map(product => {
@@ -130,26 +134,26 @@
       const multiple = product.images.length > 1;
       const photos = multiple ? `
         <div class="comparison-photo-tools">
-          <button type="button" data-comparison-step="-1" aria-label="Previous photo for ${name}">‹</button>
+          <button type="button" data-comparison-step="-1" aria-label="${say('Previous photo for ','Önceki fotoğraf · ')}${escapeHtml(optionText(product))}">‹</button>
           <span class="comparison-photo-count" role="status"></span>
-          <button type="button" data-comparison-step="1" aria-label="Next photo for ${name}">›</button>
-        </div>` : '<span class="comparison-photo-count" hidden></span>';
+          <button type="button" data-comparison-step="1" aria-label="${say('Next photo for ','Sonraki fotoğraf · ')}${escapeHtml(optionText(product))}">›</button>
+        </div>` : '<span class="comparison-photo-count" role="status"></span>';
       return `<th scope="col" data-comparison-lot="${key}">
-        <button type="button" class="preview-comparison-photo" data-compare-gallery="${key}" aria-label="Open gallery for ${escapeHtml(optionText(product))}">
-          <span class="comparison-image"><img alt="" loading="lazy" decoding="async" hidden><span class="comparison-photo-placeholder" aria-hidden="true">Photo unavailable</span></span>
-          <span class="comparison-gallery-label">Open gallery</span>
+        <button type="button" class="preview-comparison-photo" data-compare-gallery="${key}">
+          <span class="comparison-image"><img alt="" loading="lazy" decoding="async" hidden><span class="comparison-photo-placeholder" aria-hidden="true">${say('Photo unavailable','Fotoğraf yok')}</span></span>
+          <span class="comparison-gallery-label">${say('Open gallery','Galeriyi aç')}</span>
         </button>
         ${photos}
         <strong>${name}</strong>
         <small class="comparison-code">${escapeHtml(productBlockLabel(product)||t('notProvided'))}</small>
         <div class="comparison-lot-actions">
-          ${window.LucraContainerCart?.markup(productKey(product),{detail:true})||''}
-          <button type="button" class="primary comparison-quote" aria-label="${escapeHtml(t(product.sold?'similarStock':'requestQuote')+' · '+optionText(product))}" data-comparison-quote>${escapeHtml(t(product.sold?'similarStock':'requestQuote'))}</button>
-          <button type="button" class="comparison-remove" data-comparison-remove aria-label="${escapeHtml(language==='tr'?optionText(product)+' karşılaştırmadan çıkar':'Remove '+optionText(product)+' from comparison')}">Remove</button>
+          ${window.LucraContainerCart?.markup(productKey(product),{detail:!compact.matches})||''}
+          <button type="button" class="primary comparison-quote" aria-label="${escapeHtml(t(product.sold?'similarStock':'requestQuote')+' · '+optionText(product))}" data-comparison-quote>${compact.matches?say(product.sold?'Similar':'Quote',product.sold?'Benzer':'Teklif'):escapeHtml(t(product.sold?'similarStock':'requestQuote'))}</button>
+          <button type="button" class="comparison-remove" data-comparison-remove aria-label="${escapeHtml(language==='tr'?optionText(product)+' karşılaştırmadan çıkar':'Remove '+optionText(product)+' from comparison')}">${say('Remove','Çıkar')}</button>
         </div>
       </th>`;
     });
-    table.tHead.innerHTML = `<tr><th scope="col" class="preview-comparison-label">Details</th>${headings.join('')}</tr>`;
+    table.tHead.innerHTML = `<tr><th scope="col" class="preview-comparison-label">${say('Details','Detaylar')}</th>${headings.join('')}</tr>`;
     const headers = table.tHead.querySelectorAll('[data-comparison-lot]');
     headers.forEach((header,index) => {
       const image = header.querySelector('img');
@@ -174,19 +178,19 @@
     const records = visibleLots();
     const format = new Intl.NumberFormat(language === 'tr' ? 'tr-TR' : 'en-GB');
     const rows = [
-      ['Status', statusLabel],
-      ['Material',materialLabel],
+      [say('Status','Durum'), statusLabel],
+      [say('Slabs','Plaka'), product => listedNumber(product.pcs) ? format.format(product.pcs) : null],
+      [say(compact.matches?'Size':'Dimensions','Ölçü'), sizeLabel],
+      [say('Finish','Yüzey'), product => finishLabels(product).join(' · ') || null],
+      [say('Whole lot area','Lot alanı'), product => listedNumber(product.sqm) ? `${Number(product.sqm).toFixed(2)} m²` : null],
+      [say('Material','Malzeme'),materialLabel],
       [language==='tr'?'Zemin':'Base color',p=>p.baseColour?visualTagLabel(p.baseColour):null,true],
       [language==='tr'?'Damar':'Vein colors',p=>p.veinColours.map(visualTagLabel).join(' · ')||null,true],
       ...['patternFilter','intensityFilter'].map(id =>
         [t(id), product => catalogueFacets(product)[id].map(visualTagLabel).join(' · ') || null, true]),
       [language==='tr'?'Ölçüler':'Criteria',p=>LucraNeeds.report(p,LucraNeeds.list(productKey(p)))||null,true],
-      ['Slabs', product => listedNumber(product.pcs) ? format.format(product.pcs) : null],
-      [language==='tr'?'Lot alanı':'Whole lot area', product => listedNumber(product.sqm) ? `${Number(product.sqm).toFixed(2)} m²` : null],
-      ['Dimensions', sizeLabel],
-      [language==='tr'?'Yüzey işlemi':'Finish', product => finishLabels(product).join(' · ') || null],
       [language==='tr'?'Eşleme':'Pairing', product => bookmatchLabel(product)||null,true],
-      ['Thickness', product => { const value = verifiedThicknessMm(product); return value === null ? null : `${value} mm`; }, true],
+      [say('Thickness','Kalınlık'), product => { const value = verifiedThicknessMm(product); return value === null ? null : `${value} mm`; }, true],
       [t('approxWeight'), product => { const value = productApproxWeight(product); return value === null ? null : `${format.format(Math.round(value))} kg`; }, true],
     ];
     const markup = rows.flatMap(([label, value, optional]) => {
@@ -194,15 +198,15 @@
       if (optional && values.every(value => value === null)) return [];
       if (difference.checked && !difference.disabled && new Set(values).size <= 1) return [];
       const cells = values.map((text,index) => {
-        const status = label === 'Status';
+        const status = value === statusLabel;
         const contents = escapeHtml(text ?? t('notProvided'));
         return status ? `<td><span class="comparison-status ${lotStatus(records[index])}">${contents}</span></td>` : `<td>${contents}</td>`;
       }).join('');
       return [`<tr><th scope="row">${escapeHtml(label)}</th>${cells}</tr>`];
     });
     table.tBodies[0].innerHTML = markup.join('');
-    if (!records.length) feedback.textContent = 'Choose a saved lot to add it back to this comparison.';
-    else if (!markup.length) feedback.textContent = 'The listed specifications are the same for these lots.';
+    if (!records.length) feedback.textContent = say('Choose a saved lot to add it back to this comparison.','Yeniden karşılaştırmak için kayıtlı bir lot seçin.');
+    else if (!markup.length) feedback.textContent = say('The listed specifications are the same for these lots.','Bu lotların listelenen özellikleri aynı.');
     else feedback.textContent = '';
   }
   function renderComparison() {
