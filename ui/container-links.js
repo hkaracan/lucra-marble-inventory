@@ -44,12 +44,13 @@
     const ids = new Map(lots.map((item,i)=>[item.id,i]));
     const equipment = containers.map(c=>[c.type,c.limit,c.securing]);
     const coords = (state.placements||[]).map(p=>[ids.get(p.lotId),p.number,p.source,p.container]);
+    const splits=state.splits?.map(({target,parts})=>[target,parts.map(p=>[ids.get(p.id),p.number,p.source,p.slabs])]);
     const byRef = products && references(products);
     if (state.enquiries?.length || !lots.length || !byRef || lots.some(lot=>byRef.get(lot.id.slice(-6))!==lot.id)) {
       // Unknown or colliding references must keep their complete IDs.
       if (preview) url.searchParams.set('view','quote');
       const selection = lots.map(item=>[item.id,item.qty,item.includeReserved?1:0,item.adjustments||[],item.needs]);
-      url.hash = 'plan=b1.'+encode([equipment,selection,coords,state.enquiries]);
+      url.hash = 'plan=b1.'+encode([equipment,selection,coords,state.enquiries,...(splits?[splits]:[])]);
       return url.href;
     }
 
@@ -67,17 +68,18 @@
         ? coords.map(row=>row.map(n=>n.toString(36)).join('')).join('') : coords;
     }
     const needs = lots.flatMap((item,i)=>item.needs?[[i,item.needs]]:[]);
-    const extra = standard && positions===null && !cuts.length && !needs.length ? ''
-      : '~'+encode([standard?null:equipment,positions,cuts,needs]);
+    const extra = standard && positions===null && !cuts.length && !needs.length && !splits ? ''
+      : '~'+encode([standard?null:equipment,positions,cuts,needs,...(splits?[splits]:[])]);
     const text = (preview?'q2.':'b2.')+keys.join('.')+extra;
     url.hash = 'plan='+text+'.'+checksum(text,lots);
     return url.href;
   }
 
-  function restore(equipment,lots,coords,enquiries) {
+  function restore(equipment,lots,coords,enquiries,groups) {
+    const splits=groups?.map(([target,rows])=>({target,parts:rows.map(([i,number,source,slabs])=>({id:lots[i]?.id,number,source,slabs}))}));
     const containers = equipment.map(([type,limit,securing])=>({type,limit,securing}));
     const placements = coords.map(([i,number,source,container])=>({lotId:lots[i]?.id,number,source,container}));
-    return core.restoreDraft(JSON.stringify({containers,lots,placements,enquiries}));
+    return core.restoreDraft(JSON.stringify({containers,lots,placements,enquiries,splits}));
   }
 
   function readCompact(raw,products) {
@@ -92,7 +94,7 @@
       return {id,qty:Math.floor(value/2)||null,includeReserved:Boolean(value%2),adjustments:[]};
     });
     if (lots.length>100 || checksum(text,lots)!==raw.slice(end+1)) throw Error('Incomplete link');
-    const [equipment,positions,cuts,needs=[]] = extra ? decode(extra) : [null,null,[]];
+    const [equipment,positions,cuts,needs=[],groups] = extra ? decode(extra) : [null,null,[]];
     for (const [i,values] of needs) lots[i].needs=values;
     for (const [i,slot,source,slabs] of cuts) lots[i].adjustments.push({slot,source,slabs});
     let coords = positions ?? sequential(lots);
@@ -100,16 +102,16 @@
       if (coords.length%4 || /[^0-9a-z]/.test(coords)) throw Error('Invalid placement');
       coords = (coords.match(/.{4}/g)||[]).map(row=>Array.from(row,d=>parseInt(d,36)));
     }
-    return restore(equipment??[['20',null,null]],lots,coords);
+    return restore(equipment??[['20',null,null]],lots,coords,null,groups);
   }
 
   function read(raw,products) {
     try {
       if (/^[bq]2\./.test(raw)) return readCompact(raw,products);
       if (!raw.startsWith('b1.')) return core.restoreDraft(decodeURIComponent(raw));
-      const [equipment,selection,coords,enquiries] = decode(raw.slice(3));
+      const [equipment,selection,coords,enquiries,groups] = decode(raw.slice(3));
       const lots = selection.map(([id,qty,flag,adjustments,needs])=>({id,qty,includeReserved:flag===1,adjustments,needs}));
-      return restore(equipment,lots,coords,enquiries);
+      return restore(equipment,lots,coords,enquiries,groups);
     } catch { return core.restoreDraft(); }
   }
 

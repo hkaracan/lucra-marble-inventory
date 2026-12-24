@@ -14,6 +14,19 @@
   const identity=lot=>tr()?(lot?[lot.name,lot.code].filter(Boolean).join(' · '):'Mevcut olmayan lot'):lotLabel(lot);
   const slabs=n=>tr()?n+' plaka':plural(n,'slab');
   const bundles=n=>tr()?n+' tahmini bandıl':plural(n,'estimated bundle');
+  function packingNote(units) {
+    if(units.some(u=>u.originalSlabs>u.slabs))return text('Reduced bundle · Repacking required','Kısmi bandıl · Yeniden paketlenmeli');
+    return units.some(u=>u.repack) && text('Repacking required','Yeniden paketlenmeli');
+  }
+  function splitNotes(state,shipment,products) {
+    return core.splitFacts(state,shipment,products).map(group=>join([
+      text('Lot allocation','Lot dağılımı'),text(slabs(group.target)+' requested',slabs(group.target)+' talep edildi'),
+      ...group.rows.map(row=>join([block(products.get(row.id)),row.estimated && text(row.estimated+' estimated',row.estimated+' tahmini'),
+        row.unverified && text(row.unverified+' unverified',row.unverified+' teyitsiz')])),
+      text(group.unfilled+' unfilled',group.unfilled+' eksik'),
+      text('Included in load where placed. Confirm tone and packing.','Yerleşenler toplam yüke dahildir. Ton ve paketlemeyi teyit edin.')
+    ]));
+  }
   function describe({shipment,products,state,sharedPlan=false,includePicks=true}) {
     const facts=core.loadFacts(state,shipment,products);
     const notes=state.enquiries||[];
@@ -39,7 +52,7 @@
           row.item.needs && need && text(need+' need alternatives',need+' alternatif gerekli'),
           decisions.some(f=>f.rank===1||f.rank===2) && text('Confirm packing','Paketlemeyi teyit edin'),
           lot.reserved && text('Reserved, confirm availability','Rezerve, durumu teyit edin'),
-          units.some(u=>u.originalSlabs>u.slabs) && text('Reduced bundle','Kısmi bandıl'),
+          packingNote(units),
           window.LucraReview?.weight(lot)]);
         shown.add(id);
         return {lot, line, note, qty:units.length, weight:kg(count(units,'kg'))};
@@ -90,7 +103,7 @@
         unknown && text('Please check dimensions for '+slabs(unknown)+'.',slabs(unknown)+' için ölçüleri teyit eder misiniz?'),
         alternatives && text('Please suggest alternatives for '+slabs(alternatives)+'.',slabs(alternatives)+' için alternatif önerir misiniz?'),
         lot.reserved && text('Reserved. Please check availability.','Rezerve. Stok durumunu teyit eder misiniz?'),
-        units.some(u=>u.originalSlabs>u.slabs) && text('Reduced bundle','Kısmi bandıl'),
+        packingNote(units),
         row.facts.some(f=>f.modelMismatch) && text('Please verify weight at '+lot.thicknessMm+' mm.',lot.thicknessMm+' mm ağırlığını teyit eder misiniz?'),
         row.facts.some(f=>f.reason==='unknownThickness') && text('Please confirm thickness.','Kalınlığı teyit eder misiniz?'),
         row.facts.some(f=>f.rank===1||f.rank===2) && text('Please confirm packing.','Paketlemeyi teyit eder misiniz?')]);
@@ -98,7 +111,8 @@
     const alternatives=notes.map(e=>join([identity(products.get(e.id)),slabs(e.slabs),!common && format(e.needs)]));
     const pendingTitle=text('Pending review (excluded from load totals)','Bekleyenler (yüke dahil değil)');
     const altTitle=text('Please suggest alternatives (excluded from load totals)','Alternatif rica ediyorum (yüke dahil değil)');
-    const message=[intro,totals,groups,...requirements,...(includePicks?picks.map(p=>p.note):[]),review.length && pendingTitle,...review,
+    const allocations=splitNotes(state,shipment,products);
+    const message=[intro,totals,groups,...allocations,...requirements,...(includePicks?picks.map(p=>p.note):[]),review.length && pendingTitle,...review,
       alternatives.length && altTitle,...alternatives].filter(Boolean).join('\n');
     const details=message;
     const withPlan=visual ? message+'\n\n'+text('Visual container plan','Konteyner planı')+'\n'+visual : message;
@@ -107,9 +121,11 @@
     const handoff=text('I will share the full breakdown and plan separately. Please check them before quoting.',
       'Koşulları ve planı ayrıca ileteceğim. Lütfen teklif öncesinde inceleyin.');
     const short=message+'\n'+handoff;
+    const summary=[intro,totals,...allocations,handoff].filter(Boolean).join('\n');
     const body=!long?withPlan:encodeURIComponent(short).length<=1750?short:
-      [intro,totals,handoff].filter(Boolean).join('\n');
-    return {loads,review,total,message,details,requirements,picks,visual,area:sqm,weight,frameNote,body,attached,full:withPlan,
+      encodeURIComponent(summary).length<=1750?summary:[intro,totals,
+        text('Mixed lots. See the full allocation before quoting.','Karışık lotlar. Tekliften önce lot dağılımını inceleyin.'),handoff].filter(Boolean).join('\n');
+    return {loads,review,total,message,details,allocations,requirements,picks,visual,area:sqm,weight,frameNote,body,attached,full:withPlan,
       long,facts,groups,alternatives,pendingTitle,altTitle};
   }
 
@@ -152,6 +168,7 @@
           <p>${escape(LucraReview.totals(data.facts))}</p><button data-close class="cb-link">${text('Edit plan','Planı düzenle')}</button></aside>`:''}
         ${data.groups?`<p class="plan-requirements">${escape(data.groups)}</p>`:''}
         ${data.picks.length?`<label class="cq-picks"><input type="checkbox" checked data-cq-picks><span>${text('Include preferences in quote','Tercihleri teklife ekle')}${data.picks.map(p=>`<small>${escape(p.summary)}</small>`).join('')}</span></label>`:''}
+        ${data.allocations.map(note=>`<aside class="cq-warning">${escape(note)}</aside>`).join('')}
         ${loads.map(requestCard).join('')}
         ${[[data.pendingTitle,review],[data.altTitle,data.alternatives]].map(([title,lines])=>lines.length?
           `<aside><h3>${title}</h3>${lines.map(line=>`<p>${escape(line)}</p>`).join('')}</aside>`:'').join('')}
@@ -195,5 +212,5 @@
     if ('copy' in b.dataset) await copyText(full,b,text('Copied','Kopyalandı'));
     if ('print' in b.dataset) window.print();
   });
-  window.LucraPlanQuote={open,read,link,describe};
+  window.LucraPlanQuote={open,read,link,describe,splitNotes};
 })();

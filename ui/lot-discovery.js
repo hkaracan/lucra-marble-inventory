@@ -86,7 +86,12 @@
       }
     });
     toggle.setAttribute('aria-expanded','false');
-    section.append(toggle,rows);
+    section.append(toggle);
+    if(needs?.[2] && !lot.reserved && !enquiryOnly(lot) && !dialog.open && window.LucraContainerPreview) {
+      section.append(button('lot-toggle lot-combine',say('Combine lots','Lotları birleştir'),
+        ()=>window.LucraContainerCart.openBuilder([],{combine:productKey(lot)})));
+    }
+    section.append(rows);
     return section;
   }
 

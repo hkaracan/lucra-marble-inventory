@@ -553,6 +553,49 @@
     }).map(({ slot, source, slabs }) => ({ slot, source, slabs }));
   }
 
+  // Split records annotate existing bundle slots. They never create stock or placements.
+  function splitRecords(records,lots) {
+    const seen=new Set(),result=[];
+    const valid=n=>Number.isInteger(n) && n>0 && n<=10000;
+    const ids=new Map(lots.map(item=>[item.id,item.qty??10000]));
+    for(const row of Array.isArray(records)?records.slice(0,100):[]) {
+      if(!valid(row?.target) || !Array.isArray(row.parts))continue;
+      const parts=[];
+      let remaining=row.target;
+      for(const part of row.parts.slice(0,100)) {
+        if(!part)continue;
+        const {id,number,source,slabs}=part,slot=id+':'+number;
+        if(!ids.has(id) || !valid(number) || number>ids.get(id) || !valid(source) ||
+          !valid(slabs) || slabs>packing.maxBundleSlabs || slabs>remaining || seen.has(slot))continue;
+        seen.add(slot);
+        remaining-=slabs;
+        parts.push({id,number,source,slabs});
+      }
+      if(parts.length)result.push({target:row.target,parts});
+    }
+    return result;
+  }
+
+  function splitFacts(state,shipment,products) {
+    const placed=new Map(shipment.used.flatMap(plan=>plan.units.map(u=>[u.lotId+':'+u.number,u])));
+    return splitRecords(state.splits,state.lots).map(({target,parts})=>{
+      const byLot=new Map();
+      let estimated=0,unverified=0;
+      for(const {id,number,source,slabs} of parts) {
+        const unit=placed.get(id+':'+number),lot=products.get(id);
+        const needs=state.lots.find(item=>item.id===id).needs;
+        const facts=decision(lot,needs,unit);
+        const valid=unit && unit.source===source && unit.slabs===slabs &&
+          facts.stock==='available' && facts.matching===slabs && !facts.modelMismatch;
+        const row=byLot.get(id)||{id,estimated:0,unverified:0};
+        if(valid){row.estimated+=slabs;estimated+=slabs;}
+        else {row.unverified+=slabs;unverified+=slabs;}
+        byLot.set(id,row);
+      }
+      return {target,rows:[...byLot.values()],estimated,unverified,unfilled:target-estimated-unverified};
+    });
+  }
+
   function restoreDraft(raw) {
     const empty = { containers: [standard()], lots: [] };
     try {
@@ -580,7 +623,8 @@
         .filter(e=>typeof e?.id==='string' && /^drive-[A-Za-z0-9_-]{1,120}$/.test(e.id) &&
           Number.isInteger(e.slabs) && e.slabs>0 && e.slabs<=10000 && sizing.requirements(e.needs))
         .map(e=>({id:e.id,slabs:e.slabs,needs:sizing.requirements(e.needs)}));
-      return { ...(enquiries.length?{enquiries}:{}), containers: containers.length ? containers : empty.containers, lots, placements, ...(destination ? { destination } : {}) };
+      const splits=splitRecords(saved.splits,lots);
+      return { ...(splits.length?{splits}:{}), ...(enquiries.length?{enquiries}:{}), containers: containers.length ? containers : empty.containers, lots, placements, ...(destination ? { destination } : {}) };
     } catch {
       return empty;
     }
@@ -629,6 +673,10 @@
       if (grant) previous.includeReserved = true;
     }
     else state.lots.push({ ...(needs ? {needs}:{}), id, qty, ...(grant ? { includeReserved: true } : {}) });
+    if(state.splits && qty<before) {
+      state.splits=splitRecords(state.splits,state.lots);
+      if(!state.splits.length)delete state.splits;
+    }
     return true;
   }
 
@@ -930,7 +978,7 @@
     return { shipment: removeEmptyContainers(state, products, planShipment(state, products)), changed };
   }
 
-  const api = { decision, candidate, loadFacts, addEnquiry, describeNeeds:sizing.describe, sources, packing, equipment, enquiryOnly, bundlePlan, arrange, zipperGeometry, draftKey, standard, positive, securingKg, restoreDraft, indexLots, quantity, setQuantity, needsReservedConfirmation, fits, suggestionCheck, planShipment, planSavedShipment, planAfterBundleChange, rememberPlacements, findBundleMove, moveBundles, optimizeShipment, nextContainerConfig, applyFitAlternative, spaceUsage };
+  const api = { decision, candidate, splitFacts, resizeBundle, loadFacts, addEnquiry, describeNeeds:sizing.describe, sources, packing, equipment, enquiryOnly, bundlePlan, arrange, zipperGeometry, draftKey, standard, positive, securingKg, restoreDraft, indexLots, quantity, setQuantity, needsReservedConfirmation, fits, suggestionCheck, planShipment, planSavedShipment, planAfterBundleChange, rememberPlacements, findBundleMove, moveBundles, optimizeShipment, nextContainerConfig, applyFitAlternative, spaceUsage };
   if (typeof module === 'object') module.exports = api;
   else root.LucraContainerCore = api;
 })(globalThis);

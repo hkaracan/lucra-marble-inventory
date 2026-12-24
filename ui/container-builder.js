@@ -33,10 +33,15 @@
       <div id="cbBuilder">
         <section id="cbPlanPanel" aria-label="Container layout">
           <div id="cbPlan" tabindex="-1"></div>
+          <div id="cbProposals" hidden>
+            <button class="cb-action" id="cbFill">${say('Fill container','Konteyneri doldur')}</button>
+            <button class="cb-action" id="cbCombine">${say('Combine lots','Lotları birleştir')}</button>
+          </div>
         </section>
         <section class="cb-selection" aria-labelledby="cbLotsTitle">
           <div class="cb-row"><h2 id="cbLotsTitle">${say('Selected lots','Seçili lotlar')}</h2><button id="cbBrowseInventory" class="cb-link">${plus} ${say('Add lots','Lot ekle')}</button></div>
           <div id="cbLots"></div><div id="cbEnquiries"></div>
+          <div id="cbAllocations"></div>
           <div id="cbMove"></div>
         </section>
         <details class="cb-options">
@@ -82,7 +87,7 @@
   const quantity = id => core.quantity(state, id, products.get(id));
   const sum = (units, key) => units.reduce((n, unit) => n + (unit[key] || 0), 0);
 
-  function open(records, requested = [], { hash = '', quote = false, prepared, container = 0, arrival = '', alternatives = null } = {}) {
+  function open(records, requested = [], { hash = '', quote = false, prepared, container = 0, arrival = '', alternatives = null, combine = null } = {}) {
     if (!records) return;
     if(!workspace.open)inventoryPosition={left:scrollX,top:scrollY,behavior:'instant'};
     alternativeNeeds=alternatives;
@@ -132,6 +137,7 @@
       automaticAdded: prepared?.automaticAdded ?? state.containers.length - previousCount });
     workspace.scrollTop = 0;
     if(alternatives)showAlternatives(alternatives);
+    if(combine)previewProposal(true,combine);
     $('cbRail').scrollLeft = 0;
     if (sharedPlan && (state.lots.length || state.enquiries?.length) && (hash.startsWith('#plan=q2.') || new URLSearchParams(location.search).get('view') === 'quote')) {
       window.LucraPlanQuote.open({state, shipment, products, sharedPlan});
@@ -151,6 +157,8 @@
   function renderLots() {
     const multi = shipment.plans.length > 1;
     const loaded = shipment.plans[active].units;
+    $('cbAllocations').innerHTML=window.LucraPlanQuote.splitNotes(state,shipment,products)
+      .map(note=>`<p>${escape(note)}</p>`).join('');
     $('cbEnquiries').innerHTML=(state.enquiries||[]).map((e,i)=>`
       <article><b>${escape(lotLabel(products.get(e.id)))}</b>
       <p>${e.slabs} ${say('slabs · Alternatives requested, excluded from load','plaka · Alternatif isteği, yüke dahil değil')}</p>
@@ -391,10 +399,10 @@
   viewport?.addEventListener('resize',()=>{if(workspace.open) queueEditor()});
   viewport?.addEventListener('scroll',positionEditor);
 
-  function showPhotos(id) {
+  function showPhotos(id,inspectOnly=false) {
     const lot = products.get(id);
     if (!lot) return;
-    const row = candidates.get(id);
+    const row = inspectOnly ? null : candidates.get(id);
     const images = lot.images || [];
     let at = Math.max(0, images.indexOf(productThumbnailImage(lot)));
     detail.innerHTML = `<div class="cb-row"><h2>${escape(lot.name)}</h2><button aria-label="Close photos" data-done>${cross}</button></div>
@@ -437,6 +445,35 @@
     $('cbSuggestions').scrollIntoView({block:'start'});
   }
   $('cbExitAlternatives').onclick=()=>showAlternatives(null);
+  function previewProposal(split,origin) {
+    if(!window.LucraContainerPreview || salesUnlocked)return;
+    if(!settingsValid())return;
+    const allowed=[...products.keys()].filter(id=>!sharedCollectionActive || sharedCollectionKeys.has(id));
+    const saved=new Set(selectedPresentationProducts().map(productKey));
+    const start=JSON.stringify(state);
+    const previous=readLocalDraft();
+    window.LucraContainerPreview.open({state,shipment,active,products,allowed,saved,split,origin,needsFor,savedOnly,
+      inspect:id=>showPhotos(id,true),
+      commit(proposal) {
+        if(!workspace.open || JSON.stringify(state)!==start || previous!==readLocalDraft())return false;
+        const label=split?say('lot allocation','lot dağılımı'):say('fill','doldurma');
+        remember(label);
+        state=proposal.state;
+        core.rememberPlacements(state,proposal.shipment.plans);
+        const saved=saveDraft();
+        if(saved && previous!==undefined)undoPlan.storage={previous,applied:JSON.stringify(state)};
+        const message=say(proposal.slabs+' estimated slabs added.',proposal.slabs+' tahmini plaka eklendi.')+
+          (saveToLocalDraft && !saved?say(' Could not save. Copy the plan link.',' Kaydedilemedi. Plan bağlantısını kopyalayın.'):'');
+        render({nextShipment:proposal.shipment,feedback:message});
+        return true;
+      }
+    });
+  }
+  if(window.LucraContainerPreview && !salesUnlocked){
+    $('cbProposals').hidden=false;
+    $('cbFill').onclick=()=>previewProposal(false);
+    $('cbCombine').onclick=()=>previewProposal(true);
+  }
   function remember(action){
     undoPlan={state:structuredClone(state),active};
     $('cbUndo').hidden=false;
@@ -444,9 +481,26 @@
   }
   $('cbUndo').onclick=()=>{
     if(!undoPlan)return;
+    const {storage}=undoPlan;
+    if(storage) {
+      if(readLocalDraft()!==storage.applied){
+        $('cbUndo').hidden=true;
+        $('cbStatus').hidden=false;
+        $('cbStatus').textContent=say('Draft changed. Reopen the plan before editing.','Taslak değişti. Düzenlemeden önce planı yeniden açın.');
+        return;
+      }
+      try {
+        if(storage.previous===null)localStorage.removeItem(core.draftKey);
+        else localStorage.setItem(core.draftKey,storage.previous);
+      } catch {
+        $('cbStatus').hidden=false;
+        $('cbStatus').textContent=say('Could not restore the saved draft.','Kayıtlı taslak geri yüklenemedi.');
+        return;
+      }
+    }
     ({state,active}=undoPlan);
     undoPlan=null;$('cbUndo').hidden=true;
-    render({nextShipment:persist(),feedback:say('Plan restored','Plan geri alındı')});
+    render({nextShipment:storage?core.planShipment(state,products):persist(),feedback:say('Plan restored','Plan geri alındı')});
     $('cbPlan').focus({preventScroll:true});
   };
   $('cbEnquiries').onclick=event=>{
@@ -572,6 +626,9 @@
     return nextShipment;
   }
 
+  function readLocalDraft() {
+    if(saveToLocalDraft)try {return localStorage.getItem(core.draftKey);} catch {}
+  }
   function saveDraft() {
     if (!saveToLocalDraft) return false;
     try {

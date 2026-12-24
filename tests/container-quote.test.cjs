@@ -116,7 +116,7 @@ test('a split block is counted once and its original container assignments survi
   const input = loadPlan(state,products);
   const data = api.describe(input);
   assert.match(data.message,/2 containers · 2 bundles · 17 slabs/);
-  assert.equal(data.message.split('\n').at(-1),'Stone A · KA · 2 estimated bundles · 17 slabs · 92.23 m² · Reduced bundle');
+  assert.equal(data.message.split('\n').at(-1),'Stone A · KA · 2 estimated bundles · 17 slabs · 92.23 m² · Reduced bundle · Repacking required');
   assert.equal(data.message.match(/Stone A/g).length,1);
   assert.equal(data.loads[1].title,'Container 2 · 40 ft');
   assert.match(data.details,/Reduced bundle/);
@@ -167,4 +167,22 @@ test('very large requests switch to a complete handoff, never a truncated URL',(
   assert.match(data.body,/Stone A · KA · 1 estimated bundle/);
   assert.ok(data.full.endsWith(data.visual));
   assert.match(data.body,/separately/);
+});
+
+test('accepted allocations and unfilled demand survive compact, fallback and quote links without doubling totals',()=>{
+  const api=quote();
+  const {preview}=require('../ui/container-proposals.js');
+  const state=core.restoreDraft();
+  const proposed=preview({state,shipment:core.planShipment(state,products),products,base:'drive-A',target:50});
+  const input={state:proposed.state,shipment:proposed.shipment,products};
+  const data=api.describe(input);
+  assert.match(data.message,/40 slabs/);
+  assert.match(data.message,/50 slabs requested · KA · 20 estimated · KB · 20 estimated · 10 unfilled/);
+  assert.equal(data.facts.placed,40);
+  for(const url of [api.link(input.state,false,products),api.link(input.state,false),data.visual]){
+    const restored=openLink(api,url,products);
+    assert.deepEqual(restored.splits,input.state.splits);
+    assert.deepEqual(core.splitFacts(restored,core.planSavedShipment(restored,products),products),
+      core.splitFacts(input.state,input.shipment,products));
+  }
 });
