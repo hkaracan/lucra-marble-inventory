@@ -20,11 +20,17 @@
   }
   bar.onpointerenter=e=>{if(e.pointerType==='mouse')clearTimeout(expiry)};
   bar.onpointerleave=bar.onfocusout=expire;
-  function remember(kind,before,after,name=''){const count=before.filter(key=>!after.includes(key)).length;if(!count)return;pending={kind,before,after,name,count};refresh();expire();}
+  function remember(kind,before,after,name=''){
+    const removed=before.filter(key=>!after.includes(key));
+    if(!removed.length)return;
+    const undoPicks=kind==='customer'?window.LucraGallery?.removeLots(removed):null;
+    pending={kind,before,after,name,count:removed.length,undoPicks};
+    refresh();expire();
+  }
   function forget(){clearTimeout(expiry);pending=null;bar.hidden=true;}
   button.addEventListener('click',()=>{
     if(!pending||(pending.kind==='sales'&&!salesUnlocked))return;const action=pending;forget();const allowed=new Set(products.map(productKey));
-    if(action.kind==='customer'){presentationSelection=new Set(restore(action.before,action.after,[...presentationSelection],allowed));savePresentationSelection();}
+    if(action.kind==='customer'){presentationSelection=new Set(restore(action.before,action.after,[...presentationSelection],allowed));action.undoPicks?.();savePresentationSelection();}
     else{
       if(!Object.hasOwn(shortlistLists,action.name))return;
       const current=activeShortlistName===action.name?[...shortlist]:shortlistLists[action.name];

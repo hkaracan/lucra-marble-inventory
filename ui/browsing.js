@@ -104,6 +104,7 @@
         LucraNeeds.remember(id,needs);
         stock.textContent=productStock(product,!!needs);
       }));
+      window.LucraGallery?.listAction(row.querySelector('.collection-review-copy'),product);
       const reorder = document.createElement('div');
       reorder.className = 'preview-review-order';
       ['up', 'down'].forEach((direction, directionIndex) => {

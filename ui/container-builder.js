@@ -78,7 +78,7 @@
   let products = new Map();
   let pickerSearchIndex, state, shipment;
   let active = 0, highlighted = null;
-  let saveToLocalDraft = true, savedOnly = false;
+  let saveToLocalDraft = true, savedOnly = false, sharedPlan = false;
   const quantity = id => core.quantity(state, id, products.get(id));
   const sum = (units, key) => units.reduce((n, unit) => n + (unit[key] || 0), 0);
 
@@ -91,7 +91,7 @@
     workspace.querySelector('.cb-options').open=false;
     products = core.indexLots(records);
     pickerSearchIndex = inventoryIndex([...products.values()].filter(p=>!sharedCollectionActive||sharedCollectionKeys.has(productKey(p))));
-    const sharedPlan = hash.startsWith('#plan=');
+    sharedPlan = hash.startsWith('#plan=');
     saveToLocalDraft = !sharedPlan && !prepared?.separate;
     if (prepared) state = prepared.state;
     else if (sharedPlan) state = window.LucraPlanQuote.read(hash.slice(6),products);
@@ -134,7 +134,7 @@
     if(alternatives)showAlternatives(alternatives);
     $('cbRail').scrollLeft = 0;
     if (sharedPlan && (state.lots.length || state.enquiries?.length) && (hash.startsWith('#plan=q2.') || new URLSearchParams(location.search).get('view') === 'quote')) {
-      window.LucraPlanQuote.open({state, shipment, products});
+      window.LucraPlanQuote.open({state, shipment, products, sharedPlan});
     } else if (quote) openQuote();
   }
 
@@ -840,7 +840,7 @@
 
 
   function openQuote() {
-    if (!$('cbReviewQuote').disabled && settingsValid()) window.LucraPlanQuote.open({state, shipment, products});
+    if (!$('cbReviewQuote').disabled && settingsValid()) window.LucraPlanQuote.open({state, shipment, products, sharedPlan});
   }
   $('cbReviewQuote').addEventListener('click', openQuote);
   $('cbBack').addEventListener('click', () => workspace.close());

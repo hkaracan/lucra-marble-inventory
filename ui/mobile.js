@@ -309,6 +309,16 @@
   const gridNode = $('#productGrid');
   let browseReturn, openingCard;
   const galleryResume = new Map();
+  // Preserve the last inspected photo across a tab reload. An incoming link,
+  // an explicit card choice or a file removed from stock takes precedence.
+  const resumeKey='lucraGalleryResume:'+location.pathname;
+  const personalGallery=()=>!salesUnlocked && !sharedCollectionActive;
+  if(personalGallery() && !location.hash && !new URLSearchParams(location.search).has('photo')){
+    try{
+      const last=JSON.parse(sessionStorage.getItem(resumeKey));
+      if(last?.key && last.galleryPhoto)galleryResume.set(last.key,last);
+    }catch{}
+  }
   const photoKey = photo => photo?.fileId || photo?.src || null;
   function rememberCard(event) {
     const card = event.target.closest('.card');
@@ -326,7 +336,11 @@
       cardPhoto:existing?.cardPhoto ?? photoKey(catalogCardImage(currentProduct)),
       galleryPhoto:photoKey(currentProduct.images?.[imageIndex]),
     });
+    if(personalGallery()){
+      try{sessionStorage.setItem(resumeKey,JSON.stringify({key,...galleryResume.get(key)}))}catch{}
+    }
   }
+  window.addEventListener('pagehide',()=>{if($('#productDialog').open)rememberGalleryPhoto()});
   const originalOpenProduct = openProduct;
   openProduct = id => {
     const wasOpen = $('#productDialog').open;

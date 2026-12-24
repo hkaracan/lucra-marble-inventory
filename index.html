@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
   <link rel="stylesheet" href="ui/filter-drawer.css?v=a815bb4ed127">
   <link rel="stylesheet" href="ui/buyer-review.css?v=5003936a8433">
+  <link rel="stylesheet" href="ui/gallery-browser.css?v=53bb9e26074f">
 </head>
 <body class="mobile-preview inventory-loading">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -322,9 +323,18 @@
         </div>
         <div class="gallery-media" id="galleryMedia" hidden>
           <div id="gallerySections" class="gallery-sections" role="group" aria-label="Gallery media"></div>
-          <label class="gallery-jump" id="galleryJumpLabel" for="galleryJump" hidden><span id="galleryJumpText">Jump to slab</span>
-            <select id="galleryJump"></select>
-          </label>
+          <div class="photo-actions" id="photoActions" hidden>
+            <button type="button" id="browsePhotos" aria-haspopup="dialog" aria-controls="photoIndex">
+              <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="11" y="1" width="6" height="6" rx="1"/><rect x="1" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>
+              <span>All photos</span>
+            </button>
+            <button type="button" id="preferPhoto" aria-pressed="false" hidden></button>
+            <label class="gallery-jump" id="galleryJumpLabel" for="galleryJump" hidden><span id="galleryJumpText">Jump to slab</span>
+              <select id="galleryJump"></select>
+              <span id="jumpCaption" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div id="pickStatus" role="status" hidden></div>
         </div>
       </div>
       <div class="dialog-info">
@@ -446,12 +456,23 @@
   <script src="ui/sales-entry.js?v=access-24"></script>
   <script src="ui/buyer-needs.js?v=fadcb0a44ed9"></script>
   <script src="ui/bundle-review.js?v=247b6e0e15f2"></script>
-  <script src="app.js?v=df7a83717ab6"></script>
+  <script src="app.js?v=dfdce155aeca"></script>
+  <dialog id="photoIndex" aria-labelledby="photoIndexTitle" aria-describedby="photoIndexHelp">
+    <div class="photo-heading">
+      <div><h2 id="photoIndexTitle"></h2><p id="photoIndexHelp"></p></div>
+      <button type="button" id="closePhotoIndex">×</button>
+    </div>
+    <div id="photoFilters" role="group"></div>
+    <div id="photoGrid"></div>
+    <div id="photoFeedback" role="status"></div>
+  </dialog>
+  <script src="ui/slab-preferences.js?v=415f96396b13"></script>
+  <script src="ui/gallery-browser.js?v=3f0805629cd6"></script>
   <script src="ui/categories.js?v=1bf8b1c42bc9"></script>
   <script src="ui/container-selection.js?v=a7ceb52ab11b"></script>
   <script src="ui/container-links.js?v=3f110aee2803"></script>
-  <script src="ui/container-quote.js?v=b1e61010150b"></script>
-  <script src="ui/container-builder.js?v=0d39f09d99f1"></script>
+  <script src="ui/container-quote.js?v=722fbdaf8504"></script>
+  <script src="ui/container-builder.js?v=97ddd583a198"></script>
   <script src="ui/container-list.js?v=74a6ab7f08cf"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
     <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span class="preview-nav-label" data-i18n="inventoryNav">Inventory</span></button>
@@ -467,8 +488,8 @@
     <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close My List">×</button><h2 id="previewListTitle">My List</h2></header>
     <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the bookmark on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
-  <script src="ui/mobile.js?v=980ae905e791"></script>
-  <script src="ui/browsing.js?v=945adc3e7ad5"></script>
+  <script src="ui/mobile.js?v=6897bfdbc672"></script>
+  <script src="ui/browsing.js?v=1221c719ca7f"></script>
   <script src="ui/list-comparison.js?v=34b9ca6d9663"></script>
   <script src="ui/reliability.js?v=323eb4f91095"></script>
 
@@ -477,11 +498,11 @@
   <script src="ui/quality.js?v=ux-13"></script>
   <script src="ui/slab-filters.js?v=0341b8fadde0"></script>
 <script src="ui/filter-drawer.js?v=04b3f161ab10"></script>
-<script src="ui/refinements.js?v=cc82edd06cf8"></script>
+<script src="ui/refinements.js?v=90d8dbbeb053"></script>
 <script src="ui/analytics-policy.js?v=ae147089134c"></script>
 <script src="ui/analytics.js?v=199e3e686d1d"></script>
   <script src="ui/qr-labels.js?v=1"></script>
   <script src="ui/sales-workspace.js?v=dce428adf54b"></script>
-  <script src="ui/list-undo.js?v=7ab4104b5bc8"></script>
+  <script src="ui/list-undo.js?v=c3380bcb88e9"></script>
 </body>
 </html>

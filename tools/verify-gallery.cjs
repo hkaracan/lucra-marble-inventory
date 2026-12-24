@@ -1,0 +1,136 @@
+// Offline regression coverage. No external delivery, analytics or stock edits.
+const assert=require('node:assert/strict');
+const pw=require('playwright');
+const {open,settle,dismiss,checkSize}=require('./verify-journeys.cjs');
+const {lot}=require('../tests/size-fixture.cjs');
+
+function fixture(){
+  const images=Array.from({length:150},(_,i)=>({fileId:'f'+(i+1),name:(i+1)+'.jpg',number:i+1}));
+  images.push({fileId:'secondView',name:'IMG_0123.jpg',number:5,view:2},
+    {fileId:'camera',name:'IMG_8811.jpg',number:152},{name:'153.jpg',number:153});
+  return {products:[{...lot('K9911',[[1,10,310,170],[2,10,310,170]]),
+    name:'White Marble',dimensions:[],packingList:'fixture',images,
+    extraImages:[{fileId:'edge',name:'Edge.jpg',label:'Edge'}],videos:[{fileId:'video',name:'Movie'}]}]};
+}
+async function run(browser,width,height){
+  const stock=fixture();
+  const {page:p,close}=await open(browser,width,height,'',stock);
+  try{
+    const list=width<960?'#previewList':'#desktopMyList';
+    const click=selector=>p.click(selector);
+    const pick=n=>click('[data-pick="'+n+'"]');
+    const pref='[data-group=saved]';
+    const index='#photoIndex';
+    const checkFocus=selector=>p.waitForFunction(s=>document.activeElement?.matches(s),selector);
+    const closeIndex=async()=>{
+      await dismiss(p,index);
+      await p.waitForFunction(()=>!history.state?.__lucraPhotoIndex);
+      await checkFocus('#browsePhotos');
+    };
+    const large=new Set();
+    p.on('request',r=>{
+      const u=new URL(r.url());
+      if(u.pathname==='/api/media'&&u.searchParams.get('size')==='1400')large.add(u.searchParams.get('id'));
+    });
+    await click('.card-product-link');await settle(p);
+    await checkSize(p,'gallery-'+width);
+    const before=large.size;
+    await click('#browsePhotos');await settle(p);
+    const grid=p.locator('#photoGrid');
+    assert.equal(await grid.locator('[data-view]').count(),153);
+    assert.ok(await grid.locator('img[data-src]').count()>40);
+    assert.equal(large.size,before,'opening index should not fetch originals');
+    await checkFocus('[data-view="4"]');
+    await p.keyboard.press('End');await checkFocus('[data-view="152"]');
+    assert.equal(await grid.locator('[data-pick="152"]').count(),0);
+    await p.keyboard.press('ArrowLeft');await checkFocus('[data-view="151"]');
+    await p.keyboard.press('Enter');await checkFocus('#browsePhotos');
+    assert.match(await p.innerText('#preferPhoto'),/Prefer photo/);
+    await click('#preferPhoto');
+    await click('#browsePhotos');
+    await pick(4);
+    assert.equal(await p.getAttribute('[data-pick="150"]','aria-pressed'),'true');
+    await pick(150);
+    assert.equal(await p.innerText(pref),'Preferred (1)');
+    await pick(4);await pick(6);
+    await click('[data-group=extra]');await pick(153);
+    await click(pref);
+    assert.equal(await grid.locator('[data-view]').count(),4);
+    await checkSize(p,'index-'+width);
+    await click('[data-view="6"]');await checkFocus('#browsePhotos');
+    assert.match(await p.innerText('#galleryCount'),/Slab 7/);
+    await click('#galleryExpand');await click('#browsePhotos');await closeIndex();
+    assert.ok(await p.isVisible('#productDialog.gallery-focus'));
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#productDialog:not(.gallery-focus)');
+    await p.selectOption('#galleryJump','4');
+    await click('[data-gallery-section=video]');assert.ok(!await p.isVisible('#preferPhoto'));
+    await click('[data-gallery-section=slab]');
+    assert.match(await p.innerText('#galleryCount'),/Slab 5/);
+    await click('#browsePhotos');await p.goBack();
+    await checkFocus('#browsePhotos');
+    assert.ok(await p.isVisible('#productDialog[open]'));
+    await click('#gallerySave');
+    assert.match(await p.innerText('#preferPhoto'),/Prefer slab 5/);
+    await click('.list-undo button.secondary');
+    assert.equal(await p.getAttribute('#preferPhoto','aria-pressed'),'true');
+    await click('#requestQuote');
+    if(width===390){
+      const copyBounds=await p.locator('#copyQuoteDraft').boundingBox();
+      assert.ok(copyBounds.y+copyBounds.height<=height,'Copy draft is visible on opening');
+    }
+    const option='[data-include-picks]';
+    assert.ok(await p.isChecked(option));
+    assert.equal(await p.inputValue('[data-quote-mode]'),'');
+    await p.selectOption('[data-quote-mode]','undecided');
+    await p.fill('#quoteContactName','Test');await p.fill('#quoteEmail','local@example.test');
+    const copy=async()=>{
+      await click('#copyQuoteDraft');
+      return p.evaluate(()=>window.copied);
+    };
+    const draft=await copy();
+    assert.match(draft,/Preferred slabs 5, 7/);
+    assert.match(draft,/Preferred photo · IMG_8811.jpg/);
+    assert.match(draft,/photo=edge/);assert.match(draft,/photo=camera/);
+    assert.doesNotMatch(draft,/Slab 152|slab 152/);
+    await p.uncheck(option);
+    assert.doesNotMatch(await copy(),/Preferred|photo=/);
+    await p.reload();await p.waitForSelector('.card');await click(list);
+    assert.match(await p.innerText('.list-picks'),/4/);
+    await click('.list-picks');await checkSize(p,'reopened-'+width);
+    assert.equal(await grid.locator('[data-view]').count(),4);
+    await closeIndex();await dismiss(p,'#productDialog');
+    await p.waitForSelector('#previewListDialog[open]');
+    await click('.preview-list-utilities summary');await click('.preview-share-list');
+    const shared=await p.evaluate(()=>window.copied);
+    assert.doesNotMatch(shared,/photo=|preferred|camera|edge/i);
+    await click('#buildContainerFromList');await click('#cbListConfirm');await click('#cbReviewQuote');
+    assert.ok(await p.isChecked('[data-cq-picks]'));
+    await click('#cbRequest [data-copy]');
+    assert.match(await p.evaluate(()=>window.copied),/Preferred slabs 5, 7/);
+    await p.uncheck('[data-cq-picks]');await click('#cbRequest [data-copy]');
+    assert.doesNotMatch(await p.evaluate(()=>window.copied),/Preferred|photo=/);
+    await click('#cbRequest [data-close]');await click('#cbShare');
+    const plan=new URL(await p.evaluate(()=>window.copied));
+    await p.goto(new URL('/?review=shared'+plan.hash,p.url()).href);
+    await click('#cbReviewQuote');
+    assert.ok(!await p.isVisible('[data-cq-picks]'));
+    await p.goto(new URL('/'+new URL(shared).search,p.url()).href);
+    await click('.card-product-link');assert.ok(!await p.isVisible('#preferPhoto'));
+    stock.products[0].images[4].fileId='replacement';
+    await p.goto(new URL('/?review=updated',p.url()).href);
+    await p.waitForSelector('.card');await click(list);
+    assert.match(await p.innerText('.list-picks'),/unavailable/);
+    await click('.list-picks');
+    assert.match(await p.innerText('.photo-stale'),/Slab 5/);
+    await click('.photo-stale button');
+    assert.equal(await p.locator('.photo-stale').count(),0);
+    assert.equal(await grid.locator('[data-view]').count(),3);
+    console.log('Gallery, preferences, quotes, shared links and stale references passed',width);
+  }finally{await close()}
+}
+(async()=>{
+  const browser=await pw[process.argv[2]||'chromium'].launch();
+  try{for(const [w,h] of [[390,844],[1440,900]])await run(browser,w,h)}
+  finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

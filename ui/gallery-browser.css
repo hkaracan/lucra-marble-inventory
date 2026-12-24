@@ -1,0 +1,90 @@
+/* Keep the native jump menu and give the two photo actions a single row. */
+#productDialog .photo-actions{display:flex;align-items:center;gap:6px;flex:1 1 auto}
+#productDialog .photo-actions button,#productDialog .photo-actions .gallery-jump,
+#photoIndex button,.list-picks{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font:600 13px/1.25 "DM Sans",sans-serif;min-height:44px;
+  padding:6px 11px;background:#fff;color:#182f46;border:1px solid #ccdce5;
+  border-radius:12px;cursor:pointer
+}
+#productDialog .photo-actions button{flex:1;white-space:nowrap}
+#productDialog .photo-actions .gallery-jump{position:relative;flex:0 0 auto}
+.photo-actions #galleryJumpText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#productDialog .photo-actions select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.photo-actions .gallery-jump:focus-within,#photoIndex button:focus-visible{outline:3px solid #008894;outline-offset:2px}
+#productDialog #preferPhoto[disabled]{opacity:.55;cursor:default}
+#productDialog #preferPhoto,#photoIndex [data-pick]{color:#006963;border-color:#a7d6cc}
+#preferPhoto svg,#photoIndex [data-pick] svg{fill:none;flex:none}
+#productDialog #preferPhoto[aria-pressed=true],#photoIndex [data-pick][aria-pressed=true]{background:#e2f4ee;color:#006154}
+#preferPhoto[aria-pressed=true] svg,#photoIndex [data-pick][aria-pressed=true] svg{fill:currentColor}
+#pickStatus,#photoFeedback{font-size:13px;color:#006458;line-height:1.4;font-weight:600}
+#pickStatus{flex-basis:100%;text-align:center}
+.gallery-focus #pickStatus{color:#b9eee4}
+#photoIndex{padding:0;width:min(94vw,1000px);max-width:100vw;max-height:94dvh;
+  border:none;border-radius:18px;color:#172e46;background:#fff;margin:auto}
+#photoIndex[open]{display:flex;flex-direction:column;overflow:hidden}
+#photoIndex::backdrop{background:#0d2032aa;backdrop-filter:blur(4px)}
+#photoIndex .photo-heading{display:flex;gap:12px;align-items:start;justify-content:space-between;padding:20px 22px 8px}
+#photoIndex h2{margin:0;font-size:22px;line-height:1.2;overflow-wrap:anywhere;letter-spacing:-.03em}
+#photoIndex p{margin:5px 0;color:#4c6175;font:400 14px/1.4 "DM Sans",sans-serif}
+#photoIndex #closePhotoIndex{background:#f1f6f7;border:none;font-size:22px;border-radius:50%;width:44px;flex:none}
+#photoFilters{display:flex;gap:6px;flex-wrap:wrap;padding:0 22px 14px;border-bottom:1px solid #dce5e9}
+#photoFilters [aria-pressed=true]{color:#fff;background:#1c3048;border-color:#1c3048}
+#photoGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:auto;overscroll-behavior:contain;
+  gap:14px;padding:18px 22px;scroll-padding:18px;align-items:start;min-height:0}
+#photoGrid p,.photo-stale{grid-column:1/-1}
+.photo-stale{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#794018;font-size:14px;overflow-wrap:anywhere}
+#photoIndex .photo-tile{position:relative;min-width:0}
+#photoIndex [data-view]{width:100%;display:block;padding:0;text-align:left;overflow:hidden}
+#photoIndex [aria-current=true]{border-color:#00766a;box-shadow:0 0 0 2px #00766a;background:#ecf8f6}
+.photo-thumb{display:grid;place-items:center;aspect-ratio:1.74;background:#e6edef;color:#435970;font-size:12px}
+.photo-thumb img{width:100%;height:100%;object-fit:contain;min-height:0}
+.photo-caption{display:flex;align-items:center;padding:4px 46px 4px 11px;min-height:46px;overflow-wrap:anywhere}
+#photoIndex [data-pick]{position:absolute;bottom:2px;right:2px;border:none;width:44px;min-height:44px}
+#photoFeedback:not(:empty){border-top:1px solid #dce5e9;text-align:center;padding:10px}
+#previewListDialog .list-picks{padding:6px 0;min-height:36px;justify-content:start;text-align:left;border:0;background:none;color:#006458;text-decoration:underline;text-underline-offset:3px}
+#previewListDialog .pick-alert,.quote-item .pick-alert{color:#784218}
+#shortlistQuoteItems .quote-picks{display:flex;gap:8px;align-items:center;color:#006458;font-size:13px;min-height:44px;line-height:1.45;overflow-wrap:anywhere}
+#shortlistQuoteItems .quote-picks input{width:18px;height:18px;min-height:18px;flex:none;margin:0;accent-color:#006458}
+@media(hover:hover){
+  #photoIndex [data-view]:hover,#photoIndex [data-pick]:hover,#productDialog .photo-actions button:hover{border-color:#00766a;background:#f0f8f7}
+}
+@media(max-width:840px){
+  #photoGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  #photoIndex{width:100vw;max-height:96dvh;border-radius:16px}
+  #photoIndex .photo-heading{padding:14px 12px 5px}
+  #photoIndex h2{font-size:18px}
+  #photoIndex p{font-size:13px}
+  #photoFilters{gap:4px;padding:2px 10px 10px}
+  #photoFilters button{font-size:12px;padding:5px 6px;flex:auto}
+  #photoGrid{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px 12px;gap:10px}
+  #productDialog .photo-actions{flex-basis:100%;gap:5px}
+  #productDialog .photo-actions button,#productDialog .photo-actions .gallery-jump{font-size:12px;gap:4px;padding:5px 7px}
+}
+@media(max-width:360px){
+  #productDialog .photo-actions button,#productDialog .photo-actions .gallery-jump{padding-inline:4px;white-space:normal}
+  #photoFilters button{font-size:11px;padding-inline:3px}
+}
+@media(max-height:500px){
+  #photoIndex .photo-heading{padding:5px 12px;align-items:center}
+  #photoIndex h2{font-size:16px}
+  #photoIndex .photo-heading p{margin:0;font-size:12px}
+  #photoFilters{padding:0 12px 4px}
+  #productDialog.gallery-focus .gallery-media{max-height:42dvh;overflow:auto}
+}
+#cbRequest .cq-picks{display:flex;align-items:start;gap:10px;min-height:44px;padding:12px 0;color:#006458;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+#cbRequest .cq-picks input{width:18px;height:18px;min-height:18px;margin:0;accent-color:#006458;flex:none}
+#cbRequest .cq-picks small{display:block;font-weight:500;font-size:13px;line-height:1.4;margin-top:3px}
+@media print{#cbRequest .cq-picks:has(input:not(:checked)){display:none}}
+/* A preference summary can push all draft actions below the phone viewport. */
+@media(max-width:580px) and (min-height:640px){
+  #shortlistQuoteDialog:has([data-include-picks]){scroll-padding-bottom:135px}
+  #shortlistQuoteDialog:has([data-include-picks]) .quote-form-grid{gap:6px;margin-top:10px}
+  #shortlistQuoteDialog:has([data-include-picks]) .quote-actions .quiet-button{color:#3a5064}
+  body:not(.mobile-keyboard-open) #shortlistQuoteDialog:has([data-include-picks]) .quote-actions{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:sticky;bottom:0;
+    background:white;border-top:1px solid var(--line);padding:8px 0;z-index:2
+  }
+}

@@ -14,7 +14,7 @@
   const identity=lot=>tr()?(lot?[lot.name,lot.code].filter(Boolean).join(' · '):'Mevcut olmayan lot'):lotLabel(lot);
   const slabs=n=>tr()?n+' plaka':plural(n,'slab');
   const bundles=n=>tr()?n+' tahmini bandıl':plural(n,'estimated bundle');
-  function describe({shipment,products,state}) {
+  function describe({shipment,products,state,sharedPlan=false,includePicks=true}) {
     const facts=core.loadFacts(state,shipment,products);
     const notes=state.enquiries||[];
     const constrained=[...facts.rows.map(r=>r.item),...notes];
@@ -76,6 +76,12 @@
     const heading=facts.review?text('Provisional load','Geçici yük'):text('Estimated load','Tahmini yük');
     const totals=all.length ? heading+' · '+join([total,sqm,weight]):'';
     const groups=common?text(common[0] || common[1]?'Minimum size and requirements':'My requirements',common[0] || common[1]?'Minimum ölçü ve koşullar':'Koşullarım')+' · '+format(common):'';
+    // Preferences are quote notes only. Never serialize them into a plan or
+    // combine a received plan with selections stored in the recipient's browser.
+    const picks=sharedPlan?[]:facts.rows.flatMap(({lot})=>{
+      const note=window.LucraGallery?.message(lot);
+      return note?[{summary:join([identity(lot),note.split('\n')[0]]),note:join([identity(lot),note])}]:[];
+    });
     const requirements=facts.rows.map(row=>{
       const {item,lot,units,matched,unknown,alternatives,slabs:n}=row;
       return join([lot.name,lot.code,!common && format(item.needs),bundles(units.length),slabs(n),area(count(units,'sqm')),
@@ -92,7 +98,7 @@
     const alternatives=notes.map(e=>join([identity(products.get(e.id)),slabs(e.slabs),!common && format(e.needs)]));
     const pendingTitle=text('Pending review (excluded from load totals)','Bekleyenler (yüke dahil değil)');
     const altTitle=text('Please suggest alternatives (excluded from load totals)','Alternatif rica ediyorum (yüke dahil değil)');
-    const message=[intro,totals,groups,...requirements,review.length && pendingTitle,...review,
+    const message=[intro,totals,groups,...requirements,...(includePicks?picks.map(p=>p.note):[]),review.length && pendingTitle,...review,
       alternatives.length && altTitle,...alternatives].filter(Boolean).join('\n');
     const details=message;
     const withPlan=visual ? message+'\n\n'+text('Visual container plan','Konteyner planı')+'\n'+visual : message;
@@ -103,7 +109,7 @@
     const short=message+'\n'+handoff;
     const body=!long?withPlan:encodeURIComponent(short).length<=1750?short:
       [intro,totals,handoff].filter(Boolean).join('\n');
-    return {loads,review,total,message,details,requirements,visual,area:sqm,weight,frameNote,body,attached,full:withPlan,
+    return {loads,review,total,message,details,requirements,picks,visual,area:sqm,weight,frameNote,body,attached,full:withPlan,
       long,facts,groups,alternatives,pendingTitle,altTitle};
   }
 
@@ -145,6 +151,7 @@
         ${data.facts.review?`<aside class="cq-warning"><b>${text('Provisional plan','Geçici plan')}</b>
           <p>${escape(LucraReview.totals(data.facts))}</p><button data-close class="cb-link">${text('Edit plan','Planı düzenle')}</button></aside>`:''}
         ${data.groups?`<p class="plan-requirements">${escape(data.groups)}</p>`:''}
+        ${data.picks.length?`<label class="cq-picks"><input type="checkbox" checked data-cq-picks><span>${text('Include preferences in quote','Tercihleri teklife ekle')}${data.picks.map(p=>`<small>${escape(p.summary)}</small>`).join('')}</span></label>`:''}
         ${loads.map(requestCard).join('')}
         ${[[data.pendingTitle,review],[data.altTitle,data.alternatives]].map(([title,lines])=>lines.length?
           `<aside><h3>${title}</h3>${lines.map(line=>`<p>${escape(line)}</p>`).join('')}</aside>`:'').join('')}
@@ -155,6 +162,14 @@
         <div class="cq-buttons"><button data-whatsapp class="cb-action cb-dark">WhatsApp ↗</button><button class="cb-action" data-email>${text("Email","E-posta")} ↗</button></div>
         <div class="cq-extras"><button data-copy>${text('Copy details','Detayları kopyala')}</button><button data-print>${text('Print / PDF','Yazdır / PDF')}</button></div>
       </footer>`;
+    const toggle=dialog.querySelector('[data-cq-picks]');
+    if(toggle)toggle.onchange=()=>{
+      const next=toggle.checked?data:describe({...input,includePicks:false});
+      full=next.full;
+      body=next.body;
+      dialog.querySelector('#cqHint').textContent=next.long?text('Copy full details or attach a PDF for this long draft.','Uzun taslağın detaylarını kopyalayın veya PDF ekleyin.'):
+        text('Review and edit your draft before sending.','Göndermeden önce taslağı inceleyin.');
+    };
     if (dialog.open) { dialog.scrollTop=0; return; }
     const previousTitle = document.title;
     document.title = subject;

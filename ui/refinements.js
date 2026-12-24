@@ -22,7 +22,9 @@
   function rememberQuantities(token) {
     const draft = drafts.get(token);
     if (draft) draft.options={...draft.options,requirements:new Map(quoteLots.map(item=>[productKey(item.product),item.needs]))};
-    if (draft) draft.quantities = quoteItemsFromForm().map(({product,mode,input}) => ({key:productKey(product),mode,value:input?.value}));
+    if (draft) draft.quantities = quoteItemsFromForm().map(({product,mode,input,row}) => ({
+      key:productKey(product),mode,value:input?.value,includePicks:row.querySelector('[data-include-picks]')?.checked
+    }));
   }
   const originalOpen = openShortlistQuoteDialog;
   openShortlistQuoteDialog = function(records = selectedPresentationProducts(), options = {}) {
@@ -60,11 +62,13 @@
     if (!quote.open) return;
     activeToken = state.token;
     const rows = new Map(quoteItemsFromForm().map(item => [productKey(item.product), item]));
-    for (const {key,mode,value} of draft?.quantities || []) {
+    for (const {key,mode,value,includePicks} of draft?.quantities || []) {
       const row = rows.get(key);
       if (!row?.input) continue;
       row.row.querySelector('select').value = mode;
       row.input.value = value;
+      const picks=row.row.querySelector('[data-include-picks]');
+      if(picks && includePicks!==undefined)picks.checked=includePicks;
     }
     updateQuoteStockWarnings();
   });

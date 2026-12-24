@@ -877,6 +877,7 @@ function prunePresentationSelection(){const valid=new Set(products.map(product=>
 function refreshPresentationSelection(changedId){
   renderPresentationCollection();
   updateGallerySave();
+  if(dialog.open && currentProduct)window.LucraGallery?.update(showingGalleryVideos?'video':currentProduct.images[imageIndex]?.type);
   const keys=changedId?[changedId]:catalogCards.keys();
   for(const key of keys){
     const card=catalogCards.get(key);
@@ -1251,6 +1252,7 @@ function renderShortlistQuoteItems() {
   }).join('');
   if(!planItems)shortlistQuoteItems.querySelectorAll('.quote-item').forEach((row,index)=>{
     const item=quoteLots[index];
+    window.LucraGallery?.quoteOption(row.firstElementChild,item.product);
     row.firstElementChild.append(LucraNeeds.control(item.product,item.needs,value=>{
       item.needs=value;
       item.bundles=LucraContainerCore.bundlePlan(item.product,value).length;
@@ -1425,7 +1427,9 @@ function quoteRequirementLines(item,common){
     item.mode==='bundles' && item.quantity>item.bundles && say('Please check availability for the extra bundles.','Ek bandıl stok durumunu teyit eder misiniz?')].filter(Boolean);
 }
 function quoteProductUrl(item){
-  const url=new URL(quoteContext.photo||publicCustomerProductUrl(item.product));
+  // A buyer may be looking at a different picture, or opt out of sending picks.
+  const hasPicks=item.row?.querySelector('[data-include-picks]');
+  const url=new URL((!hasPicks && quoteContext.photo)||publicCustomerProductUrl(item.product));
   url.searchParams.delete('fit');
   return LucraNeeds.attach(url,productKey(item.product),item.needs).href;
 }
@@ -1440,6 +1444,7 @@ function shortlistQuoteRequestMessage(request){
       const lot=item.product;
       return [lot.name,productBlockLabel(lot),say('Requested: ','Talep: ')+(item.label||quoteQuantityLabel(item)),
         ...quoteRequirementLines(item,common),
+        item.row?.querySelector('[data-include-picks]:checked') && window.LucraGallery?.message(lot),
         lot.upcoming?say('Upcoming. Please confirm availability.','Yakında. Stok durumunu teyit eder misiniz?'):
         lot.inProduction?say('In production. Please confirm timing.','Üretimde. Teslim süresini teyit eder misiniz?'):
         lot.reserved?say('Reserved. Please check availability.','Rezerve. Stok durumunu teyit eder misiniz?'):'',
@@ -2190,6 +2195,7 @@ function updateGalleryNavigation(section){
     }));
   }
   galleryJump.value=String(imageIndex);
+  window.LucraGallery?.update(section);
   galleryPrevious.hidden=indexes.length<2;
   galleryNext.hidden=indexes.length<2;
 }
@@ -2538,7 +2544,11 @@ function normalizeLiveProduct(p,i){
     const slabNumber=!cameraSequence&&/^\d+$/.test(label)?label:null;
     return {...imageSources(image.fileId),fileId:image.fileId,name:image.name,label,slabNumber,type:'slab'};
   });
-  const extras=(p.extraImages||[]).map(image=>({...imageSources(image.fileId),fileId:image.fileId,name:image.name,label:mysticGrey?compactMysticImageLabel(image.label||image.name):image.label||'Detail',type:'extra'}));
+  const extras=(p.extraImages||[]).map((image,index)=>{
+    const raw=mysticGrey?compactMysticImageLabel(image.label||image.name):image.label||'Detail';
+    const label=/^BM\s*\d*$/i.test(raw)?(language==='tr'?'Ek görsel ':'Extra view ')+(index+1)+' · '+raw:raw;
+    return {...imageSources(image.fileId),fileId:image.fileId,name:image.name,label,type:'extra'};
+  });
   const images=[...slabImages,...extras],normalizedProduct={...p,materialCategory:window.LucraMaterials.category(p),pcs:listedSlabCount(p),name:displayName,code:displayCode,size:p.dimensions?.length?(p.dimensions.length===1?p.dimensions[0]:`${p.dimensions[0]} + ${p.dimensions.length-1} sizes`):'See packing list',images,slabImageCount:slabImages.length,extraImageCount:extras.length,stone:stones[i%stones.length],media:[slabImages.length?countLabel(slabImages.length,'slabPhoto','slabPhotos'):null,extras.length?countLabel(extras.length,'extraView','extraViews'):null,p.videos?.length?countLabel(p.videos.length,'video','videos'):null].filter(Boolean).join(' · ')};
   const thumbnail=productThumbnailImage(normalizedProduct);
   return {...normalizedProduct,thumbnailFileId:thumbnail?.fileId||null,thumbnailLabel:thumbnail?.label||null};
@@ -2681,8 +2691,8 @@ function fetchPublishedScriptSnapshot(){
 const photoShareButton=document.querySelector('#sharePhoto');
 const referenceNotice=document.querySelector('#referenceNotice');
 const missingLot=document.querySelector('#missingLot');
-function photoUrl(product,publicLink=true,image=showingGalleryVideos?null:product.images[imageIndex]){
-  const url=new URL(lotReference(product,publicLink));
+function photoUrl(product,publicLink=true,image=showingGalleryVideos?null:product.images[imageIndex],needs){
+  const url=new URL(lotReference(product,publicLink,needs));
   const fileId=image?.fileId;
   if(fileId){
     url.searchParams.set('photo',fileId);
