@@ -128,7 +128,7 @@
   const entry=new URL(location.href);
   const fromLink=Boolean(entry.hash && entry.hash!=='#catalog') ||
     ['collection','results','block','stone','photo','fit','view','add','plan'].some(k=>entry.searchParams.has(k));
-  const key='lucraRecentLots.v1:'+entry.pathname.replace(/index\.html$/,'');
+  const key=window.LucraProjects?.keys.recent||'lucraRecentLots.v1:'+entry.pathname.replace(/index\.html$/,'');
   const sheet=byId('previewListDialog');
   function recent() {
     try {

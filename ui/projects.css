@@ -1,0 +1,97 @@
+/* The project name is separate from the optional public list title. */
+#desktopMyList [data-project]::after,#phoneListLabel[data-project]::after{
+  content:attr(data-project);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--buyer-teal);font-size:12px;line-height:1.2;max-width:clamp(80px,9vw,135px)
+}
+#phoneListLabel[data-project]{max-width:100%}
+#phoneListLabel[data-project]::after{max-width:100%;font-size:11px}
+#previewList:has([data-project])>span:first-child{line-height:22px}
+#previewList:has([data-project]) .preview-bookmark{margin:0}
+.cb-cart-notice-head p{overflow-wrap:anywhere}
+.lucra-flight .flight-info .flight-project{color:#00675e;font-size:12px;font-weight:650;line-height:1.35}
+@media(max-height:500px){#phoneListLabel[data-project]::after{display:none}}
+#previewListBody .project-bar,.project-panel,.project-warning{
+  font:500 14px/1.45 "DM Sans",Arial,sans-serif;letter-spacing:normal;text-align:left;color:#1a3046;
+}
+#previewListBody .project-bar{display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px solid #dae6eb;padding:10px 0}
+#previewListBody .project-bar button,#catalog #savedSearches,.project-panel button,#cbWorkspace .project-switch{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;min-height:44px;min-width:44px;
+  border:none;padding:8px 12px;background:transparent;border-radius:12px;color:#00675e;
+  font:650 14px/1.3 "DM Sans",Arial,sans-serif;text-transform:none;letter-spacing:normal;box-shadow:none
+}
+#previewListBody .project-bar .project-switch,#cbWorkspace .project-switch{
+  min-width:0;background:#e7f5f2;flex-direction:column;align-items:flex-start;gap:2px;position:relative;padding-right:30px
+}
+#cbWorkspace .project-switch{max-width:40%;background:transparent}
+#previewListBody .project-switch strong,#cbWorkspace .project-switch strong{font-weight:700;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#previewListBody .project-switch span{font-size:12px;font-weight:550}
+#previewListBody .project-switch:after,#cbWorkspace .project-switch:after,.project-panel .project-row:after{
+  content:"";width:6px;height:6px;position:absolute;right:13px;top:calc(50% - 5px);transform:rotate(45deg);border:solid currentColor;border-width:0 1.7px 1.7px 0
+}
+#previewListBody .project-bar .search-library{flex:none;max-width:49%;padding-inline:5px;flex-direction:column;gap:2px}
+#previewListBody .search-library span+span{font-weight:500;font-size:12px}
+#projectPanel p.project-success{padding:10px 14px;background:#e8f5f2;border-radius:12px;color:#065b52}
+#catalog #savedSearches{position:relative;flex:none;white-space:nowrap;padding-inline:7px;color:var(--buyer-teal)}
+#catalog #savedSearches b{min-width:17px;line-height:17px;background:#007368;color:white;border-radius:10px;font-size:11px}
+#catalog #savedSearches b:empty,#catalog #savedSearches[hidden],#cbWorkspace[data-temporary-plan] .project-switch,
+.project-panel [hidden],.project-panel .project-message:empty{display:none}
+#productGrid .search-change{display:inline-block;color:#00675e;background:#dff5ee;border-radius:7px;padding:3px 7px;font-size:13px;font-weight:700}
+.project-warning,.project-panel .project-message{background:#fff4de;color:#6d4400;padding:12px 16px;border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
+#projectPanel{width:min(480px,94vw);margin:auto;max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:0;border:0;border-radius:20px;background:#fff;box-shadow:0 20px 70px #06172933;overflow-wrap:anywhere}
+#projectPanel::backdrop{background:#0f203490;backdrop-filter:blur(3px)}
+#projectPanel header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;background:white;padding:12px 16px 10px 24px;border-bottom:1px solid #e1e8ec}
+#projectPanel :is(h2,h3,p){margin:0;letter-spacing:normal;text-transform:none}
+#projectPanel h2{font:750 22px/1.25 Manrope,Arial,sans-serif}
+#projectPanel h3{font:700 18px/1.4 "DM Sans",Arial,sans-serif}
+#projectPanel .project-close{font-size:25px}
+#projectPanel :is(.project-body,form,.project-current,label){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#projectPanel .project-body{padding:20px 24px}
+#projectPanel :is(p,small,.project-row span){color:#4c6271;font-size:14px;font-weight:500}
+#projectPanel small{font-weight:650;font-size:13px}
+#projectPanel .project-current{background:#eef7f6;border-radius:15px;padding:16px;gap:8px}
+#projectPanel .project-actions{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+#projectPanel .project-actions button{padding-inline:9px}
+#projectPanel .project-actions.project-undo{background:#e8f4f1;padding:0 10px;border-radius:10px;justify-content:space-between}
+#projectPanel .project-row{display:flex;position:relative;flex-direction:column;align-items:flex-start;gap:5px;padding:12px 28px 12px 14px;min-width:0;width:100%;text-align:left;border:1px solid #d6e3e7;font-size:16px}
+#projectPanel .project-row:after{transform:rotate(-45deg)}
+#projectPanel .search-row{display:flex;align-items:center;gap:4px}
+#projectPanel .search-row .project-danger{flex:none;white-space:nowrap;padding-inline:8px}
+#projectPanel .search-delta{color:#00675e;font-weight:700}
+#projectPanel .project-danger{color:#a23527}
+#projectPanel button:hover,#catalog #savedSearches:hover,#previewListBody .project-bar button:hover{background:#e0f2ef}
+#projectPanel button.project-primary{color:white;background:#00695f;padding-inline:18px}
+#projectPanel button.project-primary:hover{background:#00554e}
+#projectPanel button:disabled{opacity:.55;cursor:default}
+#projectPanel input{width:100%;min-width:0;min-height:46px;border:1px solid #b5cad2;border-radius:10px;font-size:16px;padding:8px 12px;background:white;color:#1a3046}
+#projectPanel .project-message{margin:0 20px 20px;background:#e8f5f2;color:#075d55}
+#projectPanel :focus-visible,.project-bar :focus-visible,#savedSearches:focus-visible{outline:3px solid #168a87;outline-offset:2px}
+@media(max-width:1260px) and (min-width:960px),(max-width:660px){
+  #catalog #savedSearches span{display:none}
+  #catalog #savedSearches b{position:absolute;top:0;right:0}
+}
+@media(min-width:375px) and (max-width:660px){
+  #catalog #savedSearches{gap:4px;font-size:13px;padding-inline:3px}
+  #catalog #savedSearches:after{content:attr(data-mobile)}
+  #catalog #savedSearches b{top:-2px;right:-3px}
+}
+@media(max-width:560px){
+  #projectPanel .project-body{padding:16px}
+  #projectPanel header{padding-left:16px}
+  #projectPanel .project-current{padding:12px}
+  #projectPanel .project-actions button{padding-inline:7px}
+  #cbWorkspace:not([data-temporary-plan]) .cb-bar:has(.project-switch) #cbShare span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #cbWorkspace .cb-bar #cbShare{width:44px;justify-content:center}
+  #catalog .catalog-head:has(#savedSearches:not([hidden])) #shareResults{margin-left:0}
+  #catalog .catalog-head:has(#savedSearches:not([hidden])) #savedSearches{margin-left:auto}
+}
+@media(max-width:465px){
+  #catalog .catalog-head:has(#savedSearches:not([hidden])) #shareResults span{display:none}
+  #catalog .catalog-head:has(#savedSearches:not([hidden])) .stock-summary summary{font-size:12px;gap:4px}
+}
+@media(min-width:375px) and (max-width:465px){
+  #catalog #savedSearches[data-save=yes] svg{display:none}
+}
+@media(min-width:375px) and (max-width:389px){
+  #catalog #savedSearches svg{display:none}
+}
+@media print{.project-bar,#projectPanel,#savedSearches,.project-switch,.project-warning,.search-change{display:none!important}}

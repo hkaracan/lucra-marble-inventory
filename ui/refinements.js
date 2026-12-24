@@ -80,20 +80,23 @@
   const sheet=byId('previewListDialog'), panel=byId('presentationCollection');
   const say=LucraReview.say;
   const title=byId('presentationCollectionName'),field=title.closest('label');
+  const editTitle=say('Edit list title','Liste başlığı');
+  title.placeholder=say('Optional title for this list','İsteğe bağlı liste başlığı');
+  field.querySelector('span').textContent=say('List title · Visible in shared links','Liste başlığı · Paylaşılan bağlantılarda görünür');
   const edit=document.createElement('button');
   edit.type='button';edit.id='editListTitle';
   edit.setAttribute('aria-controls',title.id);
   sheet.querySelector('header').append(edit);
   function editing(show){
     field.hidden=!show;
-    edit.textContent=show?say('Done','Bitti'):say('Edit title','Başlığı düzenle');
+    edit.textContent=show?say('Done','Bitti'):editTitle;
     edit.setAttribute('aria-expanded',String(show));
     if(show)title.focus();
     else persistCustomerCollectionTitle();
     byId('presentationCollectionTitle').hidden=!customerCollectionTitle || show;
   }
   field.hidden=true;
-  edit.textContent=say('Edit title','Başlığı düzenle');
+  edit.textContent=editTitle;
   edit.setAttribute('aria-expanded','false');
   edit.onclick=()=>editing(field.hidden);
   title.addEventListener('change',persistCustomerCollectionTitle);

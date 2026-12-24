@@ -98,6 +98,7 @@
     pickerSearchIndex = inventoryIndex([...products.values()].filter(p=>!sharedCollectionActive||sharedCollectionKeys.has(productKey(p))));
     sharedPlan = hash.startsWith('#plan=');
     saveToLocalDraft = !sharedPlan && !prepared?.separate;
+    workspace.toggleAttribute('data-temporary-plan',!saveToLocalDraft);
     if (prepared) state = prepared.state;
     else if (sharedPlan) state = window.LucraPlanQuote.read(hash.slice(6),products);
     else state = structuredClone(window.LucraContainerCart.snapshot().state);
@@ -490,8 +491,9 @@
         return;
       }
       try {
-        if(storage.previous===null)localStorage.removeItem(core.draftKey);
-        else localStorage.setItem(core.draftKey,storage.previous);
+        const saved=window.LucraProjects||localStorage;
+        if(storage.previous===null)saved.removeItem(core.draftKey);
+        else saved.setItem(core.draftKey,storage.previous);
       } catch {
         $('cbStatus').hidden=false;
         $('cbStatus').textContent=say('Could not restore the saved draft.','Kayıtlı taslak geri yüklenemedi.');
@@ -632,7 +634,7 @@
   function saveDraft() {
     if (!saveToLocalDraft) return false;
     try {
-      localStorage.setItem(core.draftKey, JSON.stringify(state));
+      (window.LucraProjects||localStorage).setItem(core.draftKey, JSON.stringify(state));
       return true;
     } catch { return false; }
   }

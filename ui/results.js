@@ -79,9 +79,9 @@
 
   // On receipt, restore only recognised public options, after the inventory
   // has populated its facets. A valid option may now have zero lots.
-  if(active)grid.addEventListener('catalogue-ready',()=>{
+  function read(params){
     const m=LucraLotMetadata;
-    const model=criteria.read(incoming.searchParams,{
+    return criteria.read(params,{
       category:[...$('materialFilter').options].map(o=>o.value),
       status:[...$('inventoryFilters').querySelectorAll('[data-filter]')].map(b=>b.dataset.filter),
       colours:m.colours,sortSelect:[...sortSelect.options].map(o=>o.value),
@@ -89,10 +89,8 @@
       patternFilter:['all',...m.patterns],intensityFilter:['all',...m.intensities],
       packingFilter:['all','public'],mediaFilter:['all','with-images','video']
     });
-    const back=banner.querySelector('button');
-    back.textContent=say('Back to my search','Aramama dön');
-    back.onclick=()=>location.replace(criteria.clean(new URL(location.href)).href);
-    if(!model){invalid=true;return}
+  }
+  function restore(model){
     for(const [id,v] of Object.entries(model.fields)){
       const field=$(id);
       if(field.tagName!=='SELECT' || [...field.options].some(o=>o.value===v))continue;
@@ -104,6 +102,20 @@
     $('inventoryFilters').querySelector('[data-filter="'+model.status+'"]').hidden=false;
     search.value=model.query;
     LucraDrawer.setApplied(model);
+  }
+  Object.assign(window.LucraResults,{read,summary,openSaved(model){
+    undo=null;
+    dismissed=model.query;
+    restore(model);
+    render();
+  }});
+  if(active)grid.addEventListener('catalogue-ready',()=>{
+    const model=read(incoming.searchParams);
+    const back=banner.querySelector('button');
+    back.textContent=say('Back to my search','Aramama dön');
+    back.onclick=()=>location.replace(criteria.clean(new URL(location.href)).href);
+    if(!model){invalid=true;return}
+    restore(model);
   },{once:true});
 
   function update(){

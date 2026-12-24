@@ -535,7 +535,7 @@
     return arrangeLanes(units, container) ?? arrangeZipper(units, container) ?? straight;
   }
 
-  const draftKey = 'lucra-container-plan-v1';
+  const draftKey = root?.LucraProjects?.keys.plan || 'lucra-container-plan-v1';
   const standard = () => ({ type: '20', limit: null, securing: null });
   const positive = (value, max) => Number.isFinite(Number(value)) && Number(value) > 0 && Number(value) <= max ? Number(value) : null;
   const securingKg = value => value === 0 || value === '0' ? 0 : positive(value, 10000);

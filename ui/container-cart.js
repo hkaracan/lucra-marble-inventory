@@ -27,7 +27,7 @@
   }
   function persist(nextShipment = core.planShipment(state, products)) {
     core.rememberPlacements(state, nextShipment.plans);
-    try { localStorage.setItem(core.draftKey, JSON.stringify(state)); } catch {}
+    try { (window.LucraProjects||localStorage).setItem(core.draftKey, JSON.stringify(state)); } catch {}
     return nextShipment;
   }
   const qty = id => {
@@ -248,8 +248,9 @@
       !removing && selection ? LucraNeeds.report(lot,state.lots.find(item=>item.id===id)?.needs,[selection]) : '',
       !removing && lot.reserved ? 'Reserved · availability unconfirmed.' : '',
     ].filter(Boolean).join(' ');
-    live.textContent = [title,lotLabel(lot),selectedStock,explanation].filter(Boolean).join('. ');
-    notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>${title}</strong><p>${escape(lotLabel(products.get(id)))}</p></div>
+    const destination=[lotLabel(lot),window.LucraProjects?.destination].filter(Boolean).join(' · ');
+    live.textContent = [title,destination,selectedStock,explanation].filter(Boolean).join('. ');
+    notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>${title}</strong><p>${escape(destination)}</p></div>
       <div class="cb-notice-actions">
       ${after || state.lots.length ? '<button type="button" data-cb-review>View plan</button>' : ''}
       <button type="button" data-cb-undo>Undo</button></div></div>

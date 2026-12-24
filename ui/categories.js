@@ -4,7 +4,7 @@
   const categories = [...lucraMaterialCategories.categories,other].map(c=>({...c,
     label:window.LucraInventorySearch?.label?.(c.label,document.documentElement?.lang==='tr')||c.label}));
   const labels = new Map(categories.map(c=>[c.id,c.label]));
-  const storageKey = 'lucraMaterialCategory';
+  const storageKey = window.LucraProjects?.keys.category || 'lucraMaterialCategory';
   let selected='all';
   try {
     const saved=localStorage.getItem(storageKey);
@@ -93,7 +93,7 @@
       const type=categoryOf(lot);
       counts.set(type,(counts.get(type)||0)+1);
     }
-    if (!window.LucraResults?.active && products.length && selected!=='all' && !counts.has(selected)) {selected='all';remember();}
+    if (!window.LucraResults?.active && selected!==window.LucraProjects?.savedCategory && products.length && selected!=='all' && !counts.has(selected)) {selected='all';remember();}
     for (const [key,option] of options) {
       option.hidden=key!=='all' && !counts.has(key);
       option.disabled=option.hidden;

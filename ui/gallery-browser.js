@@ -6,7 +6,7 @@
   const say=(en,tr)=>language==='tr'?tr:en;
   const titles=()=>({slab:say('Slabs','Plakalar'),extra:say('Extra views','Ek görseller'),saved:say('Preferred','Tercihler')});
   const heart='<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21 3.7 12.4C-2 5.9 6.8-.7 12 6.1 17.2-.7 26 5.9 20.3 12.4Z"/></svg>';
-  const key='lucraPhotoPreferences.v1:'+location.pathname.replace(/index\.html$/,'');
+  const key=window.LucraProjects?.keys.photos||'lucraPhotoPreferences.v1:'+location.pathname.replace(/index\.html$/,'');
   const local=()=>!sharedCollectionActive && !salesUnlocked && !document.body.classList.contains('sales-mode');
   // Use the normal list action before the mobile adapter adds its own notification.
   const saveLot=togglePresentationSelection;
@@ -15,7 +15,7 @@
   const indexState=()=>history.state?.__lucraPhotoIndex?.session===session?history.state.__lucraPhotoIndex:null;
   try{saved=restore(localStorage.getItem(key))}catch{}
   function persist(){
-    try{localStorage.setItem(key,JSON.stringify([...saved]));return true}catch{return false}
+    try{(window.LucraProjects||localStorage).setItem(key,JSON.stringify([...saved]));return true}catch{return false}
   }
   // Explicit list removals clear preferences. Keep them only for the existing Undo.
   function removeLots(ids){

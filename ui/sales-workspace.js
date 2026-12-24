@@ -133,7 +133,8 @@
   const snapshot=()=>({fields:Object.fromEntries(filterIds.map(id=>[id,$('#'+id).value])),status:currentFilter,colours:colourState(),category:window.LucraMaterialCategory.get(),salesSearch,salesSort,salesQuickFilter,showMissingPackingValue});
   const parseFilters=key=>{try{const value=JSON.parse(read(key,'null'));return value&&typeof value==='object'&&!Array.isArray(value)?value:null}catch{return null}};
   const defaults=snapshot();defaults.fields=Object.fromEntries(filterIds.map(id=>[id,id==='sortSelect'?defaultCatalogSort:(id in catalogueFacetFields||['packingFilter','mediaFilter'].includes(id))?'all':'']));defaults.colours={};defaults.status=defaults.category='all';
-  const states={customer:parseFilters('lucraCustomerFilters')||snapshot(),sales:parseFilters('lucraSalesFilters')||defaults};
+  const customerKey=window.LucraProjects?.keys.filters||'lucraCustomerFilters';
+  const states={customer:parseFilters(customerKey)||snapshot(),sales:parseFilters('lucraSalesFilters')||defaults};
   let pendingFilters=states.customer;
   function applyFilters(state){
     if(products.length)populateSurfaceFilter();
@@ -148,7 +149,7 @@
     salesQuickFilter=[...document.querySelectorAll('.sales-quick-filter')].some(button=>button.dataset.auditFilter===state.salesQuickFilter)?state.salesQuickFilter:'all';
     showMissingPackingValue=state.showMissingPackingValue!==false;$('#showMissingPacking').checked=showMissingPackingValue;
   }
-  function rememberFilters(){const key=document.body.classList.contains('sales-mode')?'sales':'customer';if(key==='customer'&&(sharedCollectionActive||window.LucraResults?.active))return;states[key]=snapshot();write(key==='sales'?'lucraSalesFilters':'lucraCustomerFilters',JSON.stringify(states[key]));}
+  function rememberFilters(){const key=document.body.classList.contains('sales-mode')?'sales':'customer';if(key==='customer'&&(sharedCollectionActive||window.LucraResults?.active))return;states[key]=snapshot();write(key==='sales'?'lucraSalesFilters':customerKey,JSON.stringify(states[key]));}
   function clearStaffFilters(){salesQuickFilter='all';salesSearch='';showMissingPackingValue=true;$('#showMissingPacking').checked=true;if(sharedCollectionActive)clearSharedCollection();resetAllFilters();}
   function staffFilterEntries(){
     const entries=activeFilterEntries();

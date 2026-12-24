@@ -336,8 +336,11 @@ if(salesUnlocked)try{
 }catch(error){shortlistLists[activeShortlistName]=[]}
 if(!shortlistLists[activeShortlistName])activeShortlistName=Object.keys(shortlistLists)[0]||'Sales shortlist';
 shortlist=new Set(Array.isArray(shortlistLists[activeShortlistName])?shortlistLists[activeShortlistName]:[]);
-try{presentationSelection=new Set(JSON.parse(localStorage.getItem('lucraCustomerCollection')||'[]'))}catch(error){presentationSelection=new Set()}
-try{customerCollectionTitle=(localStorage.getItem('lucraCustomerCollectionTitle')||'').trim()}catch(error){customerCollectionTitle=''}
+const listStorageKey=window.LucraProjects?.keys.list||'lucraCustomerCollection';
+const titleStorageKey=window.LucraProjects?.keys.title||'lucraCustomerCollectionTitle';
+const unlistedSelection=new Set();
+try{presentationSelection=new Set(JSON.parse(localStorage.getItem(listStorageKey)||'[]'))}catch(error){presentationSelection=new Set()}
+try{customerCollectionTitle=(localStorage.getItem(titleStorageKey)||'').trim()}catch(error){customerCollectionTitle=''}
 if(sharedCollectionTitle)customerCollectionTitle=sharedCollectionTitle;
 if(!salesUnlocked && window.LucraLotMetadata.onCustomerHold(customerCollectionTitle))customerCollectionTitle='';
 presentationCollectionName.value=customerCollectionTitle;
@@ -872,8 +875,22 @@ function deleteShortlist(){
 }
 function selectedProducts(){return products.filter(product=>shortlist.has(productKey(product)))}
 function selectedPresentationProducts(){return products.filter(product=>presentationSelection.has(productKey(product)))}
-function savePresentationSelection(){try{localStorage.setItem('lucraCustomerCollection',JSON.stringify([...presentationSelection]))}catch(error){}}
-function prunePresentationSelection(){const valid=new Set(products.map(product=>productKey(product)));let changed=false;presentationSelection.forEach(key=>{if(!valid.has(key)){presentationSelection.delete(key);changed=true}});if(changed)savePresentationSelection()}
+function savePresentationSelection(){
+  try{(window.LucraProjects||localStorage).setItem(listStorageKey,JSON.stringify([...presentationSelection,...unlistedSelection]))}catch(error){}
+}
+function prunePresentationSelection(){
+  const valid=new Set(products.map(productKey));
+  // Keep temporarily missing IDs out of shares and counts, but remember them
+  // across list edits until they return or the buyer dismisses the warning.
+  for(const id of unlistedSelection)if(valid.has(id)){unlistedSelection.delete(id);presentationSelection.add(id)}
+  let changed=false;
+  for(const id of presentationSelection)if(!valid.has(id)){
+    presentationSelection.delete(id);
+    if(window.LucraProjects)unlistedSelection.add(id);
+    changed=true;
+  }
+  if(changed&&!window.LucraProjects)savePresentationSelection();
+}
 function refreshPresentationSelection(changedId){
   renderPresentationCollection();
   updateGallerySave();
@@ -898,7 +915,10 @@ function refreshPresentationSelection(changedId){
 function togglePresentationSelection(id,selected){
   if(!hasLoadedInventory)return;
   if(selected){
-    if(!presentationSelection.has(id))LucraNeeds.remember(id,LucraNeeds.current(id));
+    if(!presentationSelection.has(id)){
+      window.LucraProjects?.resetAmount?.(id);
+      LucraNeeds.remember(id,LucraNeeds.current(id));
+    }
     presentationSelection.add(id);
   }
   else presentationSelection.delete(id);
@@ -908,7 +928,7 @@ function togglePresentationSelection(id,selected){
 function persistCustomerCollectionTitle(){
   customerCollectionTitle=customerCollectionTitle.trim();
   presentationCollectionName.value=customerCollectionTitle;
-  try{localStorage.setItem('lucraCustomerCollectionTitle',customerCollectionTitle)}catch(error){}
+  try{(window.LucraProjects||localStorage).setItem(titleStorageKey,customerCollectionTitle)}catch(error){}
 }
 function commitCustomerCollectionTitle(){
   persistCustomerCollectionTitle();
@@ -1267,6 +1287,7 @@ function renderShortlistQuoteItems() {
       updateQuoteStockWarnings();
     }));
   });
+  window.LucraProjects?.restoreAmounts?.();
   updateQuoteStockWarnings();
 }
 
@@ -2622,6 +2643,7 @@ function fetchPublishedScriptSnapshot(){
 
     async function loadInventory(){
       inventoryLoadState='loading';
+      if(window.LucraProjects)window.LucraProjects.fresh=false;
       if(!hasLoadedInventory)render();
       try{
         let data,historyData=null,statusData=null,inventorySource='Local snapshot';
@@ -2669,6 +2691,8 @@ function fetchPublishedScriptSnapshot(){
           ]);
         }
         if(!Array.isArray(data?.products))throw new Error('Invalid inventory snapshot');
+        const validStock=data.products.length>0 && data.syncStatus?.status!=='failed' && statusData?.status!=='failed' &&
+          !data.errors?.length && !data.report?.folderErrors && Number.isFinite(Date.parse(data.syncedAt));
         // Apply the same rule to local snapshots and older cached data before building
         // the search index, lists, links, counts, quote options or container suggestions.
         if(!salesUnlocked){
@@ -2686,6 +2710,7 @@ function fetchPublishedScriptSnapshot(){
         syncStatus.innerHTML=`<i></i> ${products.length} lots · ${new Date(syncedAt).toLocaleDateString()}`;
         setSyncFeedback({...data,count:products.length,report:inventoryReport},location.protocol==='file:'?inventorySource:isGithubPages?'Last published sync':'Last sync');
         window.LucraInventoryStatistics?.(sharedCollectionActive?scopedStock():records);
+        if(window.LucraProjects)window.LucraProjects.fresh=validStock && products.length>0;
       }catch(error){inventoryLoadState=hasLoadedInventory?'ready':'error';syncStatus.innerHTML='<i></i> Inventory unavailable';syncStatus.title='';syncFeedback.textContent='';syncHistory=[];syncState=null;}
       render();
     }

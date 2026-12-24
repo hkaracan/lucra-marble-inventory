@@ -2,7 +2,7 @@
    never mutate the filter inputs or each other's snapshots. */
 (() => {
   const s=window.LucraSizing;
-  const key='lucraLotRequirements';
+  const key=window.LucraProjects?.keys.needs||'lucraLotRequirements';
   const tr=()=>language==='tr';
   let saved=new Map();
   try { saved=new Map(JSON.parse(localStorage.getItem(key)||'[]')); } catch {}
@@ -24,7 +24,7 @@
   }
   function remember(id,needs) {
     if(needs)saved.set(id,needs);else saved.delete(id);
-    try{localStorage.setItem(key,JSON.stringify([...saved]));}catch{}
+    try{(window.LucraProjects||localStorage).setItem(key,JSON.stringify([...saved]));}catch{}
   }
   function attach(url,id,needs) {
     if(needs)url.searchParams.append('fit',[id,...needs].join(','));

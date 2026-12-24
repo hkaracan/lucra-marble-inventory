@@ -8,6 +8,11 @@
   const filterSheet = $('#previewFilters');
   const listSheet = $('#previewListDialog');
   const desktopList = $('#desktopMyList');
+  function updateListLabel(){
+    const count=countLabel(presentationSelection.size,'bundleSingular','bundles');
+    desktopList.setAttribute('aria-label',[t('myListNav'),count,window.LucraProjects?.destination].filter(Boolean).join(' · '));
+  }
+  if(window.LucraProjects)window.LucraProjects.updateListLabel=updateListLabel;
   const containerNav = $('#cbCartButton');
   const mobileNav = $('.preview-nav');
   const containerNavSlot = document.createComment('desktop container navigation position');
@@ -218,7 +223,7 @@
     $('#previewListEmpty').hidden = total > 0;
     $('#previewList').hidden = sharedCollectionActive;
     desktopList.hidden = sharedCollectionActive;
-    desktopList.setAttribute('aria-label',t('myListNav')+' · '+countLabel(total,'bundleSingular','bundles'));
+    updateListLabel();
     setText(desktopListCount, String(total));
     desktopListCount.hidden=!total;
     setText($('#desktopListSummary'),countLabel(total,'bundleSingular','bundles'));
@@ -407,7 +412,8 @@
     undoSelection = {key, selected:!selected};
     const product = products.find(item => productKey(item) === key);
     const name = product?.name || 'Lot';
-    setText(toast.querySelector('span'),language==='tr' ? name+(selected?' listeme eklendi':' listemden kaldırıldı') : `${name} ${selected ? 'added to' : 'removed from'} My List`);
+    const message=language==='tr' ? name+(selected?' listeme eklendi':' listemden kaldırıldı') : `${name} ${selected ? 'added to' : 'removed from'} My List`;
+    setText(toast.querySelector('span'),[message,window.LucraProjects?.destination].filter(Boolean).join(' · '));
     const host = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
     if (toast.parentElement !== host) {
       if (toast.matches(':popover-open')) toast.hidePopover();

@@ -12,9 +12,10 @@ function previewSavedChanges(records, inventory) {
 
 (() => {
   const $ = selector => document.querySelector(selector);
-  const read = () => {try {return JSON.parse(localStorage.getItem('lucraResponsiveSavedStatus')) || [];} catch {return [];}};
+  const statusKey=window.LucraProjects?.keys.status||'lucraResponsiveSavedStatus';
+  const read = () => {try {return JSON.parse(localStorage.getItem(statusKey)) || [];} catch {return [];}};
   let records = new Map(read().map(record => [record.key, record]));
-  const persist = () => {try {localStorage.setItem('lucraResponsiveSavedStatus', JSON.stringify([...records.values()]));} catch {}};
+  const persist = () => {try {(window.LucraProjects||localStorage).setItem(statusKey, JSON.stringify([...records.values()]));} catch {}};
   const originalPrune = prunePresentationSelection;
   // Remember selected keys before the existing app prunes removed catalogue entries.
   prunePresentationSelection = () => {
@@ -92,6 +93,7 @@ function previewSavedChanges(records, inventory) {
   [desktopAlerts, listAlerts].forEach(panel => panel.addEventListener('click', event => {
     const button = event.target.closest('[data-dismiss-saved]');
     if (!button) return;
+    if(unlistedSelection.delete(button.dataset.dismissSaved))savePresentationSelection();
     records.delete(button.dataset.dismissSaved); persist(); update();
   }));
 

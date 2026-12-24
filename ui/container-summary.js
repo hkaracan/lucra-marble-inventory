@@ -8,7 +8,7 @@
   tray.setAttribute('aria-label','Container update');
   tray.innerHTML = `<button type="button" class="flight-open" aria-haspopup="dialog" aria-controls="cbWorkspace">
     <span class="flight-model"></span>
-    <span class="flight-info"><strong></strong><span class="what"></span><span class="weight"></span></span>
+    <span class="flight-info"><span class="flight-project"></span><strong></strong><span class="what"></span><span class="weight"></span></span>
     </button><button type="button" class="flight-undo">Undo</button><span class="flight-meter"><i></i></span>`;
   const text=document.createElement('span');
   text.className='cb-sr-only';text.role='status';text.setAttribute('aria-live','polite');
@@ -81,10 +81,12 @@
     tray.classList.toggle('reserved',!!reserved);
     const body=message||(reserved ? (entry ? 'Reserved · +1 bundle' : 'Reserved · Included') : code+' · +1 bundle');
     const count=p.units.length+' '+(p.units.length===1?'bundle':'bundles');
+    const project=window.LucraProjects?.destination||'';
+    get('.flight-project').textContent=project;
     get('strong').textContent=head; get('.what').textContent=body;
     get('.weight').textContent=percent+LucraReview.say('% of payload','% yük kapasitesi');
     undo.hidden=!restore;
-    const description=[head,reserved ? code+'. Reserved, availability unconfirmed' : '',body,count,percent+'% of estimated weight capacity'].filter(Boolean).join('. ');
+    const description=[head,project,reserved ? code+'. Reserved, availability unconfirmed' : '',body,count,percent+'% of estimated weight capacity'].filter(Boolean).join('. ');
     control.setAttribute('aria-label','View '+description);
     text.textContent=description;
     art.innerHTML=floorModel(p.spec, p.layout, products, {entering: entry ? [entry] : [], compact: true, delay: wait});

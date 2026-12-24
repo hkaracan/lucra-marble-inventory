@@ -154,11 +154,12 @@
   renderActiveFilterChips=()=>{ $('#activeFilterChips').hidden=true; };
 
   const controlIds = ['searchInput', 'sortSelect', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', 'packingFilter', 'mediaFilter', ...Object.keys(catalogueFacetFields)];
-  const saved = read('lucraResponsiveBrowsing', {});
+  const browsingKey=window.LucraProjects?.keys.browsing||'lucraResponsiveBrowsing';
+  const saved = read(browsingKey, {});
   let restored = false;
   function saveBrowsing() {
     if (!restored || window.LucraResults?.active || $('#previewFilters').open || sharedCollectionActive || document.body.classList.contains('sales-mode')) return;
-    write('lucraResponsiveBrowsing', {
+    write(browsingKey, {
       fields:Object.fromEntries(controlIds.map(id => [id, $('#' + id).value])),
       status:currentFilter, colours:colourState(),
       photos:[...catalogImageIndexes].map(([key, index]) => ({key, fileId:catalogSlabImages(products.find(product => productKey(product) === key) || {})[index]?.fileId, index})),
