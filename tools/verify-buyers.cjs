@@ -340,7 +340,7 @@ async function realStock(browser,engine) {
   await dismiss(p,'.preview-comparison');
   if(await p.isVisible('#previewListDialog'))await dismiss(p,'#previewListDialog');
   await search('K6136');
-  await p.click('.stock-line .photo-add');
+  await p.click('.card-image .photo-add');
   await p.waitForSelector('.flight-open');
   await p.reload();
   await p.waitForSelector('.card');

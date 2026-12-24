@@ -266,7 +266,16 @@
   }
   // A photo swipe, quantity change or favourite should never rescan the entire grid.
   $('#productGrid').addEventListener('catalogue-cards', event => event.detail.forEach(decorateCard));
-  $('#productGrid').addEventListener('catalogue-photo', event => decorateCard(event.detail));
+  const positionTimers = new WeakMap();
+  $('#productGrid').addEventListener('catalogue-photo', event => {
+    const card = event.detail;
+    decorateCard(card);
+    if (matchMedia('(hover: none)').matches) {
+      card.classList.add('show-position');
+      clearTimeout(positionTimers.get(card));
+      positionTimers.set(card, setTimeout(() => card.classList.remove('show-position'), 1600));
+    }
+  });
   phone.addEventListener('change', () => catalogCards.forEach(decorateCard));
   const controlsObserver = new MutationObserver(update);
   ['#resultCount', '#dialogName', '#presentationCollectionTitle'].forEach(selector => {

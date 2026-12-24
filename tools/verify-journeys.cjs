@@ -398,27 +398,26 @@ async function compactPhotos(browser,engine,width) {
   const {page:p,close} = await open(browser,width,730);
   await p.click('.catalog-view [data-columns="2"]');
   await settle(p);
-  const buttons=p.locator('.stock-line [data-photo-lot]');
+  const buttons=p.locator('.card-image [data-photo-lot]');
   assert.ok(await buttons.count()>0);
   const collisions=await buttons.evaluateAll(elements=>elements.filter(el=>{
     const frame=el.parentElement.getBoundingClientRect(),card=el.closest('.card');
-    const count=card.querySelector('.preview-photo-position')?.getBoundingClientRect();
-    const image=card.querySelector('.card-image').getBoundingClientRect();
-    const code=card.querySelector('.card-code').getBoundingClientRect();
     const box=el.getBoundingClientRect();
+    const others=[...card.querySelectorAll('.preview-photo-position,.card-collection-toggle,.catalog-image-nav')];
     return box.width<44 || box.height<44 || frame.right-box.right>14 || frame.bottom-box.bottom>14 ||
-      box.top<Math.max(code.bottom,image.bottom) || box.right>frame.right+1 ||
-      count?.width && (count.bottom>image.bottom || count.top<image.top ||
-        Math.abs(count.left+count.width/2-image.left-image.width/2)>1);
+      box.top<frame.top || box.right>frame.right+1 || box.bottom>frame.bottom+1 || others.some(other=>{
+        const b=other.getBoundingClientRect();
+        return b.width && box.left<b.right && box.right>b.left && box.top<b.bottom && box.bottom>b.top;
+      });
   }).map(el=>el.title));
   assert.deepEqual(collisions,[]);
-  const yellow=p.locator('.stock-line [data-photo-lot][data-reserved][title*="Add one bundle"]').first();
+  const yellow=p.locator('.card-image [data-photo-lot][data-reserved][title*="Add one bundle"]').first();
   await yellow.evaluate(el=>el.scrollIntoView({block:'center'}));
   await settle(p);
   await checkSize(p,engine+'-'+width+'-compact');
   // Adding changes the button title. Check the same lot after the update.
   const selectedId=await yellow.getAttribute('data-photo-lot');
-  const tapped=p.locator(`.stock-line [data-photo-lot="${selectedId}"]`);
+  const tapped=p.locator(`.card-image [data-photo-lot="${selectedId}"]`);
   await yellow.tap();
   await p.tap('.cb-reserved-add');
   await p.locator('.flight-open').waitFor();
@@ -437,7 +436,7 @@ async function photoChecks(browser,width) {
   const add = card.locator('[data-photo-lot]');
   const checkButton = async button => {
     const box = await button.evaluate(el => {
-      const b=el.getBoundingClientRect(), frame=el.closest('.stock-line,.gallery').getBoundingClientRect();
+      const b=el.getBoundingClientRect(), frame=el.closest('.card-image,.gallery').getBoundingClientRect();
       return {right:frame.right-b.right,bottom:frame.bottom-b.bottom,w:b.width,h:b.height,
         ink:getComputedStyle(el).getPropertyValue('--photo-bg')};
     });

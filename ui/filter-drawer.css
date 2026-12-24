@@ -155,13 +155,12 @@ body.sales-mode .buyer-prefs{display:none}
     color:#10323d;background:#91e4dc;border-color:#91e4dc
   }
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) :is(#catalogView .catalog-view-button:not([aria-pressed=true]),#stockDay,#productGrid .card-code,.card-meta,.card-specs,.stock-summary summary,.card-product-link) {color:var(--buyer-sub)}
-  html[data-theme=dark] body.mobile-preview:not(.sales-mode) #productGrid .card :is(.card-name,.photo-add) {color:var(--buyer-ink)}
+  html[data-theme=dark] body.mobile-preview:not(.sales-mode) #productGrid .card .card-name {color:var(--buyer-ink)}
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) #productGrid .card .lot-line .status-badge {color:#78dec0}
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) #productGrid .card .lot-line .status-badge.reserved {color:#ffd48a}
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) #productGrid .card .lot-line :is(.freshness-badge,.status-badge.production,.status-badge.upcoming) {color:#adcaff}
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) #productGrid .card .card-collection-toggle {--buyer-ink:#1b3548;--buyer-teal:#006867}
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) #productGrid .card .card-image {background:#25374b}
-  html[data-theme=dark] body.mobile-preview:not(.sales-mode) #productGrid .card .photo-add[data-planned] .pin {color:#122539}
   html[data-theme=dark] #previewFilters {color-scheme:dark}
   html[data-theme=dark] #previewFilters #advancedFilters .drawer-other .filter:not(.active){background:#182b3e}
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) :is(#emptySearchTitle,#emptySearchDetail,#inventoryContactHelp,#inventoryContactSales,#emptyContactSales) {color:#bddbe5}

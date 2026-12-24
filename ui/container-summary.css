@@ -1,3 +1,4 @@
+#productGrid .card-image .photo-add,
 #photoPicker .photo-add{
  position:absolute;bottom:12px;right:12px;z-index:6;display:grid;place-items:center;
  background:var(--photo-bg,#fff);color:var(--photo-ink,var(--navy));height:44px;width:44px;border-radius:50%;border:1px solid #17222c14;

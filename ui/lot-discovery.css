@@ -1,0 +1,70 @@
+/* Keep the photograph clear until the buyer interacts with it. */
+body.mobile-preview:not(.sales-mode) #productGrid .stock-line {grid-template-columns:minmax(0,1fr)}
+body.mobile-preview #productGrid .card .card-image {min-height:98px}
+body.mobile-preview #productGrid .card .card-image .photo-add {
+  right:9px;bottom:9px;color:var(--photo-ink,#132d41);box-shadow:0 1px 7px #132d4133
+}
+#productGrid .card-image .photo-add[data-planned] {border:2px solid #086e65}
+body.mobile-preview #productGrid .card .card-image .preview-photo-position {opacity:0;pointer-events:none}
+@media (hover:hover) {
+  body.mobile-preview #productGrid .card:hover .card-image .preview-photo-position {opacity:1;pointer-events:auto}
+}
+body.mobile-preview #productGrid .card:is(.show-position,:has(:focus-visible)) .card-image .preview-photo-position {
+  opacity:1;pointer-events:auto
+}
+@container (max-width:235px) {
+  body.mobile-preview #productGrid .card .card-image .photo-add {bottom:3px;right:3px}
+  body.mobile-preview[data-preview-columns] #productGrid .card .card-image .preview-photo-position {
+    left:6px;top:11px;bottom:auto;transform:none;line-height:14px;padding:4px 5px
+  }
+  body.mobile-preview[data-preview-columns] #productGrid .card .card-image .catalog-image-nav {
+    top:auto;bottom:0;left:0;right:auto;transform:none
+  }
+  body.mobile-preview[data-preview-columns] #productGrid .card .card-image .catalog-image-nav.next {left:44px}
+}
+.block-actions {display:none}
+@media (min-width:960px) {
+  body.mobile-preview #productGrid .card.block-result {
+    grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(315px,1fr);
+    align-items:center;gap:clamp(22px,3.5vw,60px);border:1px solid var(--buyer-line);
+    border-radius:17px;padding:12px;cursor:default
+  }
+  body.mobile-preview #productGrid .card.block-result .card-image {width:100%;cursor:pointer}
+  body.mobile-preview #productGrid .card.block-result .card-info {padding:12px 20px 12px 0;min-width:0}
+  body.mobile-preview #productGrid .card.block-result .lot-line {margin-bottom:12px}
+  body.mobile-preview #productGrid .card.block-result h3 {font-size:clamp(23px,2vw,32px);line-height:1.27;margin-bottom:10px}
+  body.mobile-preview #productGrid .card.block-result h3 .card-code {font-size:16px;white-space:nowrap}
+  body.mobile-preview #productGrid .card.block-result :is(.card-meta,.card-specs) {font-size:16px;line-height:1.65}
+  .block-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative;z-index:2;margin-top:18px}
+  .block-actions button {min-height:44px;padding:10px 18px;border-radius:12px;font:600 14px/1.4 "DM Sans",sans-serif}
+}
+.lot-options,.lot-recent {position:relative;z-index:2;min-width:0;color:var(--buyer-ink);text-align:left}
+.lot-options {margin-top:4px;scroll-margin-block:78px 96px}
+@media (min-width:960px) {
+  #productDialog .lot-options {scroll-margin-block:8px}
+}
+.lot-row-label .lot-difference {color:var(--buyer-ink)}
+#emptyState .lot-options {max-width:530px;margin:8px auto}
+#emptyState .lot-toggle {display:block;margin:auto}
+.lot-options .lot-toggle,.lot-recent .lot-clear,.lot-recent summary {
+  border:0;background:none;color:var(--buyer-teal);font:600 14px/1.4 "DM Sans",sans-serif;
+  padding:8px 0;min-height:44px;cursor:pointer;text-align:left;white-space:normal
+}
+.lot-recent summary {padding:13px 0;color:var(--buyer-ink)}
+.lot-toggle::after {content:' +'}
+.lot-toggle[aria-expanded=true]::after {content:' −'}
+.lot-options-list>p,.lot-recent-bar {color:var(--buyer-sub);font:500 13px/1.45 "DM Sans",sans-serif;margin:0 0 6px}
+.lot-recent {border-top:1px solid var(--buyer-line);margin:16px 0 28px}
+.lot-recent-bar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+:is(.lot-recent,.lot-options) button.lot-row {
+  display:flex;align-items:center;gap:10px;min-height:54px;width:100%;border:0;border-top:1px solid var(--buyer-line);
+  padding:10px 0;text-align:left;white-space:normal;border-radius:0;background:transparent;color:var(--buyer-ink);cursor:pointer
+}
+.lot-row-label {display:grid;gap:3px;overflow-wrap:anywhere;font:500 14px/1.4 "DM Sans",sans-serif}
+.lot-row-label small {font-size:12.5px;color:var(--buyer-sub)}
+.lot-row:is(:hover,:focus-visible) strong,.lot-toggle:hover,.lot-clear:hover {text-decoration:underline}
+.lot-row .lot-thumb {width:65px;height:48px;object-fit:cover;border-radius:6px;flex:none}
+@media (max-width:515px) {
+  body[data-preview-columns="2"] #productGrid .lot-row .lot-thumb {display:none}
+}
+@media print {.block-actions,.lot-options,.lot-recent {display:none}}
