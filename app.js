@@ -951,7 +951,7 @@ function updateShortlistControls(){
 }
 function productDriveUrl(product){return product.folderId?`https://drive.google.com/drive/folders/${encodeURIComponent(product.folderId)}`:rootFolder}
 function packingListUrl(product){return product.packingListId?`https://drive.google.com/file/d/${encodeURIComponent(product.packingListId)}/view`:productDriveUrl(product)}
-function basePageUrl(){if(salesUnlocked)return publicSiteBase;const url=new URL(location.href);url.hash='';url.searchParams.delete('collection');url.searchParams.delete('title');url.searchParams.delete('v');for(const key of ['photo','stone','block','fit'])url.searchParams.delete(key);return url.toString()}
+function basePageUrl(){if(salesUnlocked)return publicSiteBase;const url=new URL(location.href);url.hash='';window.LucraCriteria?.clean(url);url.searchParams.delete('collection');url.searchParams.delete('title');url.searchParams.delete('v');for(const key of ['photo','stone','block','fit'])url.searchParams.delete(key);return url.toString()}
 function customerProductUrl(product){return `${basePageUrl()}#bundle-${encodeURIComponent(productKey(product))}`}
 function setCollectionParams(url,records){url.searchParams.delete('collection');records.forEach(product=>{
     const id=productKey(product);

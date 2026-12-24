@@ -142,7 +142,10 @@ async function compactHeader(browser,engine,width) {
   assert.equal(await p.isVisible('#advancedFilters'),false);
   assert.equal(await p.isVisible('#colourOptions'),false);
   assert.equal(await p.isVisible('[data-material="other"]'),false);
-  assert.equal(await input.getAttribute('placeholder'),'Stone, color or block');
+  assert.match(await input.getAttribute('placeholder'),/Stone, (color, )?block or size/);
+  await input.focus();
+  assert.match(await input.getAttribute('placeholder'),/300×180 10 slabs/);
+  await input.blur();
   assert.equal(await p.isVisible('#quickAvailable'),!phone);
   if(!phone){
     await p.click('#quickAvailable');

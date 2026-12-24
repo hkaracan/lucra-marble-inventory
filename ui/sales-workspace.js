@@ -148,7 +148,7 @@
     salesQuickFilter=[...document.querySelectorAll('.sales-quick-filter')].some(button=>button.dataset.auditFilter===state.salesQuickFilter)?state.salesQuickFilter:'all';
     showMissingPackingValue=state.showMissingPackingValue!==false;$('#showMissingPacking').checked=showMissingPackingValue;
   }
-  function rememberFilters(){const key=document.body.classList.contains('sales-mode')?'sales':'customer';if(key==='customer'&&sharedCollectionActive)return;states[key]=snapshot();write(key==='sales'?'lucraSalesFilters':'lucraCustomerFilters',JSON.stringify(states[key]));}
+  function rememberFilters(){const key=document.body.classList.contains('sales-mode')?'sales':'customer';if(key==='customer'&&(sharedCollectionActive||window.LucraResults?.active))return;states[key]=snapshot();write(key==='sales'?'lucraSalesFilters':'lucraCustomerFilters',JSON.stringify(states[key]));}
   function clearStaffFilters(){salesQuickFilter='all';salesSearch='';showMissingPackingValue=true;$('#showMissingPacking').checked=true;if(sharedCollectionActive)clearSharedCollection();resetAllFilters();}
   function staffFilterEntries(){
     const entries=activeFilterEntries();

@@ -202,7 +202,7 @@
   function suggest() {
     if (mobileSearch.matches) return;
     const query = input.value.trim();
-    if (!query || document.activeElement !== input) return close();
+    if (!query || document.activeElement !== input || window.LucraResults?.suggesting) return close();
     const eligible = filteredProducts(query);
     const exact = name => name.toLocaleLowerCase() === query.toLocaleLowerCase();
     const names = [...new Set(eligible.map(product => product.name))]

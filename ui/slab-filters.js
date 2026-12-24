@@ -23,7 +23,7 @@
   },{once:true});
   const length = group.querySelector('#minSlabLength'), width = group.querySelector('#minSlabWidth');
   const storageKey = 'lucraSlabDimensions';
-  const save = () => { if (!sharedCollectionActive && !document.body.classList.contains('sales-mode')) try {localStorage.setItem(storageKey, JSON.stringify({length:length.value, width:width.value}));} catch {} };
+  const save = () => { if (!sharedCollectionActive && !window.LucraResults?.active && !document.body.classList.contains('sales-mode')) try {localStorage.setItem(storageKey, JSON.stringify({length:length.value, width:width.value}));} catch {} };
   window.persistSlabDimensions=save;
   if (!sharedCollectionActive) try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');

@@ -214,7 +214,27 @@
       return [...names.keys()].sort((a, b) => names.get(a) - names.get(b) || a.localeCompare(b)).slice(0, 4);
     }
 
-    return { match, related, parse };
+    // Keep numeric trade names, aliases and spaced block codes together even
+    // when their last number is followed by a unit in a longer query.
+    const numericNames=new Set([...phrases,...entries.map(e=>e.name)].filter(s=>/\d/.test(s)));
+    const codes=new Set(entries.map(e=>e.code));
+    function protectedTerm(query,start,end,previousEnd=0){
+      const before=normalize(query.slice(previousEnd,start));
+      const raw=query.slice(start,end);
+      const prefix=before.split(' ').at(-1);
+      const digits=raw.match(/^\d+/)?.[0];
+      if(prefix && digits && (prefixes.has(prefix)||codes.has(prefix+digits)))return true;
+      const tokens=[...query.matchAll(/[\p{L}\p{M}\p{N}]+/gu)];
+      const at=tokens.findIndex(m=>m.index===start);
+      if(at<0)return false;
+      for(let first=Math.max(0,at-maxWords+1);first<=at;first++){
+        for(let last=at;last<tokens.length && last<first+maxWords;last++){
+          if(numericNames.has(normalize(query.slice(tokens[first].index,tokens[last].index+tokens[last][0].length))))return true;
+        }
+      }
+      return false;
+    }
+    return { match, related, parse, protectedTerm };
   }
 
   const api = { label, createIndex, matchesColours, compareColours };

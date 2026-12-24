@@ -1,0 +1,99 @@
+/* A suggestion is a patch, never an implicit change to the catalogue. */
+(function(root){
+  const number=String.raw`\d{1,6}(?:[.,]\d{1,4})?`;
+  const unit='(?:mm|cm|m)';
+  const left=String.raw`(?<![\p{L}\p{N}.,+\-/])`;
+  const right=String.raw`(?![\p{L}\p{N}]|[.,]\d)`;
+  const expression=new RegExp(left+'('+number+')'+
+    '(?:\\s*('+unit+')?\\s*[x×]\\s*('+number+')(?:\\s*('+unit+'))?'+
+    '|\\s*('+unit+')|\\s*(slabs?|(?:adet\\s+)?plaka(?:lar)?))'+right,'giu');
+  const cm=(raw,u)=>Math.round(Number(raw.replace(',','.'))*({mm:0.1,m:100}[u?.toLowerCase()]||1)*1e5)/1e5;
+  function interpret(query,protectedTerm=()=>false){
+    if(!query || query.length>300 || !/\d/.test(query))return null;
+    let size,count,tail=0;
+    const kept=[];
+    for(const match of query.matchAll(expression)){
+      const [text,a,ua,b,ub,single,quantity]=match;
+      const start=match.index,end=start+text.length;
+      if(protectedTerm(query,start,end,tail))continue;
+      // Ranges, upper bounds and three-dimensional strings are ambiguous.
+      if(/(?:\d\s*(?:[-–×x/]|to)|[<>≤≥]|\b(?:max(?:imum)?|under|at most|en fazla|up to))\s*$/iu.test(query.slice(0,start)) ||
+          /^\s*(?:[x×][\s\d]|[-–/]\s*\d)/iu.test(query.slice(end)))return null;
+      if(quantity){
+        if(count || !/^[1-9]\d*$/.test(a))return null;
+        count=Number(a);
+      }else{
+        if(size)return null;
+        const x=cm(a,single||ua||ub),y=b?cm(b,ub||ua):0;
+        if(!(x>0) || (b && !(y>0)) || (!single && !ua && !ub && Math.min(x,y)<10))return null;
+        size=[Math.max(x,y),Math.min(x,y)];
+      }
+      kept.push(query.slice(tail,start));
+      tail=end;
+    }
+    if(!tail)return null;
+    const rest=[...kept,query.slice(tail)].join(' ').replace(/\s+/g,' ').trim().replace(/^[,;]\s*|\s*[,;]$/g,'');
+    const fields={};
+    if(size){
+      fields.minSlabLength=String(size[0]);
+      fields.minSlabWidth=size[1]?String(size[1]):'';
+    }
+    if(count)fields.minSlabs=String(count);
+    return {query:rest,fields};
+  }
+
+  // Only public buyer fields have a URL representation. No stored objects,
+  // selection IDs or other parameters are copied from the current address.
+  const numbers={length:'minSlabLength',width:'minSlabWidth',min:'minSlabs',max:'maxSlabs',area:'minArea',limit:'maxArea'};
+  const facets={sort:'sortSelect',finish:'surfaceFilter',thickness:'thicknessFilter',
+    pattern:'patternFilter',intensity:'intensityFilter',packing:'packingFilter',media:'mediaFilter'};
+  const keys=['results','q','material','stock','colors','veins','size',...Object.keys(numbers),...Object.keys(facets)];
+  const sensitive=q=>q.length>180 || /[@\p{Cc}]|(?:https?:|www\.)|(?:\d[\s()+.-]*){8,}/iu.test(q);
+  const listed=s=>s.length<=60 && !sensitive(s) && /^[\d\s.,×xXcCmM]+$/.test(s) && /\d/.test(s);
+  function link(base,{fields:f,category,status,colours},query){
+    if(sensitive(query)||f.dimensionFilter&&!listed(f.dimensionFilter))return null;
+    const u=new URL(base);
+    u.hash='';u.search='';
+    const set=(name,value)=>{if(value)u.searchParams.set(name,value)};
+    set('results','1');set('q',query.trim());set('size',f.dimensionFilter.trim());
+    if(category!=='all')set('material',category);
+    if(status!=='all')set('stock',status);
+    set('colors',colours.choices.join(','));
+    if(colours.veins)set('veins','1');
+    for(const [k,id] of Object.entries(numbers)){
+      if(f[id]!=='')set(k,String(Number(f[id])));
+    }
+    for(const [k,id] of Object.entries(facets))if(f[id]!== (id==='sortSelect'?'recommended':'all'))set(k,f[id]);
+    return u;
+  }
+  function clean(url){
+    if(url.searchParams.has('results'))for(const k of keys)url.searchParams.delete(k);
+    return url;
+  }
+  function read(params,allowed){
+    if(params.get('results')!=='1' || keys.some(k=>params.getAll(k).length>1))return null;
+    const query=params.get('q')||'',category=params.get('material')||'all',status=params.get('stock')||'all';
+    const choices=params.get('colors')?.split(',')||[];
+    const fields={dimensionFilter:params.get('size')||'',colourFilter:'all'};
+    if(sensitive(query)||fields.dimensionFilter && !listed(fields.dimensionFilter) ||
+       !allowed.category.includes(category) || !allowed.status.includes(status) ||
+       choices.length>allowed.colours.length || choices.some(c=>!allowed.colours.includes(c)) ||
+       (params.has('veins')&&params.get('veins')!=='1'))return null;
+    for(const [k,id] of Object.entries(numbers)){
+      const value=params.get(k)??'';
+      if(value && !(/Slabs$/.test(id)?/^\d{1,9}$/:/^\d{1,9}(?:\.\d{1,6})?$/).test(value))return null;
+      fields[id]=value;
+    }
+    for(const [k,id] of Object.entries(facets)){
+      const value=params.get(k)??(id==='sortSelect'?'recommended':'all');
+      if(id==='thicknessFilter' && value!=='all'){
+        if(!/^\d{1,4}(?:\.\d{1,4})?$/.test(value)||!(+value>0))return null;
+      }else if(!allowed[id].includes(value))return null;
+      fields[id]=value;
+    }
+    return {query,fields,category,status,colours:{choices:[...new Set(choices)],veins:params.has('veins')}};
+  }
+  const api={interpret,sensitive,link,read,clean};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.LucraCriteria=api;
+})(typeof window!=='undefined'?window:this);

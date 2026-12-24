@@ -157,7 +157,7 @@
   const saved = read('lucraResponsiveBrowsing', {});
   let restored = false;
   function saveBrowsing() {
-    if (!restored || $('#previewFilters').open || sharedCollectionActive || document.body.classList.contains('sales-mode')) return;
+    if (!restored || window.LucraResults?.active || $('#previewFilters').open || sharedCollectionActive || document.body.classList.contains('sales-mode')) return;
     write('lucraResponsiveBrowsing', {
       fields:Object.fromEntries(controlIds.map(id => [id, $('#' + id).value])),
       status:currentFilter, colours:colourState(),

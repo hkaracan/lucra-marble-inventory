@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=ux-13" />
   <link rel="stylesheet" href="ui/mobile.css?v=068b8f874ed7" />
-<script src="ui/layout-choice.js?v=0272a3e22a08"></script>
+<script src="ui/layout-choice.js?v=ba8628f90666"></script>
   <link rel="stylesheet" href="ui/qr-labels.css?v=1">
   <link rel="stylesheet" href="ui/sales-workspace.css?v=ea1ba945b248">
   <link rel="stylesheet" href="ui/list-undo.css?v=212b768f678f">
@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
   <link rel="stylesheet" href="ui/filter-drawer.css?v=a815bb4ed127">
   <link rel="stylesheet" href="ui/buyer-review.css?v=5003936a8433">
+  <link rel="stylesheet" href="ui/results.css?v=8583314c7d11">
   <link rel="stylesheet" href="ui/gallery-browser.css?v=53bb9e26074f">
 </head>
 <body class="mobile-preview inventory-loading">
@@ -86,6 +87,10 @@
           </label>
           <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><svg class="phone-filter-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
         </div>
+        <div id="querySuggestion" class="result-note" hidden>
+          <div role="status"><strong></strong><span></span></div>
+          <div><button type="button" id="acceptCriteria"></button><button type="button" id="keepQuery"></button></div>
+        </div>
         <div id="materialTools">
           <div id="materialStrip" role="group" aria-label="Material" hidden></div>
           <button type="button" id="quickAvailable" aria-pressed="false" data-i18n="availableOnly">Available only</button>
@@ -104,6 +109,10 @@
               <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
             </div>
           </details>
+          <button id="shareResults" type="button" aria-haspopup="dialog" aria-controls="resultsDialog" hidden>
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4m-6.8 7l6.8 4"/></svg>
+            <span></span>
+          </button>
           <div class="catalog-view" id="catalogView" role="group" aria-labelledby="catalogViewLabel">
             <span id="catalogViewLabel" data-i18n="catalogView">Cards per row</span>
             <button type="button" class="catalog-view-button" data-columns="2" aria-label="2 cards per row" aria-pressed="false">2</button>
@@ -111,6 +120,9 @@
             <button type="button" class="catalog-view-button" data-columns="4" aria-label="4 cards per row" aria-pressed="false">4</button>
           </div>
         </div>
+      </div>
+      <div id="sharedResults" class="result-note" hidden>
+        <div role="status"><strong></strong><span></span></div><button type="button"></button>
       </div>
       <div class="advanced-filters" id="advancedFilters" aria-label="More inventory filters">
         <label id="materialField"><span data-i18n="materialLabel">Material</span></label>
@@ -403,6 +415,17 @@
     </div>
   </dialog>
 
+  <dialog id="resultsDialog" aria-labelledby="shareResultsTitle">
+    <form method="dialog">
+      <h2 id="shareResultsTitle"></h2>
+      <p id="shareExplanation"></p>
+      <label id="queryPreview"><input type="checkbox"><span></span></label>
+      <div id="criteriaPreview"></div>
+      <p id="shareNotice" role="status"></p>
+      <input id="manualResultsLink" readonly hidden>
+      <div><button type="button" id="copyResultsLink"></button><button id="cancelResults"></button></div>
+    </form>
+  </dialog>
   <dialog id="shortlistQuoteDialog" class="quote-dialog" aria-labelledby="shortlistQuoteTitle">
     <div class="quote-shell">
       <button class="dialog-close" id="shortlistQuoteClose" type="button" aria-label="Close quote request">×</button>
@@ -452,11 +475,11 @@
   <script src="ui/container-summary.js?v=3b8e4e80ebf4"></script>
   <script src="ui/container-cart.js?v=33a1130c876e"></script>
   <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
-  <script src="ui/inventory-search.js?v=615a72847322"></script>
+  <script src="ui/inventory-search.js?v=0e86a0fbfd3a"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
   <script src="ui/buyer-needs.js?v=fadcb0a44ed9"></script>
   <script src="ui/bundle-review.js?v=247b6e0e15f2"></script>
-  <script src="app.js?v=dfdce155aeca"></script>
+  <script src="app.js?v=81cfa6e93a6f"></script>
   <dialog id="photoIndex" aria-labelledby="photoIndexTitle" aria-describedby="photoIndexHelp">
     <div class="photo-heading">
       <div><h2 id="photoIndexTitle"></h2><p id="photoIndexHelp"></p></div>
@@ -468,7 +491,7 @@
   </dialog>
   <script src="ui/slab-preferences.js?v=415f96396b13"></script>
   <script src="ui/gallery-browser.js?v=3f0805629cd6"></script>
-  <script src="ui/categories.js?v=1bf8b1c42bc9"></script>
+  <script src="ui/categories.js?v=2f12916c256c"></script>
   <script src="ui/container-selection.js?v=a7ceb52ab11b"></script>
   <script src="ui/container-links.js?v=3f110aee2803"></script>
   <script src="ui/container-quote.js?v=722fbdaf8504"></script>
@@ -489,20 +512,22 @@
     <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the bookmark on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
   <script src="ui/mobile.js?v=6897bfdbc672"></script>
-  <script src="ui/browsing.js?v=1221c719ca7f"></script>
+  <script src="ui/browsing.js?v=1efe4a59fb14"></script>
   <script src="ui/list-comparison.js?v=34b9ca6d9663"></script>
   <script src="ui/reliability.js?v=323eb4f91095"></script>
 
 
-  <script src="ui/discovery.js?v=afdc0195556c"></script>
+  <script src="ui/discovery.js?v=12b464192a62"></script>
   <script src="ui/quality.js?v=ux-13"></script>
-  <script src="ui/slab-filters.js?v=0341b8fadde0"></script>
-<script src="ui/filter-drawer.js?v=04b3f161ab10"></script>
+  <script src="ui/slab-filters.js?v=2c79c7ef7ac5"></script>
+<script src="ui/filter-drawer.js?v=f3d0bc7fa45e"></script>
+<script src="ui/result-criteria.js?v=d39ba3591cd4"></script>
+<script src="ui/results.js?v=d9cfc70576aa"></script>
 <script src="ui/refinements.js?v=90d8dbbeb053"></script>
 <script src="ui/analytics-policy.js?v=ae147089134c"></script>
 <script src="ui/analytics.js?v=199e3e686d1d"></script>
   <script src="ui/qr-labels.js?v=1"></script>
-  <script src="ui/sales-workspace.js?v=dce428adf54b"></script>
+  <script src="ui/sales-workspace.js?v=dd917ca1c3de"></script>
   <script src="ui/list-undo.js?v=c3380bcb88e9"></script>
 </body>
 </html>

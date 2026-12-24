@@ -176,13 +176,16 @@
     const next=draft;
     sheet.close();
     end();
+    setApplied(next);
+    render();
+  };
+  function setApplied(next){
     write(next);
     restoreColours(next.colours);
     LucraMaterialCategory.set(next.category,true);
     setCatalogStatusFilter(next.status);
     persistSlabDimensions();
-    render();
-  };
+  }
   sheet.addEventListener('cancel',event=>{event.preventDefault();sheet.close()});
   window.addEventListener('popstate',()=>{if(sheet.open&&!history.state?.lucraDrawer)sheet.close()});
   sheet.addEventListener('touchstart',event=>{
@@ -201,10 +204,10 @@
   edit.textContent=label('Edit filters','Filtreleri düzenle');
   edit.onclick=()=>advancedFiltersToggle.click();
   emptyClearFilters.before(edit);
-  window.LucraDrawer={begin,end,count,applied:()=>before};
+  window.LucraDrawer={begin,end,count,setApplied,applied:()=>before};
   // Restore supported URL fields once. Retired Bookmatching keys have no effect.
   grid.addEventListener('catalogue-ready',()=>{
-    if(sharedCollectionActive||document.body.classList.contains('sales-mode'))return;
+    if(sharedCollectionActive||window.LucraResults?.active||document.body.classList.contains('sales-mode'))return;
     const link=new URL(location.href);
     const params=link.searchParams;
     for(const key of [...params.keys()])if(/^bookmatch(ed|ing)?(filter)?$/i.test(key))params.delete(key);

@@ -12,7 +12,7 @@
   } catch {}
   const categoryOf = window.LucraMaterials.category;
   const remember = () => {
-    if (sharedCollectionActive || document.body.classList.contains('sales-mode')) return;
+    if (sharedCollectionActive || window.LucraResults?.active || document.body.classList.contains('sales-mode')) return;
     try { localStorage.setItem(storageKey,selected); } catch {}
   };
   window.lucraMatchesMaterialCategory = lot => selected==='all' || categoryOf(lot)===selected;
@@ -93,7 +93,7 @@
       const type=categoryOf(lot);
       counts.set(type,(counts.get(type)||0)+1);
     }
-    if (products.length && selected!=='all' && !counts.has(selected)) {selected='all';remember();}
+    if (!window.LucraResults?.active && products.length && selected!=='all' && !counts.has(selected)) {selected='all';remember();}
     for (const [key,option] of options) {
       option.hidden=key!=='all' && !counts.has(key);
       option.disabled=option.hidden;

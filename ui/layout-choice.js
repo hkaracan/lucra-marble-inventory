@@ -1,6 +1,6 @@
 (() => {
   const classic = document.body?.dataset.layout === 'classic' || location.pathname.endsWith('/classic.html');
-  if (!classic) {try {if(localStorage.getItem('lucraLayout') === 'classic') location.replace('classic.html' + location.search + location.hash);} catch {}}
+  if (!classic && !new URLSearchParams(location.search).has('results')) {try {if(localStorage.getItem('lucraLayout') === 'classic') location.replace('classic.html' + location.search + location.hash);} catch {}}
   if (!classic) {
     try {
       if(localStorage.getItem('lucraTheme')==='dark')document.documentElement.dataset.theme='dark';
