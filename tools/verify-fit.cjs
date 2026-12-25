@@ -179,10 +179,13 @@ async function fitPlan(b,engine,w){
       assert.equal(await p.evaluate(()=>document.activeElement.id),'searchInput');
     }
     await type(p,'K 6136');
+    assert.match(await p.getAttribute('.card .photo-add','title'),/Whole-lot estimate/);
     await show(p);await size(p);await commit(p);
     assert.deepEqual(await codes(p),['K6136']);
     assert.equal(await p.innerText('.fit-label'),'37 of 57 slabs fit');
     assert.match(await p.innerText('.card-meta'),/57 slabs/);
+    const estimate=await p.getAttribute('.card .photo-add','title');
+    assert.match(estimate,/Size-based estimate · Packing group K6136/);
     assert.equal(await p.locator('.photo-add').evaluate(el=>Math.min(el.offsetWidth,el.offsetHeight)),44);
     await p.click('.card-collection-toggle');
     await p.click('.preview-list-toast button');
@@ -190,6 +193,7 @@ async function fitPlan(b,engine,w){
     await p.click('.card-collection-toggle');
     assert(!await p.isVisible('#productDialog'));
     await p.click('.card-product-link');
+    assert.equal(await p.getAttribute('#photoPicker .photo-add','title'),estimate);
     assert.match(await p.innerText('#fitSummary'),/300 × 180 cm.*37 of 57/);
     await p.click('#technicalDetails summary');
     assert.equal(await p.innerText('#dialogPairing dd'),'Bookmatched');

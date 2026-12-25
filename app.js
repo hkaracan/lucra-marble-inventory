@@ -370,6 +370,7 @@ const listStorageKey=window.LucraProjects?.keys.list||'lucraCustomerCollection';
 const titleStorageKey=window.LucraProjects?.keys.title||'lucraCustomerCollectionTitle';
 const unlistedSelection=new Set();
 try{presentationSelection=new Set(JSON.parse(localStorage.getItem(listStorageKey)||'[]'))}catch(error){presentationSelection=new Set()}
+let savedList=new Set(presentationSelection);
 try{customerCollectionTitle=(localStorage.getItem(titleStorageKey)||'').trim()}catch(error){customerCollectionTitle=''}
 if(sharedCollectionTitle)customerCollectionTitle=sharedCollectionTitle;
 if(!salesUnlocked && window.LucraLotMetadata.onCustomerHold(customerCollectionTitle))customerCollectionTitle='';
@@ -905,8 +906,51 @@ function deleteShortlist(){
 }
 function selectedProducts(){return products.filter(product=>shortlist.has(productKey(product)))}
 function selectedPresentationProducts(){return products.filter(product=>presentationSelection.has(productKey(product)))}
+function readSavedList(){
+  return new Set(JSON.parse(localStorage.getItem(listStorageKey)||'[]'));
+}
+function adoptSavedList(latest){
+  savedList=latest;
+  presentationSelection=new Set(latest);
+  unlistedSelection.clear();
+  if(!hasLoadedInventory)return;
+  prunePresentationSelection();
+  refreshPresentationSelection();
+}
 function savePresentationSelection(){
-  try{(window.LucraProjects||localStorage).setItem(listStorageKey,JSON.stringify([...presentationSelection,...unlistedSelection]))}catch(error){}
+  try{
+    const next=new Set([...presentationSelection,...unlistedSelection]);
+    const latest=window.LucraProjects?readSavedList():savedList;
+    // Apply only this tab's additions/removals when another tab saved first.
+    // Keep remote ordering unless the buyer explicitly moved a row here.
+    const changed=JSON.stringify([...latest])!==JSON.stringify([...savedList]);
+    if(changed){
+      const kept=[...savedList].filter(id=>next.has(id));
+      const moved=[...next].filter(id=>savedList.has(id)).some((id,i)=>id!==kept[i]);
+      for(const id of savedList)if(!next.has(id))latest.delete(id);
+      for(const id of next)if(!savedList.has(id))latest.add(id);
+      if(moved){
+        for(const id of next)if(!latest.has(id))next.delete(id);
+        for(const id of latest)next.add(id);
+      }else{
+        next.clear();
+        for(const id of latest)next.add(id);
+      }
+    }
+    (window.LucraProjects||localStorage).setItem(listStorageKey,JSON.stringify([...next]));
+    if(changed)adoptSavedList(next);
+    else savedList=next;
+  }catch(error){}
+}
+if(window.LucraProjects){
+  const syncList=window.LucraProjects.syncList=()=>{
+    try{
+      const latest=readSavedList();
+      if(JSON.stringify([...latest])!==JSON.stringify([...savedList]))adoptSavedList(latest);
+    }catch{}
+  };
+  window.addEventListener('storage',event=>{if(event.key===listStorageKey||event.key===null)syncList()});
+  window.addEventListener('pageshow',event=>{if(event.persisted)syncList()});
 }
 function prunePresentationSelection(){
   const valid=new Set(products.map(productKey));
@@ -1333,7 +1377,8 @@ function quoteItemsFromForm() {
     const input=row.querySelector('[data-quote-quantity]');
     const quantity=Number(input?.value);
     const amount=mode==='slabs'?quantity:mode==='entire'?product.pcs:null;
-    const units=needs && mode==='bundles' && quantity>0 ? LucraContainerCore.sources(product,needs).slice(0,quantity):null;
+    const estimate=mode==='bundles' && quantity>0 ? LucraContainerCore.sources(product,needs).slice(0,quantity):null;
+    const units=needs?estimate:null;
     const requested=units ? units.reduce((n,u)=>n+u.slabs,0) : amount;
     const facts=(units||[]).map(u=>LucraContainerCore.decision(product,needs,u));
     const lotCheck=LucraContainerCore.decision(product,needs,{slabs:requested||1,matching:requested||1});
@@ -1341,7 +1386,8 @@ function quoteItemsFromForm() {
     const issue=units && quantity>bundles ? LucraReview.say('More bundles requested than estimated. Ask Sales to confirm the balance.','Bandıl sayısı tahmini stoğu aşıyor. Satışla teyit edin.') :
       enquiryOnly(product)?'':LucraSizing.shortfall(product,needs,requested,language==='tr') ||
       (check.rank ? [LucraReview.reason(check),LucraReview.say('Please confirm the bundle with Sales.','Lütfen bandılı satış ekibiyle teyit edin.')].join(' · '):'');
-    return {product,bundles,needs,units,issue,mode,input,quantity,row,requested,check,facts};
+    const basis=Number.isInteger(quantity) && quantity<=bundles?LucraReview.basis(estimate,true):'';
+    return {product,bundles,needs,units,basis,issue,mode,input,quantity,row,requested,check,facts};
   });
 }
 
@@ -1352,7 +1398,7 @@ function updateQuoteStockWarnings(){
     return;
   }
   const items=quoteItemsFromForm();
-  for(const {mode,input,quantity,row,product,bundles,needs,units,issue} of items){
+  for(const {mode,input,quantity,row,product,bundles,needs,units,issue,basis} of items){
     const hasAmount=mode==='slabs'||mode==='bundles';
     input.disabled=!hasAmount;
     input.required=hasAmount;
@@ -1363,8 +1409,9 @@ function updateQuoteStockWarnings(){
     if(consent.dataset.signature!==signature)consent.checked=false;
     consent.dataset.signature=signature;
     consent.closest('label').hidden=!issue;
-    const copy=issue || (mode==='slabs'?quoteStockWarning(quantity,enquiryOnly(product)?null:product.pcs):
+    const warning=issue || (mode==='slabs'?quoteStockWarning(quantity,enquiryOnly(product)?null:product.pcs):
       mode==='bundles'?[t('quoteEstimatedStock')+' · '+bundles,units?LucraNeeds.report(product,needs,units):''].filter(Boolean).join(' · '):'');
+    const copy=[warning,basis].filter(Boolean).join(' · ');
     if(note.textContent!==copy)note.textContent=copy;
     note.hidden=!copy;
   }
@@ -1393,9 +1440,7 @@ shortlistQuoteForm.addEventListener('input',event=>{
   shortlistQuoteError.textContent='';
 });
 
-function openShortlistQuoteDialog(records=selectedPresentationProducts(), options={}){
-  records=records.filter(product=>!product.sold);
-  if(!records.length||shortlistQuoteDialog.open)return;
+function setQuoteLots(records,options){
   quoteRequestRecords=records;
   quoteContext=options;
   quoteLots=records.map(product=>{
@@ -1403,6 +1448,11 @@ function openShortlistQuoteDialog(records=selectedPresentationProducts(), option
     const needs=options.requirements?.has(id)?options.requirements.get(id):options.fromList?LucraNeeds.list(id):LucraNeeds.current(id);
     return {product,needs,bundles:options.plan?0:LucraContainerCore.bundlePlan(product,needs).length};
   });
+}
+function openShortlistQuoteDialog(records=selectedPresentationProducts(), options={}){
+  records=records.filter(product=>!product.sold);
+  if(!records.length||shortlistQuoteDialog.open)return;
+  setQuoteLots(records,options);
   shortlistQuoteForm.reset();
   for(const field of shortlistQuoteForm.elements)field.setCustomValidity?.('');
   const destination=document.querySelector('#quoteDelivery');
@@ -1435,6 +1485,7 @@ function quoteFormError(field,copy){
 }
 
 function collectShortlistQuoteRequest(){
+  if(window.LucraProjects?.quoteChanged?.())return null;
   const plan=quoteContext.plan;
   const items=plan?quoteRequestRecords.map(product=>({product,label:plan.items.get(productKey(product))})):quoteItemsFromForm();
   if(!plan){
@@ -1469,6 +1520,7 @@ function quoteRequirementLines(item,common){
   const matches=facts.reduce((n,f)=>n+f.matching,0);
   const alternatives=known?Math.max(requested-matches,gap):gap;
   return [!common && LucraSizing.describe(needs,language==='tr'),
+    item.basis,
     fit.active && fit.count!=null && say(fit.count+' qualifying in stock',fit.count+' uygun plaka stokta'),
     known && say(matches+' of '+requested+' estimated matches',requested+' plakadan '+matches+' tahmini uygun'),
     alternatives && say('Please suggest alternatives for the remaining '+alternatives+'.','Kalan '+alternatives+' plaka için alternatif rica ediyorum.'),

@@ -84,7 +84,7 @@
   let pickerSearchIndex, state, shipment;
   let active = 0, highlighted = null;
   let saveToLocalDraft = true, savedOnly = false, sharedPlan = false;
-  let savedDraft;
+  let savedDraft, requirementEditor;
   // The cart follows storage changes, but the open editor and quote are snapshots.
   // Check the stored value again at action time in case the storage event is late.
   const conflict = document.createElement('dialog');
@@ -104,6 +104,7 @@
   function draftCurrent(){
     if(!saveToLocalDraft || savedDraft===undefined || readLocalDraft()===savedDraft)return true;
     if(workspace.open && !conflict.open){
+      if(requirementEditor?.open)requirementEditor.close('cancel');
       $('cbRequest')?.close();
       conflict.showModal();
     }
@@ -240,7 +241,7 @@
         </div>
         ${lot && (!otherUse || primary) ? `<button class="needs-control" data-requirements aria-label="${escape(say('Edit requirements','Koşulları düzenle')+' · '+lotLabel(lot))}">${escape(LucraNeeds.report(lot,item.needs) || say('Add requirements','Ölçü ekle'))}</button>` : ''}
         ${status?`<p class="cb-suitability ${pending?'needs-review':''}">${escape(status)}</p>`:''}
-        ${units.length?`<p class="cb-model">${escape(weight(lot))}</p>`:''}
+        ${units.length?`<p class="cb-model">${escape(LucraReview.basis(units))}<br>${escape(weight(lot))}</p>`:''}
         ${issues ? `<p class="cb-lot-issue">${escape([...issues.reasons].join(' · '))}</p>` : ''}
         ${confirm ? controls : ''}
         <details class="cb-bundle-details"><summary>${say('Bundle details','Bandıl ayrıntıları')}</summary>
@@ -568,7 +569,12 @@
     const response=await review(proposal,!quantity(id));
     if(!workspace.open || before!==JSON.stringify(state) || !draftCurrent())return false;
     if(response==='find'){showAlternatives(needs);return false}
-    if(response==='edit'){LucraNeeds.editor(lot,needs,value=>increase(id,value));return false}
+    if(response==='edit'){
+      requirementEditor=LucraNeeds.editor(lot,needs,value=>{
+        if(workspace.open && draftCurrent())increase(id,value);
+      });
+      return false;
+    }
     if(response==='enquire'){
       remember(say('request','istek'));
       core.addEnquiry(state,id,proposal.unit.slabs,needs);
@@ -787,7 +793,8 @@
     }
     if (id && event.target.closest('[data-requirements]')) {
       const item=state.lots.find(entry=>entry.id===id);
-      LucraNeeds.editor(products.get(id),item.needs,needs=>{
+      requirementEditor=LucraNeeds.editor(products.get(id),item.needs,needs=>{
+        if(!workspace.open || !draftCurrent() || !state.lots.includes(item))return;
         if(JSON.stringify(item.needs??null)===JSON.stringify(needs))return;
         remember(say('requirements change','koşul değişikliği'));
         if(item.otherUse?.length)item.packingSize??=item.needs?.slice(0,2)||[];

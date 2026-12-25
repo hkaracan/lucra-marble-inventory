@@ -54,6 +54,18 @@
       alternatives,other,
       f.unrestricted && f.placed!==f.unrestricted && say(f.unrestricted+' unrestricted',f.unrestricted+' ölçü koşulsuz')].filter(Boolean).join(' · ');
   }
+  // Describe the sources actually selected, including mixed-use plans that
+  // keep their original packing groups after a change of requirements.
+  function basis(units,showCount=false){
+    if(!units?.length)return '';
+    const refs=[...new Set(units.map(u=>u.ref).filter(Boolean))];
+    const n=units.reduce((sum,u)=>sum+u.slabs,0);
+    const estimate=refs.length
+      ? say('Size-based estimate · Packing group','Ölçüye göre tahmin · Paket grubu')+
+        (refs.length===1?' '+refs[0]:say('s · ',' sayısı · ')+refs.length)
+      : say('Whole-lot estimate. Size filters can change the slab count.','Lot geneli tahmini. Ölçü filtresi plaka adedini değiştirebilir.');
+    return showCount?say('Est. '+n+' slabs','Tahmini '+n+' plaka')+' · '+estimate:estimate;
+  }
   function weight(lot){
     const mm=core.packing.slabThicknessMm, actual=lot?.thicknessMm;
     const verified=Number.isFinite(actual) && actual>0;
@@ -105,7 +117,7 @@
     d.innerHTML='<form method="dialog"><h2 id="bundleReviewHeading">'+heading+'</h2><strong>'+escape(lotLabel(lot))+'</strong>'+
       '<p class="bundle-condition'+(conflict?' bundle-conflict':'')+'">'+escape([size(f.needs),summary(f)].filter(Boolean).join(' · '))+'</p>'+
       '<p>'+escape([unit.slabs+say(' slabs',' plaka'),unit.sqm!=null && unit.sqm.toFixed(2)+' m²',unit.kg!=null && Math.round(unit.kg).toLocaleString('en-GB')+' kg',target].filter(Boolean).join(' · '))+'</p>'+
-      '<small>'+escape(weight(lot))+'</small>'+
+      '<small>'+escape(basis([unit])+' · '+weight(lot))+'</small>'+
       (separate?'<button value="other" aria-describedby="otherUseHint">'+say('Add for another use','Başka bir kullanım için ekle')+'</button>'+
         '<small id="otherUseHint">'+say('Includes this bundle in the load and quote. Your requirements stay the same. It won’t count as a match.',
         'Bandıl yüke ve teklife dahil edilir. Koşullarınız değişmez. Uygun plaka sayısına eklenmez.')+'</small>':'')+
@@ -125,5 +137,5 @@
       d.showModal();
     });
   }
-  window.LucraReview={say,reason,summary,totals,weight,propose,review};
+  window.LucraReview={say,reason,summary,totals,basis,weight,propose,review};
 })();

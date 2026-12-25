@@ -13,6 +13,8 @@
   live.role = 'status';
   document.body.append(notice, live);
   let records;
+  let filterSnapshot;
+  let placementChecks=[],fitsNew;
   let products = new Map();
   let state = load();
   let shipment;
@@ -68,18 +70,25 @@
       : say('Add one bundle to container','Konteynere bir bandıl ekle');
     const item=state.lots.find(i=>i.id===id);
     const needs=item?item.needs:LucraNeeds.current(id);
-    const next=shipment?.available.get(id)?.[0]??units[count];
+    const pool=shipment?.available.get(id)??units.slice(count);
+    // Use the planner's ranking and space checks. The first remaining
+    // packing group is not necessarily the one that fits the current load.
+    const next=pool.length && !missing && !confirm?
+      core.candidate(lot,needs,pool,placementChecks,0,fitsNew).unit??pool[0]:pool[0];
     const facts=next && core.decision(lot,needs,next);
-    const title = lot.reserved ? say(`Reserved · ${action} · Availability unconfirmed`,`Rezerve · ${action} · Stok teyidi gerekli`) :
+    const prompt = lot.reserved ? say(`Reserved · ${action} · Availability unconfirmed`,`Rezerve · ${action} · Stok teyidi gerekli`) :
       facts?.rank ? say('Review bundle','Bandılı inceleyin')+' · '+LucraReview.reason(facts):action;
-    return {title, label: title + ' · ' + lotLabel(lot), pin: count || (missing ? '?' : '+')};
+    const preview=next && !missing && !confirm && count<units.length;
+    const title=preview?prompt+' · '+LucraReview.basis([next],true):prompt;
+    const estimate=preview?'≈'+next.slabs+say(' slabs',' plaka'):'';
+    return {title, estimate, label: title + ' · ' + lotLabel(lot), pin: count || (missing ? '?' : '+')};
   }
 
   function photo(id) {
     const lot = products.get(id);
     if (!lot || core.enquiryOnly(lot)) return '';
-    const { title, label, pin } = photoStatus(id);
-    return `<button type="button" class="photo-add"${qty(id)?' data-planned':''}${lot.reserved ? ' data-reserved' : ''} data-photo-lot="${escape(id)}" title="${escape(title)}" aria-label="${escape(label)}">${icon}<span class="pin" aria-hidden="true">${pin}</span></button>`;
+    const { title, label, pin, estimate } = photoStatus(id);
+    return `<button type="button" class="photo-add"${qty(id)?' data-planned':''}${lot.reserved ? ' data-reserved' : ''} data-photo-lot="${escape(id)}" data-estimate="${escape(estimate)}" title="${escape(title)}" aria-label="${escape(label)}">${icon}<span class="pin" aria-hidden="true">${pin}</span></button>`;
   }
 
   function markup(id, { detail = false } = {}) {
@@ -91,10 +100,10 @@
   function syncControls(changedId) {
     for (const button of document.querySelectorAll('[data-photo-lot]')) {
       const id = button.dataset.photoLot;
-      if (changedId && changedId !== id) continue;
       const lot = products.get(id);
       if (!lot || core.enquiryOnly(lot)) { button.remove(); continue; }
-      const { title, label, pin } = photoStatus(id);
+      const { title, label, pin, estimate } = photoStatus(id);
+      button.dataset.estimate=estimate;
       button.toggleAttribute('data-reserved', Boolean(lot.reserved));
       button.toggleAttribute('data-planned',qty(id)>0);
       button.title = title;
@@ -111,6 +120,9 @@
 
   function refreshPlan(changedId, nextShipment = core.planSavedShipment(state, products)) {
     shipment = nextShipment;
+    placementChecks=shipment.plans.map(core.suggestionCheck);
+    const empty=core.planShipment({containers:[core.nextContainerConfig(state)],lots:[]},products).plans[0];
+    fitsNew=shipment.plans.length<100 && core.suggestionCheck(empty);
     window.LucraContainerDisplay.prepareShipment(shipment,state);
     suggestedMove = core.findBundleMove(shipment.plans);
     const { fill, bundleSpaces } = core.spaceUsage(shipment.plans);
@@ -119,6 +131,7 @@
     const hasSelection = state.lots.length > 0 || state.enquiries?.length;
     const selectedBundles = state.lots.reduce((total, item) => total + qty(item.id), 0);
     renderNavigation({fill, bundleSpaces, needsReview, count, hasSelection, selectedBundles, canMove: Boolean(suggestedMove)});
+    // The space left for other lots can also change which bundle comes next.
     syncControls(changedId);
   }
 
@@ -160,7 +173,13 @@
   renderNavigation();
 
   function setInventory(next) {
-    if (records === next) return;
+    const previousFilters=filterSnapshot;
+    filterSnapshot=JSON.stringify(LucraNeeds.applied());
+    if (records === next) {
+      // A filter change may reuse the existing catalogue cards.
+      if(previousFilters!==filterSnapshot)syncControls();
+      return;
+    }
     records = next;
     products = core.indexLots(records);
     refreshPlan();
@@ -240,6 +259,7 @@
     const newZipper = placement?.layout.zipper && !previous.plans[number]?.layout.zipper;
     const lot = products.get(id);
     const explanation = [
+      !removing && selection && LucraReview.basis([selection]),
       containersAdded > 0 ? `${automaticContainerTitle(previous.plans.length + 1, containersAdded)}.` : '',
       containersAdded < 0 ? `${plural(-containersAdded, 'empty container')} removed.` :
         removing && suggestedMove ? 'Open the container plan to review the suggested bundle move.' : '',

@@ -48,7 +48,11 @@
       return payload;
     }
     function current(){
-      if(blocked || bound!==data.active || storage.getItem(indexKey)!==raw){fail();throw new Error('Reload before editing projects')}
+      const latest=storage.getItem(indexKey);
+      // Another tab may have registered the same original, unnamed project
+      // after this tab's first save. No keys or active project changed.
+      if(raw===null && latest===JSON.stringify(data))raw=latest;
+      if(blocked || bound!==data.active || latest!==raw){fail();throw new Error('Reload before editing projects')}
     }
     function commit(next){
       current();

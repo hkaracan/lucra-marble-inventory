@@ -4,6 +4,63 @@ const pw=require('playwright');
 const {open,settle,checkSize,dismiss}=require('./verify-journeys.cjs');
 const {fixture,type,show,commit,size}=require('./verify-fit.cjs');
 const panel='#projectPanel',manage='.project-bar .project-switch',save='#projectPanel .project-primary';
+async function concurrentList(browser,width){
+  const {page:a,close}=await open(browser,width,width>=960?900:844,'',fixture);
+  const toggle=async(p,code)=>{
+    await type(p,code);
+    await p.locator('.card').filter({hasText:code}).locator('.card-collection-toggle').click();
+  };
+  const list=async p=>p.click(width>=960?'#desktopMyList':'#previewList');
+  const quote=async p=>{await list(p);await p.click('#requestPresentationQuote')};
+  const row=(p,code)=>p.locator('.quote-item').filter({hasText:code});
+  const qty=(p,code)=>row(p,code).locator('[data-quote-quantity]');
+  try{
+    await toggle(a,'K6136');
+    const b=await a.context().newPage();
+    b.setDefaultTimeout(8000);
+    await b.goto(a.url());await b.waitForSelector('.card');
+    await toggle(b,'K5080');await toggle(a,'K5567');
+    await b.reload();await b.waitForSelector('.card');await list(b);
+    for(const code of ['K6136','K5080','K5567'])assert.match(await b.innerText('#previewListDialog'),new RegExp(code));
+    await dismiss(b,'#previewListDialog');
+    await toggle(a,'K5567');
+    await quote(a);
+    for(const [code,n] of [['K6136','3'],['K5080','4']]){
+      await row(a,code).locator('[data-quote-mode]').selectOption('slabs');
+      await qty(a,code).fill(n);
+    }
+    await quote(b);
+    assert.equal(await b.locator('.quote-item').count(),2);
+    assert.equal(await qty(b,'K6136').inputValue(),'3');
+    await qty(b,'K6136').fill('6');await qty(a,'K5080').fill('5');
+    assert.equal(await qty(a,'K6136').inputValue(),'6');
+    await b.reload();await b.waitForSelector('.card');await quote(b);
+    assert.equal(await qty(b,'K6136').inputValue(),'6');
+    assert.equal(await qty(b,'K5080').inputValue(),'5');
+    await b.fill('#quoteContactName','Buyer');await b.fill('#quoteEmail','buyer@example.invalid');
+    await b.click('#copyQuoteDraft');
+    const draft=await b.evaluate(()=>window.copied);
+    assert.match(draft,/K6136 · Requested: 6 slabs/);
+    assert.match(draft,/K5080 · Requested: 5 slabs/);
+    await dismiss(a,'#shortlistQuoteDialog');
+    await dismiss(a,'#previewListDialog');
+    await toggle(a,'K5080');await toggle(a,'K5567');
+    const review=b.getByRole('button',{name:'Review updated lots'});
+    await review.waitFor();
+    await b.click('#emailShortlistQuote');
+    assert.equal(await b.evaluate(()=>window.draft),undefined);
+    await review.click();
+    assert.equal(await row(b,'K5080').count(),0);
+    assert.equal(await qty(b,'K6136').inputValue(),'6');
+    assert.equal(await b.inputValue('#quoteContactName'),'Buyer');
+    await row(b,'K5567').locator('[data-quote-mode]').selectOption('slabs');
+    await qty(b,'K5567').fill('2');await b.click('#copyQuoteDraft');
+    const updated=await b.evaluate(()=>window.copied);
+    assert.doesNotMatch(updated,/K5080/);
+    assert.match(updated,/K5567 · Requested: 2 slabs/);
+    console.log(width,'cross-tab additions, removals and quote quantities passed');
+  }finally{await close()}
+}
 async function changedPlan(browser,width){
   const {page:a,close}=await open(browser,width,width>=960?900:844,'',fixture);
   const add=async p=>{
@@ -18,6 +75,10 @@ async function changedPlan(browser,width){
     await a.reload();await a.waitForSelector('.card');await a.click('#cbCartButton');
     await a.waitForSelector('#cbWorkspace[open]');
     if(width<960){await a.click('#cbReviewQuote');await a.waitForSelector('#cbRequest[open]')}
+    else{
+      await a.click('#cbLots [data-requirements]');
+      await a.locator('.requirements-editor input').first().fill('260');
+    }
     const b=await a.context().newPage();
     b.setDefaultTimeout(8000);
     await b.goto(a.url().split('#')[0]);await b.waitForSelector('.card');await add(b);
@@ -25,12 +86,23 @@ async function changedPlan(browser,width){
     await a.bringToFront();
     await a.waitForSelector('#cbDraftConflict[open]');
     assert.equal(await a.isVisible('#cbRequest[open]'),false);
+    assert.equal(await a.isVisible('.requirements-editor[open]'),false);
+    await dismiss(a,'#cbDraftConflict');
+    await a.click('#cbReviewQuote');
+    await a.waitForSelector('#cbDraftConflict[open]');
+    assert.equal(await a.isVisible('#cbRequest[open]'),false);
     await checkSize(a,'plan-conflict-'+width);
     await Promise.all([a.waitForNavigation(),a.click('#cbDraftConflict button')]);
     await a.waitForSelector('#cbWorkspace[open]');
     assert.match(await a.innerText('#cbShipmentTotal'),/2 bundles/);
-    await a.click('#cbReviewQuote');await a.click('#cbRequest [data-copy]');
+    await a.click('#cbReviewQuote');
+    assert.match(await a.innerText('#cbRequest [data-email]'),/Open email draft/);
+    assert.match(await a.innerText('#cbRequest [data-whatsapp]'),/Open WhatsApp draft/);
+    assert.match(await a.innerText('#cbRequest'),/Whole-lot estimate/);
+    await checkSize(a,'plan-drafts-'+width);
+    await a.click('#cbRequest [data-copy]');
     assert.match(await a.evaluate(()=>window.copied),/2 bundles/);
+    assert.match(await a.evaluate(()=>window.copied),/Whole-lot estimate/);
     console.log(width,'changed plan protected across tabs and reloaded before quote');
   }finally{await close()}
 }
@@ -197,7 +269,10 @@ async function journey(browser,width){
   for(const engine of process.argv.slice(2).length?process.argv.slice(2):['chromium']){
     const browser=await pw[engine].launch();
     try{
-      for(const width of [390,1440])await changedPlan(browser,width);
+      for(const width of [390,1440]){
+        await concurrentList(browser,width);
+        await changedPlan(browser,width);
+      }
       for(const width of [390,1440,320])await journey(browser,width);
     }
     finally{await browser.close()}

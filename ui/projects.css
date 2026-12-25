@@ -79,7 +79,7 @@
   #projectPanel header{padding-left:16px}
   #projectPanel .project-current{padding:12px}
   #projectPanel .project-actions button{padding-inline:7px}
-  #cbWorkspace:not([data-temporary-plan]) .cb-bar:has(.project-switch) #cbShare span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #cbWorkspace .cb-bar #cbShare span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #cbWorkspace .cb-bar #cbShare{width:44px;justify-content:center}
   #catalog .catalog-head:has(#savedSearches:not([hidden])) #shareResults{margin-left:0}
   #catalog .catalog-head:has(#savedSearches:not([hidden])) #savedSearches{margin-left:auto}

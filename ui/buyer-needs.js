@@ -5,7 +5,12 @@
   const key=window.LucraProjects?.keys.needs||'lucraLotRequirements';
   const tr=()=>language==='tr';
   let saved=new Map();
-  try { saved=new Map(JSON.parse(localStorage.getItem(key)||'[]')); } catch {}
+  function reloadNeeds(){
+    try { saved=new Map(JSON.parse(localStorage.getItem(key)||'[]')); } catch {}
+  }
+  reloadNeeds();
+  window.addEventListener('storage',event=>{if(event.key===key||event.key===null)reloadNeeds()});
+  window.addEventListener('pageshow',event=>{if(event.persisted)reloadNeeds()});
   const incoming=new Map();
   for(const entry of new URLSearchParams(location.search).getAll('fit')){
     const [id,...parts]=entry.split(',');
@@ -23,6 +28,7 @@
     return applied();
   }
   function remember(id,needs) {
+    reloadNeeds();
     if(needs)saved.set(id,needs);else saved.delete(id);
     try{(window.LucraProjects||localStorage).setItem(key,JSON.stringify([...saved]));}catch{}
   }
@@ -75,6 +81,7 @@
     };
     preview();
     panel.showModal();
+    return panel;
   }
   function control(lot,needs,change){
     const button=document.createElement('button');

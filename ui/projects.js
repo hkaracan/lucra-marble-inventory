@@ -270,36 +270,106 @@
   }
   // Persist only explicit list quantities. Contact details, confirmations,
   // preferred-photo consent and single-lot enquiries stay out of the backup.
-  const amounts=new Map();
-  try{
-    for(const [id,mode,value] of JSON.parse(localStorage.getItem(store.keys.amounts)||'[]')){
-      amounts.set(id,[mode,value]);
-    }
-  }catch{}
-  function saveAmounts(){
+  function readAmounts(){
+    try{
+      const rows=JSON.parse(localStorage.getItem(store.keys.amounts)||'[]');
+      return new Map(rows.map(([id,mode,value])=>[id,[mode,value]]));
+    }catch{return new Map()}
+  }
+  function saveAmounts(amounts){
     try{store.setItem(store.keys.amounts,JSON.stringify([...amounts].map(([id,values])=>[id,...values])))}
     catch{warn()}
   }
-  store.resetAmount=id=>{if(amounts.delete(id))saveAmounts()};
-  shortlistQuoteItems.addEventListener('input',event=>{
-    if(!quoteContext.fromList || quoteContext.plan || !event.target.matches('[data-quote-mode],[data-quote-quantity]'))return;
-    for(const {product,mode,quantity} of quoteItemsFromForm()){
-      const id=productKey(product);
-      if(mode)amounts.set(id,[mode,Number.isInteger(quantity)&&quantity>0&&quantity<=99999?String(quantity):'']);
-      else amounts.delete(id);
-    }
-    saveAmounts();
-  });
-  store.restoreAmounts=()=>{
-    if(!quoteContext.fromList || quoteContext.plan)return;
-    for(const {product,row,input} of quoteItemsFromForm()){
-      const saved=amounts.get(productKey(product));
-      if(!saved)continue;
-      const select=row.querySelector('[data-quote-mode]');
-      if(![...select.options].some(option=>option.value===saved[0]))continue;
-      select.value=saved[0];
-      input.value=saved[1];
-    }
+  store.resetAmount=id=>{
+    const amounts=readAmounts();
+    if(amounts.delete(id))saveAmounts(amounts);
   };
+  const listQuote=()=>quoteContext.fromList && !quoteContext.plan;
+  const listChange=node('div','project-warning');
+  listChange.setAttribute('role','alert');
+  listChange.hidden=true;
+  const reviewLots=button(say('Review updated lots','Güncel lotları incele'),()=>{
+    store.syncList();
+    const records=selectedPresentationProducts().filter(product=>!product.sold);
+    if(!records.length){shortlistQuoteDialog.close();return}
+    // Preserve contact fields, local requirements and photo opt-outs for
+    // retained lots. New lots still require an explicit quantity selection.
+    const requirements=new Map(),excluded=new Set();
+    for(const {product,needs,row} of quoteItemsFromForm()){
+      const key=productKey(product);
+      requirements.set(key,needs);
+      if(row.querySelector('[data-include-picks]:not(:checked)'))excluded.add(key);
+    }
+    setQuoteLots(records,{...quoteContext,requirements});
+    renderShortlistQuoteItems();
+    for(const {product,row} of quoteItemsFromForm()){
+      const picks=row.querySelector('[data-include-picks]');
+      if(picks && excluded.has(productKey(product)))picks.checked=false;
+    }
+    shortlistQuoteError.textContent='';
+    $('shortlistQuoteTitle').focus();
+  },'secondary');
+  listChange.append(node('p','',say('My List changed in another tab. Review the lots before continuing.',
+    'Listem başka bir sekmede değişti. Devam etmeden önce lotları kontrol edin.')),reviewLots);
+  shortlistQuoteItems.before(listChange);
+  function listChanged(){
+    if(!shortlistQuoteDialog.open || !listQuote())return false;
+    store.syncList();
+    const current=selectedPresentationProducts().filter(product=>!product.sold).map(productKey);
+    const changed=current.length!==quoteLots.length || quoteLots.some(({product})=>!current.includes(productKey(product)));
+    listChange.hidden=!changed;
+    return changed;
+  }
+  let displayed=new Map();
+  // Keep untouched inputs (including partially typed numbers) intact. Read
+  // the latest values even if the other tab's storage event is still queued.
+  function applyAmounts(amounts,editing){
+    let changed=false;
+    for(const select of shortlistQuoteItems.querySelectorAll('[data-quote-mode]')){
+      const id=select.dataset.quoteMode, saved=amounts.get(id);
+      if(id===editing || JSON.stringify(displayed.get(id))===JSON.stringify(saved))continue;
+      const input=select.closest('.quote-item').querySelector('[data-quote-quantity]');
+      select.value=saved?.[0]||'';
+      input.value=select.value?saved[1]:'';
+      changed=true;
+    }
+    displayed=amounts;
+    if(changed)updateQuoteStockWarnings();
+    return changed;
+  }
+  store.restoreAmounts=()=>{
+    listChange.hidden=true;
+    if(!listQuote())return;
+    displayed=new Map();
+    applyAmounts(readAmounts());
+  };
+  function syncAmounts(){
+    if(!shortlistQuoteDialog.open || !listQuote() || !applyAmounts(readAmounts()))return false;
+    shortlistQuoteError.textContent=say('Quantities changed in another tab. Review the updated draft.',
+      'Miktarlar başka bir sekmede değişti. Güncel taslağı kontrol edin.');
+    return true;
+  }
+  store.quoteChanged=()=>{
+    if(!listChanged())return syncAmounts();
+    reviewLots.focus();
+    reviewLots.scrollIntoView({block:'center'});
+    return true;
+  };
+  window.addEventListener('storage',event=>{
+    if(event.key===store.keys.list || event.key===null)listChanged();
+    if(event.key===store.keys.amounts || event.key===null)syncAmounts();
+  });
+  window.addEventListener('pageshow',event=>{if(event.persisted){listChanged();syncAmounts()}});
+  shortlistQuoteItems.addEventListener('input',event=>{
+    if(!listQuote() || !event.target.matches('[data-quote-mode],[data-quote-quantity]'))return;
+    const row=event.target.closest('.quote-item');
+    const select=row.querySelector('[data-quote-mode]');
+    const id=select.dataset.quoteMode, quantity=Number(row.querySelector('[data-quote-quantity]').value);
+    const amounts=readAmounts();
+    if(select.value)amounts.set(id,[select.value,Number.isInteger(quantity)&&quantity>0&&quantity<=99999?String(quantity):'']);
+    else amounts.delete(id);
+    saveAmounts(amounts);
+    applyAmounts(amounts,id);
+  });
   store.ui={say,node,button,bar,show,body,panel,note,sheet,title,warn};
 })();

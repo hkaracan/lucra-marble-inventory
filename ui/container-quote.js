@@ -60,6 +60,7 @@
           decisions.some(f=>f.rank===1||f.rank===2) && text('Confirm packing','Paketlemeyi teyit edin'),
           lot.reserved && text('Reserved, confirm availability','Rezerve, durumu teyit edin'),
           packingNote(units),
+          window.LucraReview?.basis(units),
           window.LucraReview?.weight(lot)]);
         if(required)shown.add(id);
         return {lot, line, note, qty:units.length, weight:kg(count(units,'kg'))};
@@ -115,6 +116,7 @@
         alternatives && text('Please suggest alternatives for '+slabs(alternatives)+'.',slabs(alternatives)+' için alternatif önerir misiniz?'),
         lot.reserved && text('Reserved. Please check availability.','Rezerve. Stok durumunu teyit eder misiniz?'),
         packingNote(units),
+        window.LucraReview?.basis(units),
         row.facts.some(f=>f.modelMismatch) && text('Please verify weight at '+lot.thicknessMm+' mm.',lot.thicknessMm+' mm ağırlığını teyit eder misiniz?'),
         row.facts.some(f=>f.reason==='unknownThickness') && text('Please confirm thickness.','Kalınlığı teyit eder misiniz?'),
         row.facts.some(f=>f.rank===1||f.rank===2) && text('Please confirm packing.','Paketlemeyi teyit eder misiniz?')]);
@@ -187,7 +189,7 @@
         <p class="cq-note">${text('Lucra will confirm availability, packing and prices.','Stok, paketleme ve fiyatlar teyit edilecektir.')}</p>
       </div>
       <footer><p id="cqHint" role="status">${tip}</p>
-        <div class="cq-buttons"><button data-whatsapp class="cb-action cb-dark">WhatsApp ↗</button><button class="cb-action" data-email>${text("Email","E-posta")} ↗</button></div>
+        <div class="cq-buttons"><button data-whatsapp class="cb-action cb-dark">${t('quoteWhatsAppDraft')} ↗</button><button class="cb-action" data-email>${t('quoteEmailDraft')} ↗</button></div>
         <div class="cq-extras"><button data-copy>${text('Copy details','Detayları kopyala')}</button><button data-print>${text('Print / PDF','Yazdır / PDF')}</button></div>
       </footer>`;
     const toggle=dialog.querySelector('[data-cq-picks]');

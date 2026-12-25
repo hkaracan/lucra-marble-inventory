@@ -107,7 +107,7 @@
       action.hidden=!blocked && !separate;
       action.textContent=separate?LucraReview.say('Undo separate use','Ayrı kullanımı geri al'):LucraReview.say('Add for another use','Başka bir kullanım için ekle');
       const details=(!separate || main.length) && LucraNeeds.report(lot,item?item.needs:lot?.listNeeds,main);
-      row.querySelector('[data-needs]').textContent=[details,separate && separate+LucraReview.say(' slabs for another use',' plaka başka kullanım için'),
+      row.querySelector('[data-needs]').textContent=[LucraReview.basis(units,true),details,separate && separate+LucraReview.say(' slabs for another use',' plaka başka kullanım için'),
         blocked && blocked.slabs+LucraReview.say(' slabs excluded · request alternatives',' plaka hariç · alternatif iste'),
         prepared?.review?.some(u=>u.lotId===id) && LucraReview.weight(lot)].filter(Boolean).join(' · ');
     }

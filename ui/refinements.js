@@ -55,7 +55,9 @@
     if (quote.open) return;
     const draft = drafts.get(state.token);
     if (draft?.options.plan && !document.querySelector('#cbWorkspace[open]')) return;
-    const records = state.keys.map(key => products.find(product => productKey(product) === key)).filter(Boolean);
+    const savedListQuote=draft?.options.fromList && window.LucraProjects?.restoreAmounts;
+    const records = savedListQuote ? selectedPresentationProducts() :
+      state.keys.map(key => products.find(product => productKey(product) === key)).filter(Boolean);
     replaying = true;
     openShortlistQuoteDialog(records, draft?.options);
     replaying = false;
@@ -65,8 +67,10 @@
     for (const {key,mode,value,includePicks} of draft?.quantities || []) {
       const row = rows.get(key);
       if (!row?.input) continue;
-      row.row.querySelector('select').value = mode;
-      row.input.value = value;
+      if(!savedListQuote){
+        row.row.querySelector('select').value = mode;
+        row.input.value = value;
+      }
       const picks=row.row.querySelector('[data-include-picks]');
       if(picks && includePicks!==undefined)picks.checked=includePicks;
     }

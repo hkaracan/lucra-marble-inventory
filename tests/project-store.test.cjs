@@ -19,6 +19,17 @@ const load=storage=>open(storage,'/beta/',randomUUID);
 const list='lucraCustomerCollection', plan='lucra-container-plan-v1';
 const original={list:'["drive-one"]',plan:'{"containers":[{"type":"20"}],"lots":[{"id":"drive-one","qty":2}]}'};
 
+test('registering the original project in another tab preserves its bindings, switching blocks them',()=>{
+  const db=memory(), a=load(db);
+  a.setItem(list,original.list);
+  const b=load(db);
+  a.setItem(plan,original.plan);
+  assert.deepEqual(b.collect(),original);
+  b.create('Another project');
+  assert.throws(()=>a.setItem(list,'[]'));
+  assert.equal(db.getItem(list),original.list);
+});
+
 test('migrate once before editing, keep the first exact recovery copy and isolate project fields',()=>{
   const db=memory();
   db.setItem(list,original.list);

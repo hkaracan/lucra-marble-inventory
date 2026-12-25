@@ -453,7 +453,8 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
 #cbRequest .cq-note{font-size:12px;padding-top:9px}
 #cbRequest>footer{display:block;min-height:0;position:sticky;bottom:0;background:white;border-top:1px solid var(--line);padding:13px 25px max(8px,env(safe-area-inset-bottom));text-align:center}
 #cbRequest #cqHint{font-size:12px;margin:0 auto 10px;max-width:455px}
-.cq-buttons button{flex:1}
+.cq-buttons{flex-wrap:wrap}
+.cq-buttons button{flex:1 1 220px;white-space:normal}
 .cq-extras{justify-content:center;gap:24px}
 #cbRequest .cq-extras button{font-size:13px;color:var(--teal);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:1050px){

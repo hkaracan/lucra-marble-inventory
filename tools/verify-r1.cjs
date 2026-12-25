@@ -290,6 +290,7 @@ async function selectionTests(browser,w){
     await p.click('#buildContainerFromList');
     await p.waitForSelector('#cbListReview input:visible');
     assert.match(await p.innerText('#cbListTotals'),/1 estimated bundle · 4 slabs/);
+    assert.match(await p.innerText('#cbListLots'),/Est. 4 slabs · Size-based estimate · Packing group K50800302/);
     await p.check('#cbListReview input');await p.click('#cbListConfirm');
     await p.waitForSelector('#cbWorkspace[open]');
     const original=JSON.parse(await draft(p));

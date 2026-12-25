@@ -6,6 +6,14 @@
 .photo-add[data-reserved]{--photo-bg:#ffda62;--photo-ink:#503600}
 .photo-add[data-reserved] .pin{background:var(--photo-ink);border-color:var(--photo-bg);color:white}
 .photo-add svg{width:25px;height:25px;display:block}
+.photo-add:not([data-estimate=""])::before{content:attr(data-estimate);position:absolute;right:calc(100% + 5px);background:#fff;color:#172d3c;padding:4px 7px;border-radius:12px;box-shadow:0 1px 6px #17222c30;font:650 12px/1.2 'DM Sans',sans-serif;white-space:nowrap;pointer-events:none}
+#photoPicker .photo-add::before{right:0;bottom:calc(100% + 6px)}
+@media(hover:hover) and (pointer:fine){
+ .photo-add:not(:hover,:focus-visible)::before{display:none}
+}
+@media(hover:none){
+ .photo-add[data-planned]::before{display:none}
+}
 .photo-add .pin{display:grid;place-items:center;position:absolute;right:-1px;top:-2px;min-width:18px;height:18px;border-radius:20px;border:1.6px solid white;
  background:#086e65;color:white;padding:0 2px;font:800 13px/1 'DM Sans',sans-serif}
 body #productGrid .card-image .preview-photo-position,body #productGrid .card-image .catalog-image-position,body #productDialog .gallery .gallery-count{
