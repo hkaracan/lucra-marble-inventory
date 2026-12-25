@@ -108,7 +108,8 @@ async function colours(browser,w){
     await dismiss(p,'.bundle-review');assert(!JSON.parse(await draft(p))?.lots.length);
     await dismiss(p,'#productDialog');
     await cards.first().locator('.card-product-link').click();
-    assert.match(await p.innerText('#dialogThicknessRow'),/Thickness to confirm/);
+    assert.equal(await p.innerText('#dialogThickness'),'20 mm');
+    assert.match(await p.innerText('#dialogThicknessRow'),/Standard thickness/);
     assert.match(await p.innerText('#weightModel'),/20 mm/);
     console.log(w,'base, vein-only, swatches and thickness review passed');
   }finally{await close()}

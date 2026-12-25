@@ -32,3 +32,17 @@ test('photo-only counts cannot create stock warnings or container quantities',()
  assert.equal(stock({...lot,pcs:10}),10);
  assert.equal(stock({pcs:8}),8);
 });
+
+test('Lucra defaults to 20 mm only if thickness is omitted and keeps packing-list exceptions',()=>{
+ const part=source.slice(source.indexOf('const standardSlabThicknessMm='),source.indexOf('function listedSlabCount('));
+ const resolve=vm.runInNewContext(part+'\ncatalogueThickness');
+ for(const raw of [null,undefined,'',' '])assert.deepEqual({...resolve(raw)},{thicknessMm:20,standardThickness:true});
+ for(const raw of [30,'30','30,0'])assert.deepEqual({...resolve(raw)},{thicknessMm:30,standardThickness:false});
+ for(const raw of [0,-1,'unreadable'])assert.equal(resolve(raw).thicknessMm,null);
+ const core=require('../ui/container-core.js');
+ const needs=[null,null,null,null,null,null,20];
+ const match=raw=>core.decision({pcs:1,sqm:5,...resolve(raw)},needs,{slabs:1});
+ assert.equal(match(null).state,'eligible');
+ assert.equal(match(30).state,'incompatible');
+ assert.equal(match('unreadable').reason,'unknownThickness');
+});

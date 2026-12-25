@@ -221,7 +221,8 @@ async function sizesAndSharing(browser,engine,width) {
   assert.equal(await p.getAttribute('#gallerySave','aria-pressed'),'true');
   await p.click('#fittingSizes summary');
   assert.match(await p.innerText('#fittingSizes'),/298 × 185 cm · 10 slabs/);
-  assert.match(await p.innerText('#dialogThicknessRow'),/Thickness to confirm/);
+  assert.equal(await p.innerText('#dialogThickness'),'20 mm');
+  assert.match(await p.innerText('#dialogThicknessRow'),/Standard thickness/);
   await p.click('#technicalDetails summary');
   assert.match(await p.innerText('#dialogVisualTags'),/Base · Grey/);
   assert.match(await p.innerText('#dialogVisualTags'),/Veins · Gold/);
@@ -238,7 +239,8 @@ async function sizesAndSharing(browser,engine,width) {
   const target = new URL(await p.evaluate(()=>window.draft));
   assert.equal(target.origin+target.pathname,'https://wa.me/905062288586');
   const text=target.searchParams.get('text');
-  assert.match(text,/Golden Roots K5080/);
+  assert.match(text,/Golden Roots K5080 \(20 mm\)/);
+  assert.doesNotMatch(text,/and thickness/);
   assert.match(text,/at least 10 slabs, minimum 300 × 190 cm/);
   assert.match(text,/Only 4 qualify.*remaining 6/);assert.doesNotMatch(text,/Ask Sales/);
   assert.match(text,/inventory.lucramarble.com.*photo=K5080-B.*#bundle-/);
@@ -421,7 +423,7 @@ async function touchAndStaff(browser,engine) {
   await p.click('.card-product-link');
   assert.equal(await p.isVisible('#sharePhoto'),false);
   assert.equal(await p.innerText('#dialogThickness'),'30 mm');
-  assert.deepEqual(await p.locator('#thicknessFilter option').allTextContents(),['All thicknesses','30 mm']);
+  assert.deepEqual(await p.locator('#thicknessFilter option').allTextContents(),['All thicknesses','20 mm','30 mm']);
   await dismiss(p,'#productDialog');
   await p.fill('#searchInput','K5080');
   await p.locator('#searchInput').blur();

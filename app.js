@@ -1250,7 +1250,9 @@ function populateSurfaceFilter(){
     for(const option of [...field.options].slice(1))option.remove();
     for(const value of values)field.add(new Option(id==='thicknessFilter'?`${value} mm`:visualTagLabel(value),value));
     field.value=values.includes(selected)?selected:'all';
-    if(id!=='surfaceFilter')field.closest('label').hidden=values.length===0;
+    if(id!=='surfaceFilter')field.closest('label').hidden=values.length===0 ||
+      (id==='thicknessFilter' && values.length===1 && values[0]===String(standardSlabThicknessMm) && field.value==='all' &&
+        records.every(record=>record.thicknessFilter.length));
   }
 }
 function restoredCatalogFilterValue(id,fields){
@@ -1992,7 +1994,7 @@ function cardSpecifications(product){
   const size=average?message(average.partial?'cardPartialAverageSize':'cardAverageSize',
     {size:`${Math.round(average.height)} × ${Math.round(average.width)} cm`}):'';
   const type=product.materialCategory==='other'?'':materialLabel(product);
-  return [size || type,...surfaces,thickness===null?'':`${thickness} mm`].filter(Boolean).join(' · ');
+  return [size || type,...surfaces,product.standardThickness || thickness===null?'':`${thickness} mm`].filter(Boolean).join(' · ');
 }
 function materialLabel(product){
   return visualTagLabel(lucraMaterialCategories.categories.find(c=>c.id===product.materialCategory)?.label) || (language==='tr'?'Diğer':'Other');
@@ -2453,7 +2455,8 @@ function openProduct(id){
   const thickness=verifiedThicknessMm(product);
   const row=document.querySelector('#dialogThicknessRow');
   row.hidden=false;
-  row.querySelector('dt').textContent=thickness===null?t('thicknessUnknown'):t('thicknessFilter');
+  row.querySelector('dt').textContent=product.standardThickness?LucraReview.say('Standard thickness','Standart kalınlık'):
+    thickness===null?t('thicknessUnknown'):t('thicknessFilter');
   document.querySelector('#dialogThickness').textContent=thickness===null?'':`${thickness} mm`;
   const needs=LucraNeeds.current(id);
   const fit=window.LucraSizing.sizeMatch(product,...(needs||[]));
@@ -2684,6 +2687,16 @@ document.querySelector('#closeCompare').addEventListener('click',()=>compareDial
 document.querySelector('#copyCompare').addEventListener('click',()=>copyText(shortlistSummary('Lucra Marble comparison'),copyCompareButton,'Copied'));
 compareDialog.addEventListener('click',event=>{if(event.target===compareDialog)compareDialog.close()});
 
+// Lucra supplies 2 cm slabs unless the packing list specifies another thickness.
+// Resolve this once, on the catalogue copy shared by comparisons, filters and plans.
+// Keep an unreadable explicit value unconfirmed rather than treating it as standard.
+const standardSlabThicknessMm=20;
+function catalogueThickness(raw){
+  if(raw==null || String(raw).trim()==='')return {thicknessMm:standardSlabThicknessMm,standardThickness:true};
+  const value=typeof raw==='string' && /^\d+(?:[.,]\d+)?$/.test(raw.trim())?Number(raw.trim().replace(',','.')):raw;
+  return {thicknessMm:Number.isFinite(value) && value>0 ? value : null,standardThickness:false};
+}
+
 // Older Drive snapshots fell back to counting photos when no packing quantity was read.
 // The photo audit also used the image count when the packing file itself was absent.
 function listedSlabCount(p){
@@ -2710,7 +2723,7 @@ function normalizeLiveProduct(p,i){
     const label=/^BM\s*\d*$/i.test(raw)?(language==='tr'?'Ek görsel ':'Extra view ')+(index+1)+' · '+raw:raw;
     return {...imageSources(image.fileId),fileId:image.fileId,name:image.name,label,type:'extra'};
   });
-  const images=[...slabImages,...extras],normalizedProduct={...p,materialCategory:window.LucraMaterials.category(p),pcs:listedSlabCount(p),name:displayName,code:displayCode,size:p.dimensions?.length?(p.dimensions.length===1?p.dimensions[0]:`${p.dimensions[0]} + ${p.dimensions.length-1} sizes`):'See packing list',images,slabImageCount:slabImages.length,extraImageCount:extras.length,stone:stones[i%stones.length],media:[slabImages.length?countLabel(slabImages.length,'slabPhoto','slabPhotos'):null,extras.length?countLabel(extras.length,'extraView','extraViews'):null,p.videos?.length?countLabel(p.videos.length,'video','videos'):null].filter(Boolean).join(' · ')};
+  const images=[...slabImages,...extras],normalizedProduct={...p,...catalogueThickness(p.thicknessMm),materialCategory:window.LucraMaterials.category(p),pcs:listedSlabCount(p),name:displayName,code:displayCode,size:p.dimensions?.length?(p.dimensions.length===1?p.dimensions[0]:`${p.dimensions[0]} + ${p.dimensions.length-1} sizes`):'See packing list',images,slabImageCount:slabImages.length,extraImageCount:extras.length,stone:stones[i%stones.length],media:[slabImages.length?countLabel(slabImages.length,'slabPhoto','slabPhotos'):null,extras.length?countLabel(extras.length,'extraView','extraViews'):null,p.videos?.length?countLabel(p.videos.length,'video','videos'):null].filter(Boolean).join(' · ')};
   const {image,source}=chooseThumbnail(normalizedProduct);
   return {...normalizedProduct,thumbnailFileId:image?.fileId||null,thumbnailLabel:image?.label||null,thumbnailSource:source};
 }
@@ -2878,11 +2891,14 @@ function lotQuestion(product){
   const tr=language==='tr';
   if(product.sold)return [tr?`Merhaba Lucra, satılan ${name} lotuna benzer stok var mı?`:
     `Hi Lucra, do you have available stock similar to ${name}?`,photoUrl(product)].join('\n');
-  const item=product.upcoming?(tr?'temin süresini, adedi ve kalınlığı':'availability, quantity and thickness'):
-    product.inProduction?(tr?'üretim süresini, adedi ve kalınlığı':'production timing, quantity and thickness'):
-    product.reserved?(tr?'rezervasyon durumunu ve kalınlığı':'the reservation status and thickness'):
-    product.pcs==null?(tr?'mevcut adedi ve kalınlığı':'available quantity and thickness'):
-    (tr?'stok durumunu ve kalınlığı':'availability and thickness');
+  const question=product.upcoming?(tr?'temin süresini ve adedi':'availability and quantity'):
+    product.inProduction?(tr?'üretim süresini ve adedi':'production timing and quantity'):
+    product.reserved?(tr?'rezervasyon durumunu':'the reservation status'):
+    product.pcs==null?(tr?'mevcut adedi':'available quantity'):
+    (tr?'stok durumunu':'availability');
+  const thickness=verifiedThicknessMm(product);
+  const item=thickness?question:question+(tr?' ve kalınlığı':' and thickness');
+  const subject=thickness?name+' ('+thickness+' mm)':name;
   const request=LucraNeeds.current(productKey(product));
   const [l,w,min,max,low,high,mm]=request||[];
   const fit=LucraSizing.sizeMatch(product,l,w,min,max);
@@ -2899,8 +2915,8 @@ function lotQuestion(product){
   if(mm)needs.push(mm+' mm');
   if(low)needs.push('min '+low+' m²');
   if(high!=null)needs.push('max '+high+' m²');
-  return [tr?`Merhaba Lucra, ${name} için ${item} teyit edebilir misiniz?`:
-    `Hi Lucra, can you confirm ${item} for ${name}?`,
+  return [tr?`Merhaba Lucra, ${subject} için ${item} teyit edebilir misiniz?`:
+    `Hi Lucra, can you confirm ${item} for ${subject}?`,
     needs.length?(tr?'Arama kriterlerim: ':'I’m looking for ')+needs.join(', ')+'.':'',
     followup,photoUrl(product)
   ].filter(Boolean).join('\n');
