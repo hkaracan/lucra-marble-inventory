@@ -22,6 +22,20 @@
     if(slabRequirements().some(n=>n>0)||minArea.value||maxArea.value)limits.open=true;
   },{once:true});
   const length = group.querySelector('#minSlabLength'), width = group.querySelector('#minSlabWidth');
+  // Some number inputs discard a typed comma before the input event. Keep the
+  // decimal keyboard and normalize the separator before the drawer reads it.
+  const decimals = [length,width,minArea,maxArea];
+  for(const field of decimals){
+    field.type='text';
+    field.pattern=field.step==='0.01'?'[0-9]+|[0-9]*[.][0-9]{1,2}0*':'[0-9]+|[0-9]*[.][0-9]+';
+    field.title=language==='tr'?'Örnek 12,5 veya 12.5':'Example 12.5 or 12,5';
+  }
+  panel.addEventListener('input',({target})=>{
+    if(!decimals.includes(target)||!target.value.includes(','))return;
+    const {selectionStart,selectionEnd}=target;
+    target.value=target.value.replaceAll(',','.');
+    target.setSelectionRange(selectionStart,selectionEnd);
+  },true);
   const storageKey = window.LucraProjects?.keys.size || 'lucraSlabDimensions';
   const save = () => { if (!sharedCollectionActive && !window.LucraResults?.active && !document.body.classList.contains('sales-mode')) try {localStorage.setItem(storageKey, JSON.stringify({length:length.value, width:width.value}));} catch {} };
   window.persistSlabDimensions=save;

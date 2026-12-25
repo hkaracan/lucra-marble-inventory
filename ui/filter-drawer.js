@@ -168,12 +168,12 @@
     for(const key of Object.keys(draft.fields)){
       if(key!=='sortSelect')draft.fields[key]=$(key).tagName==='SELECT'?'all':'';
     }
-    draft.status='all';draft.colours={choices:[],veins:false};
+    draft.category='all';draft.status='all';draft.colours={choices:[],veins:false};
     write(draft);refresh();
   };
   apply.setAttribute('aria-live','polite');
   apply.onclick=()=>{
-    for(const input of panel.querySelectorAll('input[type=number]')){
+    for(const input of size.querySelectorAll('input')){
       if(!input.validity.valid){input.closest('details').open=true;size.open=true;input.reportValidity();return;}
     }
     refresh();
@@ -222,7 +222,10 @@
       if(field.tagName==='SELECT'){
         if([...field.options].some(option=>option.value===value))field.value=value;
       }else if(field===dimensionFilter)field.value=value;
-      else if(field.type==='number'&&Number.isFinite(+value)&&+value>=0)field.value=value;
+      else if(field.inputMode==='decimal'){
+        const decimal=value.replace(',','.');
+        if(/^(?:\d+|\d*\.\d+)$/.test(decimal)&&Number.isFinite(+decimal))field.value=decimal;
+      }else if(field.type==='number'&&Number.isFinite(+value)&&+value>=0)field.value=value;
     }
     if(params.has('status')){
       setCatalogStatusFilter(params.get('status'));

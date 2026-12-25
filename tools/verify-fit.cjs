@@ -297,6 +297,59 @@ async function fitPlan(b,engine,w){
   }catch(e){await shot(p,tag+'-fit-error');throw e}finally{await close()}
 }
 
+async function filterInputs(b,w){
+  const {page:p,close}=await open(b,w,844,'?lang=en',fixture);
+  try{
+    const all=await nCards(p);
+    await show(p);
+    await p.click('.drawer-other > summary');
+    await p.selectOption('#materialFilter','onyx');
+    assert.equal(await p.innerText('#previewApply'),'Show 1 lot');
+    await p.click('#previewReset');
+    assert.equal(await p.inputValue('#materialFilter'),'all');
+    assert.equal(await p.innerText('#previewApply'),'Show '+all+' lots');
+    await commit(p);
+    assert.equal(await nCards(p),all);
+
+    await p.click('[data-material=onyx]');
+    await show(p);await p.click('#previewReset');
+    assert.equal(await nCards(p),1,'reset is a draft until applied');
+    await p.keyboard.press('Escape');await closed(p);
+    assert.equal(await p.inputValue('#materialFilter'),'onyx');
+    await show(p);await p.click('#previewReset');await commit(p);
+    await p.reload();await p.waitForSelector('.card');
+    assert.equal(await nCards(p),all);
+    assert.equal(await p.getAttribute('[data-material=all]','aria-pressed'),'true');
+
+    await p.click('#buyerLanguage');await p.waitForSelector('html[lang=tr] .card');
+    await type(p,'K5080');
+    await show(p);await p.click('.size-limits > summary');
+    const length=p.locator('#minSlabLength');
+    // Type one character at a time to catch browsers silently dropping the comma.
+    await length.pressSequentially('299,5');
+    assert.equal(await length.inputValue(),'299.5');
+    await p.fill('#minSlabWidth','189,5');
+    assert.equal(await p.innerText('#previewApply'),'1 lot göster');
+    await length.fill('300,1');
+    assert.equal(await p.innerText('#previewApply'),'0 lot göster');
+    await length.fill('299.5');
+    await p.click('.size-limits .drawer-more > summary');
+    await p.fill('#minArea','1,25');
+    await p.fill('#maxArea','500,123');
+    await p.click('#previewApply');
+    assert.ok(await p.isVisible('#previewFilters[open]'),'area precision is still validated');
+    await p.fill('#maxArea','500,50');
+    await commit(p);
+    assert.deepEqual(await codes(p),['K5080']);
+    await p.reload();await p.waitForSelector('.card');
+    assert.equal(await length.inputValue(),'299.5');
+    assert.equal(await p.inputValue('#minSlabWidth'),'189.5');
+    assert.equal(await p.inputValue('#minArea'),'1.25');
+    assert.equal(await p.inputValue('#maxArea'),'500.50');
+    console.log(w,'material reset, cancel, decimal inputs, precision and reload passed');
+  }finally{await close()}
+}
+
 async function filters(b,engine,w){
   const tag=engine+'-'+w;
   const stock=structuredClone(fixture);
@@ -388,7 +441,7 @@ async function filters(b,engine,w){
     await p.click('.card-collection-toggle');
     await show(p);await p.click('#previewReset');await commit(p);
     assert.equal(await p.inputValue('#sortSelect'),'name');
-    assert.equal(await p.inputValue('#materialFilter'),'travertine');
+    assert.equal(await p.inputValue('#materialFilter'),'all');
     assert.equal(await p.inputValue('#searchInput'),'Travertine');
     await type(p,'no such material 922222');
     await p.click('#editFilters');await p.keyboard.press('Escape');await closed(p);
@@ -412,6 +465,7 @@ async function filters(b,engine,w){
 
 async function journeys(b,engine) {
   for(const w of [390,1440]){
+    await filterInputs(b,w);
     await fitPlan(b,engine,w);
     await filters(b,engine,w);
   }
