@@ -13,6 +13,12 @@
 - Start with fresh context. Supply a safe local preview or isolated beta snapshot, revision, buyer goal and constraints. Withhold implementation notes and previous findings until first impressions are recorded. If named agents are unavailable, give one fresh reviewer the instructions in `.codex/agents/buyer_reviewer.toml`.
 - Reproduce consequential findings before recommending changes. Report strengths, prioritized friction and sales impact. A review request alone does not authorize site changes.
 
+## Functional QA
+
+- Use `qa_tester` on request and for a focused bug hunt before integrating substantial changes to stock calculations, saved state or interactions across screens. Give it the candidate revision, an isolated preview or fixture, and the journey at risk. If named agents are unavailable, give a fresh agent the instructions in `.codex/agents/qa_tester.toml`.
+- Keep one specialist by default. When a buyer milestone already calls for `buyer_reviewer`, run the functional checks yourself unless the owner requests both. Skip routine delegation and duplicate checks.
+- Confirm reported defects before acting on them. For implementation tasks, fix regressions in scope and retest the failing steps. For testing-only requests, report findings without changing the app.
+
 ## Keep production separate
 
 - Treat `main` and the live catalogue at `https://inventory.lucramarble.com/` as production. Beta approval never authorizes a production release. Require explicit owner approval for the exact release before taking any production action. Leave the final merge to the owner unless specifically directed otherwise.
