@@ -12,6 +12,33 @@ function fixture(){
     name:'White Marble',dimensions:[],packingList:'fixture',images,
     extraImages:[{fileId:'edge',name:'Edge.jpg',label:'Edge'}],videos:[{fileId:'video',name:'Movie'}]}]};
 }
+async function swipeThenTap(browser){
+  const {page:p,close}=await open(browser,390,844,'',fixture());
+  try{
+    const card=p.locator('.card');
+    const image=card.locator('img[data-catalog-image]');
+    const title=card.locator('.card-product-link');
+    const box=await card.locator('.card-image').boundingBox();
+    const point={pointerType:'touch',pointerId:2,clientX:box.x+230,clientY:box.y+90};
+    const swipe=async()=>{
+      await title.dispatchEvent('pointerdown',point);
+      await title.dispatchEvent('pointerup',{...point,clientX:point.clientX-100});
+    };
+    const before=await image.getAttribute('data-photo-file-id');
+    await swipe();
+    assert.notEqual(await image.getAttribute('data-photo-file-id'),before);
+    // Some browsers follow a swipe with a compatibility click. Others emit none.
+    await title.dispatchEvent('click',{detail:1});
+    assert.equal(await p.isVisible('#productDialog[open]'),false,'swiping must not open the gallery');
+    await swipe();
+    const selected=await image.getAttribute('data-photo-file-id');
+    await title.tap();
+    await settle(p);
+    assert.ok(await p.isVisible('#productDialog[open]'),'the next independent tap must open the gallery');
+    assert.equal(await p.getAttribute('#dialogImage','data-photo-file-id'),selected);
+    console.log('Swipe, compatibility click and immediate title tap passed');
+  }finally{await close()}
+}
 async function middleCover(browser,width,height){
   const item={...lot('K6533',[[1,68,300,145]]),name:'Golden Roots',images:[],videos:[],
     thumbnailSource:'first-image',thumbnailFileId:'photo1',
@@ -182,9 +209,12 @@ async function run(browser,width,height){
 }
 (async()=>{
   const browser=await pw[process.argv[2]||'chromium'].launch();
-  try{for(const [w,h] of [[390,844],[1440,900]]){
-    await middleCover(browser,w,h);
-    await run(browser,w,h);
-  }}
+  try{
+    await swipeThenTap(browser);
+    for(const [w,h] of [[390,844],[1440,900]]){
+      await middleCover(browser,w,h);
+      await run(browser,w,h);
+    }
+  }
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

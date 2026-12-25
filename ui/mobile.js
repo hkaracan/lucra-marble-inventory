@@ -321,7 +321,7 @@
 
   // Card swipes reuse the existing catalogue photo navigation.
   let swipe;
-  let suppressClickUntil = 0;
+  let swipedCard = null;
   const gridNode = $('#productGrid');
   let browseReturn, openingCard;
   const galleryResume = new Map();
@@ -448,6 +448,8 @@
     else if (changed) {clearTimeout(toastTimer);if(toast.matches(':popover-open'))toast.hidePopover();undoSelection=null;}
   };
   gridNode.addEventListener('pointerdown', event => {
+    // A new press is a separate gesture, even immediately after a swipe.
+    swipedCard = null;
     if (!mobile.matches || event.pointerType === 'mouse' || event.target.closest('button')) return;
     const card = event.target.closest('.card');
     const image = card?.querySelector('.card-image');
@@ -468,12 +470,15 @@
     const product = products.find(item => productKey(item) === card.dataset.productId);
     if (product && catalogCardImages(product).length > 1) {
       updateCatalogCardImage(card, product, dx < 0 ? 1 : -1);
-      suppressClickUntil = performance.now() + 500;
+      swipedCard = card;
     }
   });
-  gridNode.addEventListener('pointercancel', () => {swipe = null;});
+  gridNode.addEventListener('pointercancel', () => {swipe = null; swipedCard = null;});
   gridNode.addEventListener('click', event => {
-    if (performance.now() < suppressClickUntil && !event.target.closest('button')) {
+    // Ignore only the pointer click synthesized by this swipe. Keyboard clicks have detail 0.
+    const card = swipedCard;
+    swipedCard = null;
+    if (card && event.detail > 0 && card.contains(event.target) && !event.target.closest('button')) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }

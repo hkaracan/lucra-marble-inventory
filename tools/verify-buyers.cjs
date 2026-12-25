@@ -225,6 +225,9 @@ async function sizesAndSharing(browser,engine,width) {
   await p.click('#technicalDetails summary');
   assert.match(await p.innerText('#dialogVisualTags'),/Base · Grey/);
   assert.match(await p.innerText('#dialogVisualTags'),/Veins · Gold/);
+  // Start on A even when the catalogue cover is B. The sharing checks remove B later.
+  if(await p.getAttribute('#dialogImage','data-photo-file-id')==='K5080-B')await p.click('#nextImage');
+  assert.equal(await p.getAttribute('#dialogImage','data-photo-file-id'),'K5080-A');
   await p.click('#nextImage');
   await checkSize(p,engine+'-'+width+'-fit-lot');
   await p.click('#sharePhoto');
@@ -426,18 +429,18 @@ async function touchAndStaff(browser,engine) {
   const box=await p.locator('.card-image').boundingBox();
   const photo=()=>p.getAttribute('.card-image img','data-photo-file-id');
   const pointer={pointerType:'touch',pointerId:3,clientX:box.x+box.width*.8,clientY:box.y+box.height/2};
-  assert.equal(await photo(),'K5080-A');
+  const initialPhoto=await photo();
   await p.dispatchEvent('.card-image','pointerdown',pointer);
   await p.dispatchEvent('.card-image','pointerup',{...pointer,clientX:box.x+10});
-  await p.dispatchEvent('.card-product-link','click');
-  assert.equal(await photo(),'K5080-B');
+  await p.dispatchEvent('.card-product-link','click',{detail:1});
+  assert.equal(await p.locator('dialog[open]').count(),0);
+  assert.deepEqual([initialPhoto,await photo()].sort(),['K5080-A','K5080-B']);
   await p.tap('.preview-photo-position');
-  assert.equal(await photo(),'K5080-A');
+  assert.equal(await photo(),initialPhoto);
   await p.tap('.card-collection-toggle');
   assert.equal(await p.getAttribute('.card-collection-toggle','aria-pressed'),'true');
   assert.equal(await p.locator('dialog[open]').count(),0);
-  await p.waitForTimeout(510);
-  await p.click('.card-product-link');
+  await p.tap('.card-product-link');
   await p.click('#galleryZoom');
   assert.ok(await p.isVisible('#dialogImage.zoomed'));
   await p.click('#galleryZoom');
