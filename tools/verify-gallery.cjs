@@ -12,6 +12,32 @@ function fixture(){
     name:'White Marble',dimensions:[],packingList:'fixture',images,
     extraImages:[{fileId:'edge',name:'Edge.jpg',label:'Edge'}],videos:[{fileId:'video',name:'Movie'}]}]};
 }
+async function middleCover(browser,width,height){
+  const item={...lot('K6533',[[1,68,300,145]]),name:'Golden Roots',images:[],videos:[],
+    thumbnailSource:'first-image',thumbnailFileId:'photo1',
+    extraImages:Array.from({length:68},(_,i)=>({fileId:'photo'+(i+1),name:'K6533 - '+(i+1)+'.jpeg'}))};
+  // Install the media handler on a single-photo fixture before loading the group.
+  const stock={products:[{...item,extraImages:item.extraImages.slice(0,1)}]};
+  const {page:p,close}=await open(browser,width,height,'',stock);
+  try{
+    const seen=[];
+    await p.route('**/api/media?*',r=>{
+      const id=new URL(r.request().url()).searchParams.get('id');
+      seen.push(id);
+      if(id==='photo34')return r.fulfill({status:404});
+      const w=id==='photo35'?50:160;
+      return r.fulfill({contentType:'image/svg+xml',body:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="100"/>`});
+    });
+    stock.products=[item];
+    await p.reload();
+    await p.waitForSelector('.card img.loaded[data-photo-file-id="photo36"]');
+    assert.equal(seen[0],'photo35');
+    assert.ok(seen.includes('photo34')&&!seen.includes('photo1'));
+    await p.click('.card-product-link');
+    await p.waitForSelector('#productDialog[open] img[data-photo-file-id="photo36"]');
+    console.log('Portrait middle cover and missing neighbour',width);
+  }finally{await close()}
+}
 async function run(browser,width,height){
   const stock=fixture();
   const {page:p,close}=await open(browser,width,height,'',stock);
@@ -131,6 +157,9 @@ async function run(browser,width,height){
 }
 (async()=>{
   const browser=await pw[process.argv[2]||'chromium'].launch();
-  try{for(const [w,h] of [[390,844],[1440,900]])await run(browser,w,h)}
+  try{for(const [w,h] of [[390,844],[1440,900]]){
+    await middleCover(browser,w,h);
+    await run(browser,w,h);
+  }}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

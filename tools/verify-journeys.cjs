@@ -516,8 +516,12 @@ async function statusChecks(browser,width) {
   assert.match(await p.locator('.card').last().innerText(),/In production/);
   await p.fill('#searchInput','Euromosa Garden');
   await p.locator('#searchInput').blur();
-  assert.equal(await p.locator('.card').count(),2);
-  assert.match(await p.locator('.card').first().innerText(),/K5955/);
+  const gardens=customerLots.filter(lot=>/euromosa\s+garden/i.test(lot.name));
+  assert.equal(await p.locator('.card').count(),gardens.length);
+  assert.equal(await p.locator('.card .status-badge.reserved').count(),gardens.filter(lot=>lot.reserved).length);
+  // Newer reservations can precede K5955 under "newest". Production stays last.
+  assert.equal(await p.locator('.card').filter({hasText:'K5955'}).count(),1);
+  assert.match(await p.locator('.card').last().innerText(),/In production/);
   for(const status of ['production','available']) {
     if(!await p.locator('[data-filter='+status+']').isVisible())await p.click('#advancedFiltersToggle');
     if(!await p.isVisible('[data-filter='+status+']'))await p.click('.drawer-other > summary');

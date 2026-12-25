@@ -176,17 +176,46 @@ function visualTagLabel(value){return language==='tr' ? visualTagTranslations[va
 function countLabel(count,singularKey,pluralKey=singularKey){const value=Number(count)||0;return `${value} ${value===1?t(singularKey):t(pluralKey)}`}
 function setMetaContent(selector,content){const element=document.querySelector(selector);if(element)element.setAttribute('content',content)}
 function thumbnailNameStem(value){return String(value||'').replace(/\.[^.]+$/,'').trim().replace(/[\s_-]+/g,'').toLowerCase()}
-function productThumbnailImage(product){
+// Count each slab or bundle once, leaving gallery order and labels intact.
+function coverSequence(images,code){
+  const slabs=images.filter(image=>image.type==='slab');
+  const byNumber=new Map();
+  for(const image of slabs.length?slabs:images){
+    let number;
+    if(slabs.length){
+      number=image.label;
+    }else{
+      // Some folders only have extra views, e.g. "K6533 - 35.jpeg".
+      // Accept numbered sequences, never "K6533 - BM01" or detail shots.
+      const stem=(image.name||image.label||'').replace(/\.[^.]+$/,'').trim();
+      const match=stem.match(/^(?:([a-z]+\d+)\s*[-_]\s*|bundle\s+)?(\d+)(?:\s*\(.*\)|_\d+)?$/i);
+      if(!match || (match[1] && code && match[1].toUpperCase()!==code.toUpperCase()))continue;
+      number=match[2];
+    }
+    if(/^\d+$/.test(number) && !byNumber.has(Number(number)))byNumber.set(Number(number),image);
+  }
+  if(!byNumber.size)return slabs;
+  return [...byNumber.keys()].sort((a,b)=>a-b).map(n=>byNumber.get(n));
+}
+function chooseThumbnail(product){
   const images=product?.images||[];
-  // A verified landscape replacement can supersede a named portrait cover.
   const synced=product?.thumbnailFileId && images.find(image=>image.fileId===product.thumbnailFileId);
-  if(synced && product.thumbnailSource==='landscape-slab')return synced;
+  if(synced && product.thumbnailSource==='landscape-slab')return {image:synced,source:product.thumbnailSource};
   const named=images.find(image=>['kapak','cover','thumbnail'].includes(thumbnailNameStem(image.name)));
-  if(named || synced)return named || synced;
-  const numberedSlabs=images.filter(image=>image.type==='slab'&&Number(image.label)>0);
-  const slabsAtOrAfterFive=numberedSlabs.filter(image=>Number(image.label)>=5).sort((a,b)=>Number(a.label)-Number(b.label));
-  const slabsBeforeFive=numberedSlabs.filter(image=>Number(image.label)<5).sort((a,b)=>Number(b.label)-Number(a.label));
-  return slabsAtOrAfterFive[0]||slabsBeforeFive[0]||images.find(image=>image.type==='slab')||images[0]||null;
+  if(named)return {image:named,source:'named'};
+  // Only replace automatic edge choices from the shared inventory feed.
+  if(synced && !['nearest-slab-5','first-slab','first-image'].includes(product.thumbnailSource)){
+    return {image:synced,source:product.thumbnailSource};
+  }
+  const isFifth=image=>image?.type==='slab' && Number(image.label)===5;
+  const fifth=isFifth(synced)?synced:images.find(isFifth);
+  if(fifth)return {image:fifth,source:'slab-5'};
+  const group=coverSequence(images,product?.code);
+  if(group.length)return {image:group[Math.floor(group.length/2)],source:'middle'};
+  return {image:synced||images[0]||null,source:product?.thumbnailSource};
+}
+function productThumbnailImage(product){
+  return chooseThumbnail(product).image;
 }
 function updateShareMetadata(product=null){
   const inventoryTitle=language==='tr'?'Stoktaki Mermer ve Doğal Taş Plakalar | Lucra Marble':'Marble & Natural Stone Slabs in Stock | Lucra Marble';
@@ -1679,9 +1708,11 @@ function updateCatalogCardImage(card,product,direction){
   if(images.length<2)return;
   const current=images.indexOf(catalogCardImage(product,images));
   const next=current<0 ? (direction>0?0:images.length-1) : (current+direction+images.length)%images.length;
-  const image=images[next];
   catalogImageIndexes.set(productKey(product),next);
   card.dataset.photoIndex=String(next);
+  showCardPhoto(card,product,images[next],images);
+}
+function showCardPhoto(card,product,image,images){
   const imageElement=card.querySelector('img[data-catalog-image]'),container=card.querySelector('.card-image');
   if(!imageElement||!container)return;
   container.classList.remove('image-error','image-contained');
@@ -1693,10 +1724,38 @@ function updateCatalogCardImage(card,product,direction){
   if(image.thumbSrc)imageElement.srcset=`${image.thumbSrc} 700w, ${image.src} 1400w`;
   else imageElement.removeAttribute('srcset');
   imageElement.src=image.thumbSrc||image.src;
-  imageElement.alt=`${product.name} · ${galleryImageLabel(image)||galleryPhotoPosition(next+1,images.length)}`;
+  imageElement.alt=`${product.name} · ${galleryImageLabel(image)||galleryPhotoPosition(images.indexOf(image)+1,images.length)}`;
   const position=card.querySelector('.catalog-image-position');
   if(position)position.textContent=catalogImagePosition(product,image,images);
   grid.dispatchEvent(new CustomEvent('catalogue-photo',{detail:card}));
+}
+
+// The sync checks the original cover. Only probe neighbours if a new middle
+// photo actually fails or loads vertically. Never replace a buyer's selection.
+const checkedMiddleCovers=new WeakSet();
+async function tryMiddleNeighbours(element){
+  const card=element.closest('.card'),lot=cardProducts.get(card);
+  if(lot?.thumbnailSource!=='middle' || checkedMiddleCovers.has(lot))return;
+  const untouched=()=>element.isConnected && !catalogImageIndexes.has(productKey(lot)) &&
+    element.dataset.photoFileId===lot.thumbnailFileId;
+  if(!untouched())return;
+  checkedMiddleCovers.add(lot);
+  const group=coverSequence(lot.images,lot.code),mid=Math.floor(group.length/2);
+  for(const step of [-1,1,-2,2]){
+    const photo=group[mid+step];
+    if(!photo?.thumbSrc)continue;
+    if(!untouched())return;
+    const probe=new Image();
+    probe.src=photo.thumbSrc;
+    try{await probe.decode()}catch{continue}
+    if(probe.naturalWidth<=probe.naturalHeight)continue;
+    if(!untouched())return;
+    lot.thumbnailFileId=photo.fileId;
+    lot.thumbnailLabel=photo.label;
+    lot.thumbnailSource='landscape-slab';
+    showCardPhoto(card,lot,photo,catalogSlabImages(lot));
+    return;
+  }
 }
 
 function setCatalogStatusFilter(value){
@@ -2046,6 +2105,7 @@ for(const type of ['load','error']){
     if(!image.matches?.('img[data-photo-file-id]'))return;
     const mark=type==='load'?markPhotoVerified:markPhotoBroken;
     mark(image.dataset.productId,image.dataset.photoFileId);
+    if(type==='error'||image.naturalHeight>image.naturalWidth)tryMiddleNeighbours(image);
   },true);
 }
 grid.addEventListener('click',event=>{
@@ -2576,8 +2636,8 @@ function normalizeLiveProduct(p,i){
     return {...imageSources(image.fileId),fileId:image.fileId,name:image.name,label,type:'extra'};
   });
   const images=[...slabImages,...extras],normalizedProduct={...p,materialCategory:window.LucraMaterials.category(p),pcs:listedSlabCount(p),name:displayName,code:displayCode,size:p.dimensions?.length?(p.dimensions.length===1?p.dimensions[0]:`${p.dimensions[0]} + ${p.dimensions.length-1} sizes`):'See packing list',images,slabImageCount:slabImages.length,extraImageCount:extras.length,stone:stones[i%stones.length],media:[slabImages.length?countLabel(slabImages.length,'slabPhoto','slabPhotos'):null,extras.length?countLabel(extras.length,'extraView','extraViews'):null,p.videos?.length?countLabel(p.videos.length,'video','videos'):null].filter(Boolean).join(' · ')};
-  const thumbnail=productThumbnailImage(normalizedProduct);
-  return {...normalizedProduct,thumbnailFileId:thumbnail?.fileId||null,thumbnailLabel:thumbnail?.label||null};
+  const {image,source}=chooseThumbnail(normalizedProduct);
+  return {...normalizedProduct,thumbnailFileId:image?.fileId||null,thumbnailLabel:image?.label||null,thumbnailSource:source};
 }
 
 function syncSummary(data){
