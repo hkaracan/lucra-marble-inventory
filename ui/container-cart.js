@@ -338,8 +338,13 @@
       hideNotice();
       reload();
       const units=unitsFor(id,lot);
-      const message = !units[0]?.kg || !units[0].length ? 'Packing details needed'
-        : qty(id) >= units.length && !core.needsReservedConfirmation(state, id, lot) ? 'All bundles selected' : '';
+      const missingPacking = !units[0]?.kg || !units[0].length;
+      const {say}=LucraReview;
+      const packingMessage = lot.reserved
+        ? say('Reserved · Not added. Ask Sales about packing.','Rezerve · Eklenmedi. Paketlemeyi satış ekibine sorun.')
+        : say('Packing details needed','Paketleme bilgileri gerekli');
+      const message = missingPacking ? packingMessage
+        : qty(id) >= units.length && !core.needsReservedConfirmation(state, id, lot) ? say('All bundles selected','Tüm bandıllar seçildi') : '';
       if (message) return summary.issue(add, message);
       if(core.needsReservedConfirmation(state,id,lot) && !await confirmReservedLot(lot))return;
       change(id, null, { control: add, delta: 1, includeReserved: Boolean(lot.reserved) });

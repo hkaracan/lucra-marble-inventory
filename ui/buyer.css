@@ -127,7 +127,11 @@ body #productGrid .card .card-image img {object-fit:cover}
 body #productGrid .card .card-image.image-contained img {object-fit:contain}
 #productGrid .card-image .catalog-image-nav {width:44px;height:44px;background:radial-gradient(circle,#142839d9 52%,transparent 55%);box-shadow:none;border:none;color:white;font-size:23px}
 @media (hover:hover) and (pointer:fine) {
-  #productGrid .card:not(:hover):not(:focus-within) .catalog-image-nav {opacity:0;pointer-events:none}
+  #productGrid .card:not(:hover):not(:has(:focus-visible)) .catalog-image-nav {opacity:0;pointer-events:none}
+  @media not (any-pointer:coarse) {
+    #productGrid .card:not(:hover):not(:has(:focus-visible)) .card-image
+      :is(.card-collection-toggle[aria-pressed=false],.photo-add:not([data-planned])) {opacity:0}
+  }
 }
 body #productGrid .card .card-image :is(.preview-photo-position,.catalog-image-position) {
   left:10px;right:auto;bottom:9px;transform:none;color:white;background:#142839dc;
@@ -228,6 +232,10 @@ body #productGrid .partial-title {grid-column:1/-1;font:600 17px/1.35 Manrope,"D
   #colourOptions .colour-choice i {width:20px;height:20px}
   #previewFilters #colourOptions .vein-option {flex-direction:row;justify-content:flex-start;padding:0;font:500 14px "DM Sans",Arial,sans-serif}
   #sharePhoto {position:static;margin:8px;align-self:center;background:var(--buyer-ink)}
+  /* Leave room for the translated Share button and the container control. */
+  #productDialog .gallery:has(#sharePhoto:not([hidden])) #galleryCount {
+    left:calc(65% - 26px);max-width:calc(70% - 68px);white-space:normal;text-wrap:balance;overflow-wrap:anywhere
+  }
   #productDialog .gallery:has(#sharePhoto:not([hidden])) #sharePhoto {position:absolute;left:4px;bottom:4px;margin:0;max-width:30%;line-height:1.1;padding:4px 6px;font-size:12px}
 }
 @media(max-width:720px) {

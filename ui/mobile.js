@@ -257,7 +257,7 @@
     }
     const product = cardProducts.get(card);
     if (!product) return;
-    const images = catalogSlabImages(product);
+    const images = catalogCardImages(product);
     if (images.length < 2) return;
     let position = card.querySelector('.preview-photo-position');
     if (!position) {
@@ -268,7 +268,7 @@
       position.setAttribute('aria-live', 'polite');
       card.querySelector('.card-image').append(position);
     }
-    setText(position, catalogImagePosition(product,catalogCardImage(product,images),images));
+    setText(position, catalogImagePosition(product,catalogCardImage(product,images)));
     position.setAttribute('aria-label', (language==='tr'?'Sonraki fotoğraf':'Next photo')+' · '+product.name+' · '+position.textContent);
   }
   // A photo swipe, quantity change or favourite should never rescan the entire grid.
@@ -466,7 +466,7 @@
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     const card = start.image.closest('.card');
     const product = products.find(item => productKey(item) === card.dataset.productId);
-    if (product && catalogSlabImages(product).length > 1) {
+    if (product && catalogCardImages(product).length > 1) {
       updateCatalogCardImage(card, product, dx < 0 ? 1 : -1);
       suppressClickUntil = performance.now() + 500;
     }

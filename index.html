@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=ux-13" />
+  <link rel="stylesheet" href="styles.css?v=b38cd1707ba4" />
   <link rel="stylesheet" href="ui/mobile.css?v=068b8f874ed7" />
 <script src="ui/layout-choice.js?v=ba8628f90666"></script>
   <link rel="stylesheet" href="ui/qr-labels.css?v=1">
@@ -36,13 +36,13 @@
   <link rel="stylesheet" href="ui/my-list.css?v=90b717cbfd66">
   <link rel="stylesheet" href="ui/lot-tags.css?v=36d97bcb8576">
   <link rel="stylesheet" href="ui/container-summary.css?v=a7e59e43a1cc">
-  <link rel="stylesheet" href="ui/buyer.css?v=31ba2e8a75f4">
+  <link rel="stylesheet" href="ui/buyer.css?v=8312dc4e6934">
   <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
   <link rel="stylesheet" href="ui/filter-drawer.css?v=3ae0025d0558">
   <link rel="stylesheet" href="ui/buyer-review.css?v=5003936a8433">
   <link rel="stylesheet" href="ui/projects.css?v=1842a1b5dfb1">
   <link rel="stylesheet" href="ui/results.css?v=8583314c7d11">
-  <link rel="stylesheet" href="ui/gallery-browser.css?v=53bb9e26074f">
+  <link rel="stylesheet" href="ui/gallery-browser.css?v=3502402ee264">
   <link rel="stylesheet" href="ui/lot-discovery.css?v=9e340ca61f36">
   <link rel="stylesheet" href="ui/container-preview.css?v=51e81ed22e0d">
 </head>
@@ -350,6 +350,7 @@
               <span id="jumpCaption" aria-hidden="true"></span>
             </label>
           </div>
+          <div id="photoAvailability" hidden></div>
           <div id="pickStatus" role="status" hidden></div>
         </div>
       </div>
@@ -473,18 +474,19 @@
   <script src="ui/sizing.js?v=86f2baa922f8"></script>
   <script src="ui/lot-metadata.js?v=eb51e3208cf7"></script>
   <script src="ui/lot-tags.js?v=7443e465c791"></script>
-  <script src="ui/inventory-statistics.js?v=b16f15fcc5ff"></script>
+  <script src="ui/catalogue-photos.js?v=dbec2db064a8"></script>
+  <script src="ui/inventory-statistics.js?v=d57188a4e479"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
   <script src="ui/project-store.js?v=457e626b46ff"></script>
   <script src="ui/container-core.js?v=685878759829"></script>
   <script src="ui/container-display.js?v=9a2ec0be0cd1"></script>
   <script src="ui/container-summary.js?v=5693591ee24a"></script>
-  <script src="ui/container-cart.js?v=993c04a198bf"></script>
+  <script src="ui/container-cart.js?v=90ac58fc1557"></script>
   <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
   <script src="ui/inventory-search.js?v=0e86a0fbfd3a"></script>
   <script src="ui/buyer-needs.js?v=3b0063bd77fd"></script>
   <script src="ui/bundle-review.js?v=e8085cfa6c91"></script>
-  <script src="app.js?v=24ddaabaea6c"></script>
+  <script src="app.js?v=9e11c4b41657"></script>
   <dialog id="photoIndex" aria-labelledby="photoIndexTitle" aria-describedby="photoIndexHelp">
     <div class="photo-heading">
       <div><h2 id="photoIndexTitle"></h2><p id="photoIndexHelp"></p></div>
@@ -495,7 +497,7 @@
     <div id="photoFeedback" role="status"></div>
   </dialog>
   <script src="ui/slab-preferences.js?v=415f96396b13"></script>
-  <script src="ui/gallery-browser.js?v=4e2d0b9dbb3e"></script>
+  <script src="ui/gallery-browser.js?v=103ddf33d2ea"></script>
   <script src="ui/categories.js?v=2ffb03416b1b"></script>
   <script src="ui/container-selection.js?v=a7ceb52ab11b"></script>
   <script src="ui/container-links.js?v=9c4a43c8c60d"></script>
@@ -518,8 +520,8 @@
     <header class="preview-sheet-head"><button type="button" data-preview-close aria-label="Close My List">×</button><h2 id="previewListTitle">My List</h2></header>
     <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the bookmark on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
-  <script src="ui/mobile.js?v=31b86c77931a"></script>
-  <script src="ui/browsing.js?v=f9af719853bf"></script>
+  <script src="ui/mobile.js?v=d7d1898108bc"></script>
+  <script src="ui/browsing.js?v=14aa7009f500"></script>
   <script src="ui/list-comparison.js?v=fa3f10fee1ab"></script>
   <script src="ui/reliability.js?v=403bb7caa69e"></script>
 

@@ -164,7 +164,7 @@
     write(browsingKey, {
       fields:Object.fromEntries(controlIds.map(id => [id, $('#' + id).value])),
       status:currentFilter, colours:colourState(),
-      photos:[...catalogImageIndexes].map(([key, index]) => ({key, fileId:catalogSlabImages(products.find(product => productKey(product) === key) || {})[index]?.fileId, index})),
+      photos:[...catalogImageIndexes].map(([key, index]) => ({key, fileId:catalogCardImages(products.find(product => productKey(product) === key) || {})[index]?.fileId, index})),
     });
   }
   // Restore once, after the facet options exist but before building any cards.
@@ -181,7 +181,7 @@
     (saved.photos || []).forEach(entry => {
       const product = products.find(item => productKey(item) === entry.key);
       if (!product) return;
-      const images = catalogSlabImages(product);
+      const images = catalogCardImages(product);
       const matching = entry.fileId ? images.findIndex(image => image.fileId === entry.fileId) : entry.index;
       if (Number.isInteger(matching) && matching >= 0 && matching < images.length) catalogImageIndexes.set(entry.key, matching);
     });

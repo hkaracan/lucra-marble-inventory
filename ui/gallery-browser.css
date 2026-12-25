@@ -18,7 +18,9 @@
 #productDialog #preferPhoto[aria-pressed=true],#photoIndex [data-pick][aria-pressed=true]{background:#e2f4ee;color:#006154}
 #preferPhoto[aria-pressed=true] svg,#photoIndex [data-pick][aria-pressed=true] svg{fill:currentColor}
 #pickStatus,#photoFeedback{font-size:13px;color:#006458;line-height:1.4;font-weight:600}
-#pickStatus{flex-basis:100%;text-align:center}
+#pickStatus,#photoAvailability{flex-basis:100%;text-align:center}
+#photoAvailability{font:500 13px/1.4 "DM Sans",sans-serif;color:#42576a;text-wrap:balance}
+.gallery-focus #photoAvailability{color:#e4edf4}
 .gallery-focus #pickStatus{color:#b9eee4}
 #photoIndex{padding:0;width:min(94vw,1000px);max-width:100vw;max-height:94dvh;
   border:none;border-radius:18px;color:#172e46;background:#fff;margin:auto}

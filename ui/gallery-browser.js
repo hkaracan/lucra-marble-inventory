@@ -4,7 +4,7 @@
   const indexDialog=$('photoIndex'), grid=$('photoGrid'), filters=$('photoFilters');
   const browse=$('browsePhotos'), prefer=$('preferPhoto'), feedback=$('photoFeedback');
   const say=(en,tr)=>language==='tr'?tr:en;
-  const titles=()=>({slab:say('Slabs','Plakalar'),extra:say('Extra views','Ek görseller'),saved:say('Preferred','Tercihler')});
+  const titles=()=>({slab:t('gallerySlabs'),extra:say('Extra views','Ek görseller'),saved:say('Preferred','Tercihler')});
   const heart='<svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21 3.7 12.4C-2 5.9 6.8-.7 12 6.1 17.2-.7 26 5.9 20.3 12.4Z"/></svg>';
   const key=window.LucraProjects?.keys.photos||'lucraPhotoPreferences.v1:'+location.pathname.replace(/index\.html$/,'');
   const local=()=>!sharedCollectionActive && !salesUnlocked && !document.body.classList.contains('sales-mode');
@@ -57,6 +57,11 @@
       option.className='quote-picks';
       option.innerHTML='<input type="checkbox" data-include-picks checked><span></span>';
       option.lastChild.textContent=say('Include in quote · ','Teklife ekle · ')+describe(valid);
+      if(photoNotice(lot)){
+        const note=document.createElement('small');
+        note.textContent=say('Sales will need to confirm the pictured slabs.','Görsellerdeki plakalar için satış ekibinin teyidi gerekir.');
+        option.lastChild.append(document.createElement('br'),note);
+      }
       host.append(option);
     }
     if(stale.length){
@@ -81,6 +86,19 @@
     });
     host.append(button);
   }
+  function photoNotice(lot){
+    if (!lot.images.length) return '';
+    if (lot.sold) return say('Sold. Photos for reference only.','Satıldı. Fotoğraflar yalnızca referans içindir.');
+    const listed=lot.pcs==null?'':say(lot.pcs+' '+(lot.pcs===1?'slab':'slabs')+' listed. ',lot.pcs+' plaka listeleniyor. ');
+    if (lot.reserved) return say('Reserved · ','Rezerve · ')+listed+
+      say('Confirm specific slabs with Sales.','Plaka seçiminizi satış ekibiyle teyit edin.');
+    if (lot.inProduction || lot.upcoming || lot.pcs == null)
+      return say('Ask Sales which slabs are available.','Mevcut plakaları satış ekibine sorun.');
+    if (lot.slabImageCount > lot.pcs)
+      return listed+say('Ask Sales which photos match current stock.',
+        'Güncel stoktaki plakaların fotoğraflarını satış ekibine sorun.');
+    return '';
+  }
   function update(section){
     const lot=currentProduct, image=section==='video'?null:lot.images[imageIndex];
     const ref=reference(image), {valid,stale}=choices(lot);
@@ -96,6 +114,9 @@
     prefer.innerHTML=heart+'<span>'+escapeHtml(action)+'</span>';
     prefer.setAttribute('aria-pressed',String(!!chosen));
     prefer.setAttribute('aria-label',chosen?say('Remove preference for '+noun,'Tercihi kaldır · '+noun):action);
+    const availability=$('photoAvailability');
+    availability.textContent=image?photoNotice(lot):'';
+    availability.hidden=!availability.textContent;
     const status=$('pickStatus');
     status.textContent=stale.length?say('Some preferences need review. Open All photos.','Bazı tercihleri kontrol edin. Fotoğrafları açın.'):
       !ref && image && enabled?say('Photo ID unavailable.','Fotoğraf kimliği bulunamadı.'):
@@ -217,10 +238,11 @@
     group=type;
     const lot=currentProduct;
     $('photoIndexTitle').textContent=lot.name+' · '+lot.code;
-    $('photoIndexHelp').textContent=canPick(lot)?
-      say('Open a photo or tap the heart to save a preference. This does not reserve stock.',
-          'Fotoğrafı açın veya kalbe dokunarak tercihinizi kaydedin. Bu işlem rezervasyon yapmaz.'):
+    const instruction=canPick(lot)?
+      say('The heart saves a preference without reserving a slab.',
+          'Kalp simgesi tercihinizi kaydeder. Rezervasyon yapmaz.'):
       say('Select a photo to open it.','Görüntülemek için bir fotoğraf seçin.');
+    $('photoIndexHelp').textContent=[photoNotice(lot),instruction].filter(Boolean).join(' ');
     $('closePhotoIndex').setAttribute('aria-label',say('Close photo index','Fotoğraf dizinini kapat'));
     filters.setAttribute('aria-label',say('Photo groups','Fotoğraf grupları'));
     filters.replaceChildren();feedback.textContent='';

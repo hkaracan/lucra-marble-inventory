@@ -33,8 +33,31 @@ async function middleCover(browser,width,height){
     await p.waitForSelector('.card img.loaded[data-photo-file-id="photo36"]');
     assert.equal(seen[0],'photo35');
     assert.ok(seen.includes('photo34')&&!seen.includes('photo1'));
+    assert.match(await p.innerText('#stockSummaryLabel'),/68 slab photos/);
+    const card=p.locator('.card-image');
+    const save=card.locator('.card-collection-toggle'), cart=card.locator('.photo-add');
+    const opacity=el=>el.evaluate(node=>Number(getComputedStyle(node).opacity));
+    const desktop=width>1024;
+    await p.mouse.move(0,0);
+    for(const button of [save,cart])assert.equal(await opacity(button),desktop?0:1);
+    assert.equal(await card.locator('.catalog-image-nav').count(),2);
+    if(desktop){
+      await p.locator('.card').hover();
+      for(const button of [save,cart])assert.equal(await opacity(button),1);
+      await card.locator('.catalog-image-nav.next').click();
+      assert.equal(await card.locator('img').getAttribute('data-photo-file-id'),'photo37');
+      await card.locator('.catalog-image-nav.prev').click();
+      await save.click();
+      await p.mouse.move(0,0);
+      assert.equal(await opacity(save),1);
+      assert.equal(await opacity(cart),0);
+      await p.keyboard.press('Tab');
+      await save.focus();
+      assert.equal(await opacity(cart),1);
+    }
     await p.click('.card-product-link');
     await p.waitForSelector('#productDialog[open] img[data-photo-file-id="photo36"]');
+    assert.equal(await p.innerText('#preferPhoto'),'Prefer photo');
     console.log('Portrait middle cover and missing neighbour',width);
   }finally{await close()}
 }
@@ -60,8 +83,10 @@ async function run(browser,width,height){
     });
     await click('.card-product-link');await settle(p);
     await checkSize(p,'gallery-'+width);
+    assert.match(await p.innerText('#photoAvailability'),/20 slabs listed/);
     const before=large.size;
     await click('#browsePhotos');await settle(p);
+    assert.match(await p.innerText('#photoIndexHelp'),/match current stock/);
     const grid=p.locator('#photoGrid');
     assert.equal(await grid.locator('[data-view]').count(),153);
     assert.ok(await grid.locator('img[data-src]').count()>40);
