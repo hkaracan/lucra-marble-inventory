@@ -70,6 +70,29 @@ test('the next bundle and a bulk preview cannot reuse an assigned source',()=>{
   assert.ok(!remaining.some(u=>u.ref===first.shipment.selected.get(id)[0].ref));
   assert.equal(core.candidate(product,product.listNeeds,remaining,[()=>true],0).facts.state,'incompatible');
 });
+test('other use is opt-in per lot and applies only to new incompatible bundles',()=>{
+  const stock=core.indexLots([roots,lot('B',[[1,6,280,175]])]);
+  for(const product of stock.values())product.listNeeds=[300,190];
+  const id='drive-K5080';
+  const base=selection.preview(core.restoreDraft(),stock,new Map([[id,1]])).state;
+  const before=structuredClone(base);
+  const result=selection.preview(base,stock,new Map([[id,2],['drive-B',1]]),new Set([id]));
+  assert.deepEqual(base,before);
+  assert.deepEqual(result.blocked.map(row=>row.id),['drive-B']);
+  assert.equal(result.review.length,0);
+  assert.deepEqual(result.state.lots[0].otherUse,[[2,2],[3,3]]);
+  const counts=core.loadFacts(result.state,result.shipment,stock);
+  assert.deepEqual([counts.placed,counts.matched,counts.otherUse,counts.alternatives,counts.unknown],[24,4,20,0,0]);
+  const state=core.restoreDraft(JSON.stringify(result.state));
+  core.setQuantity(state,id,stock.get(id),2);
+  assert.deepEqual(state.lots[0].otherUse,[[2,2]]);
+  core.setQuantity(state,id,stock.get(id),3);
+  const again=core.loadFacts(state,core.planShipment(state,stock),stock);
+  assert.deepEqual([again.matched,again.otherUse,again.alternatives],[4,10,10]);
+  assert.ok(core.bundleDecision(state.lots[0],stock.get(id),{number:2,slabs:8,repack:true}).rank);
+  state.containers[0].limit=200;
+  assert.equal(core.loadFacts(state,core.planShipment(state,stock),stock).otherUse,0);
+});
 test('prefer eligible stock here over another container or a provisional unit',()=>{
   const provisional={...unit,repack:true};
   const choice=core.candidate(stone,request,[provisional,unit],[()=>true,()=>true],1);

@@ -50,6 +50,7 @@
   let getRecords, records, ids, rawDraft, saved, existing, products, prepared;
   let target, preset, worker, fallbackTimer;
   let amounts = new Map();
+  const otherUse = new Set();
 
   function readDraft() {
     try { return localStorage.getItem(core.draftKey); }
@@ -100,8 +101,14 @@
       const lot=products.get(id);
       const blocked=prepared?.blocked?.find(r=>r.id===id);
       const units=prepared?.shipment?.selected.get(id)?.filter(u=>prepared.entering.includes(id+':'+u.number));
-      const details=LucraNeeds.report(lot,item?item.needs:lot?.listNeeds,units);
-      row.querySelector('[data-needs]').textContent=[details,blocked && blocked.slabs+LucraReview.say(' slabs excluded · request alternatives',' plaka hariç · alternatif iste'),
+      const main=units?.filter(u=>!core.isOtherUse(item,u.number));
+      const separate=(units||[]).reduce((sum,u)=>sum+(core.isOtherUse(item,u.number)?u.slabs:0),0);
+      const action=row.querySelector('[data-other-use]');
+      action.hidden=!blocked && !separate;
+      action.textContent=separate?LucraReview.say('Undo separate use','Ayrı kullanımı geri al'):LucraReview.say('Add for another use','Başka bir kullanım için ekle');
+      const details=(!separate || main.length) && LucraNeeds.report(lot,item?item.needs:lot?.listNeeds,main);
+      row.querySelector('[data-needs]').textContent=[details,separate && separate+LucraReview.say(' slabs for another use',' plaka başka kullanım için'),
+        blocked && blocked.slabs+LucraReview.say(' slabs excluded · request alternatives',' plaka hariç · alternatif iste'),
         prepared?.review?.some(u=>u.lotId===id) && LucraReview.weight(lot)].filter(Boolean).join(' · ');
     }
     const check=$('cbListReview'),box=check.querySelector('input');
@@ -141,7 +148,7 @@
     const state = base();
     const selected = [...amounts.values()].reduce((sum,count) => sum + count,0);
     const alreadySelected = state.lots.reduce((sum,lot) => sum + (lot.qty ?? products.get(lot.id)?.units.length ?? 0),0);
-    const runLocally = () => showResult(selection.preview(state,products,amounts),true);
+    const runLocally = () => showResult(selection.preview(state,products,amounts,otherUse),true);
     if (!selected || selected + alreadySelected <= 32) {
       runLocally();
       return;
@@ -156,7 +163,7 @@
     $('cbListConfirm').disabled = true;
     if (typeof Worker === 'function' && location.protocol !== 'file:') {
       try {
-        const calculation = new Worker('ui/container-selection-worker.js?v=d699bd7e4970');
+        const calculation = new Worker('ui/container-selection-worker.js?v=c0115a3d6635');
         worker = calculation;
         calculation.addEventListener('message',event => {
           if (worker !== calculation) return;
@@ -170,7 +177,7 @@
           fallbackTimer = setTimeout(runLocally,0);
         });
         const lots = new Map([...products].map(([id,{ units,reserved,sold,inProduction,upcoming,example,code,lines,pcs,sqm,thicknessMm,listNeeds }]) => [id,{ units,reserved,sold,inProduction,upcoming,example,code,lines,pcs,sqm,thicknessMm,listNeeds }]));
-        calculation.postMessage({ base:state,lots,amounts });
+        calculation.postMessage({ base:state,lots,amounts,otherUse });
         return;
       } catch { stopCalculation(); }
     }
@@ -199,6 +206,7 @@
   }
 
   function refreshRows() {
+    otherUse.clear();
     form.elements.cbListTarget.value = target === 'existing' ? 'existing' : 'separate';
     form.elements.cbListPreset.value = preset;
     rows.innerHTML = ids.map(id => {
@@ -216,7 +224,8 @@
       const value = preset === 'one' ? Math.min(1,max) : preset === 'all' ? max : Math.min(amounts.get(id) || 0,max);
       amounts.set(id,value);
       return `<div class="cb-list-lot" data-lot="${escape(id)}">
-        <span><strong>${name}</strong><small>${escape(reason)}</small><small data-needs></small></span>
+        <span><strong>${name}</strong><small>${escape(reason)}</small><small data-needs></small>
+          <button type="button" class="cb-link" data-other-use hidden></button></span>
         ${max ? `<div class="cb-list-stepper">
           <button type="button" aria-label="Remove one bundle from ${name}" data-bundle-step="-1">−</button>
           <input type="number" min="0" max="${max}" step="1" value="${value}" inputmode="numeric" required aria-label="Estimated bundles to add · ${name}">
@@ -249,6 +258,7 @@
     refreshRows();
   });
   function setAmount(input) {
+    otherUse.delete(input.closest('[data-lot]').dataset.lot);
     if (input.validity.valid) amounts.set(input.closest('[data-lot]').dataset.lot,Number(input.value));
     preset = 'custom';
     form.elements.cbListPreset.value = preset;
@@ -257,6 +267,13 @@
   }
   rows.addEventListener('input',event => { if (event.target.matches('input')) setAmount(event.target); });
   rows.addEventListener('click',event => {
+    const use=event.target.closest('[data-other-use]');
+    if(use){
+      const id=use.closest('[data-lot]').dataset.lot;
+      if(otherUse.has(id))otherUse.delete(id);else otherUse.add(id);
+      update();
+      return;
+    }
     const button = event.target.closest('[data-bundle-step]');
     if (!button) return;
     const input = button.parentElement.querySelector('input');

@@ -16,6 +16,8 @@ body .bundle-review small{color:#485f74;font-size:13px}
 body .bundle-review .bundle-condition{background:#f1f6f7;border-radius:10px;font-weight:550;padding:10px 12px}
 body .bundle-review .bundle-conflict{background:#fff5e6;color:#774318}
 body .bundle-review button[value=edit]{border-color:transparent;color:#006963}
+body .bundle-review button[value=other]{color:#006963;background:#f1f8f7;border-color:#92c7c1}
+body .bundle-review #otherUseHint{margin-top:-6px}
 @media(max-width:380px){body .requirements-editor{padding:16px}body .bundle-review footer button{flex:1 1 auto}}
 .bundle-review strong,.bundle-review h2{overflow-wrap:anywhere}
 html:has(.bundle-review[open],#contactOptions[open]){overflow:hidden}

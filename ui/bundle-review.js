@@ -30,6 +30,7 @@
     return [count,reason(f)].filter(Boolean).join(' · ');
   }
   function totals(f){
+    const other=f.otherUse && say(f.otherUse+' for another use',f.otherUse+' plaka başka kullanım için');
     const alternatives=f.alternatives && say(
       f.alternatives+' need alternatives (included in estimated weight)',
       f.alternatives+' plaka için alternatif gerekli (tahmini ağırlığa dahil)');
@@ -44,13 +45,13 @@
           pending.length+' bandıldaki '+f.unknown+' plaka için satış ekibinin teyidi gerekiyor'),
         pending.every(item=>item.reason==='membership') &&
           say('The lot measurements don’t show which slabs go in each bundle','Lot ölçüleri hangi plakanın hangi bandılda olduğunu göstermiyor'),
-        alternatives,
+        alternatives,other,
         f.unrestricted && say(f.unrestricted+' unrestricted',f.unrestricted+' ölçü koşulsuz')
       ].filter(Boolean).join('. ')+'.';
     }
     return [say(f.placed+' slabs planned',f.placed+' plaka planlandı'),
-      f.placed!==f.unrestricted && say(f.matched+' estimated matches',f.matched+' tahmini uygun'),
-      alternatives,
+      f.placed!==f.unrestricted+f.otherUse && say(f.matched+' estimated matches',f.matched+' tahmini uygun'),
+      alternatives,other,
       f.unrestricted && f.placed!==f.unrestricted && say(f.unrestricted+' unrestricted',f.unrestricted+' ölçü koşulsuz')].filter(Boolean).join(' · ');
   }
   function weight(lot){
@@ -85,9 +86,10 @@
     const facts=core.decision(lot,needs,unit,placement,target);
     return {state,shipment,entering,facts,unit,lot,id,needs};
   }
-  function review({facts:f,lot,unit},canEdit=true){
+  function review({facts:f,lot,unit,state,id},canEdit=true){
     const conflict=f.suitability==='incompatible';
     const pending=f.placement==='none';
+    const separate=conflict && !pending && (f.stock==='available' || f.stock==='reserved');
     const provisional=f.rank>0 || lot.reserved;
     if(!conflict && !provisional && (f.placement==='active' || !f.needs))return 'accept';
     if(lot.reserved && !f.rank && !f.needs)return 'accept'; // existing reserved confirmation
@@ -102,14 +104,24 @@
       provisional?say('Add provisionally','Teyit için ekle'):say('Confirm placement','Yerleşimi onayla');
     d.innerHTML='<form method="dialog"><h2 id="bundleReviewHeading">'+heading+'</h2><strong>'+escape(lotLabel(lot))+'</strong>'+
       '<p class="bundle-condition'+(conflict?' bundle-conflict':'')+'">'+escape([size(f.needs),summary(f)].filter(Boolean).join(' · '))+'</p>'+
-      '<p>'+escape([unit.slabs+say(' slabs',' plaka'),unit.sqm!=null && unit.sqm.toFixed(2)+' m²',unit.kg!=null && Math.round(unit.kg).toLocaleString('en-GB')+' kg',!conflict && target].filter(Boolean).join(' · '))+'</p>'+
+      '<p>'+escape([unit.slabs+say(' slabs',' plaka'),unit.sqm!=null && unit.sqm.toFixed(2)+' m²',unit.kg!=null && Math.round(unit.kg).toLocaleString('en-GB')+' kg',target].filter(Boolean).join(' · '))+'</p>'+
       '<small>'+escape(weight(lot))+'</small>'+
+      (separate?'<button value="other" aria-describedby="otherUseHint">'+say('Add for another use','Başka bir kullanım için ekle')+'</button>'+
+        '<small id="otherUseHint">'+say('Includes this bundle in the load and quote. Your requirements stay the same. It won’t count as a match.',
+        'Bandıl yüke ve teklife dahil edilir. Koşullarınız değişmez. Uygun plaka sayısına eklenmez.')+'</small>':'')+
       (canEdit && f.needs?'<button value="edit">'+say('Edit requirements','Koşulları düzenle')+'</button>':'')+
       (conflict?'<button value="enquire">'+say('Request a substitute without loading','Yüklemeden alternatif iste')+'</button>':'')+
       '<footer><button value="cancel" autofocus>'+say('Cancel','İptal')+'</button><button class="primary" value="'+(conflict?'find':'accept')+'">'+action+'</button></footer></form>';
     document.body.append(d);
     return new Promise(resolve=>{
-      d.onclose=()=>{d.remove();resolve(d.returnValue)};
+      d.onclose=()=>{
+        d.remove();
+        if(separate && d.returnValue==='other'){
+          const item=state.lots.find(i=>i.id===id);
+          core.setOtherUse(item,[...(item.otherUse||[]),[unit.number,unit.source]]);
+          resolve('accept');
+        }else resolve(d.returnValue);
+      };
       d.showModal();
     });
   }

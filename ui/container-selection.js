@@ -10,7 +10,7 @@
 
   function remaining(state, id, lot) {
     const existing=state.lots.find(item=>item.id===id);
-    return lot && !lot.reserved ? core.sources(lot,existing ? existing.needs : lot.listNeeds).length - core.quantity(state,id,lot) : 0;
+    return lot && !lot.reserved ? core.sources(lot,existing ? existing.needs : lot.listNeeds,existing?.packingSize).length - core.quantity(state,id,lot) : 0;
   }
 
   function summarize(units) {
@@ -25,7 +25,7 @@
     return result;
   }
 
-  function preview(base, products, amounts) {
+  function preview(base, products, amounts, otherUse=new Set()) {
     const state = core.restoreDraft(JSON.stringify(base));
     const ids = new Set(state.lots.map(lot => lot.id));
     const changes = [];
@@ -58,21 +58,27 @@
     const blocked=[];
     const reduced=new Map(amounts);
     for(const {id,lot,count} of changes){
-      const needs=state.lots.find(item=>item.id===id).needs;
+      const item=state.lots.find(item=>item.id===id);
+      const needs=item.needs;
       if(!needs)continue;
       const units=(shipment.selected.get(id)||[]).filter(isNew);
-      const stop=units.findIndex(u=>core.decision(lot,needs,u).suitability==='incompatible');
+      const conflicts=units.filter(u=>core.decision(lot,needs,u).suitability==='incompatible');
+      if(otherUse.has(id)){
+        core.setOtherUse(item,[...(item.otherUse||[]),...conflicts.map(u=>[u.number,u.source])]);
+        continue;
+      }
+      const stop=units.indexOf(conflicts[0]);
       if(stop<0)continue;
       reduced.set(id,stop);
       blocked.push({id,needs,slabs:summarize(units.slice(stop)).slabs,bundles:count-stop});
     }
     if(blocked.length){
-      const safe=preview(base,products,reduced);
+      const safe=preview(base,products,reduced,otherUse);
       return {...safe,state:safe.state||core.restoreDraft(JSON.stringify(base)),blocked:[...blocked,...(safe.blocked||[])]};
     }
     const review=selected.filter(u=>{
-      const needs=state.lots.find(item=>item.id===u.lotId).needs;
-      return core.decision(products.get(u.lotId),needs,u).rank>0;
+      const item=state.lots.find(item=>item.id===u.lotId);
+      return core.bundleDecision(item,products.get(u.lotId),u).rank>0;
     });
     const packed = shipment.plans.reduce((count,plan) => count + plan.units.filter(isNew).length,0);
     core.rememberPlacements(state,shipment.plans);

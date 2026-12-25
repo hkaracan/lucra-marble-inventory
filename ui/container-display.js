@@ -15,7 +15,24 @@
     if (tr) return frames+' çerçeve'+(securing?' ve '+kg(securing)+' sabitleme':'')+' dahil';
     return 'Includes '+frames+' of frames'+(securing?' and '+kg(securing)+' for securing':'');
   }
+  // Layouts contain copies of the packed units. Keep labels local to the
+  // rendered shipment so opening a shared plan cannot relabel a saved one.
+  const separateBundles=new WeakSet();
+  function prepareShipment(shipment,state) {
+    assignLotColors(shipment);
+    const slots=new Map(state.lots.filter(i=>i.otherUse).map(i=>[i.id,new Map(i.otherUse)]));
+    const mark=unit=>{
+      if(slots.get(unit.lotId)?.has(unit.number))separateBundles.add(unit);
+      else separateBundles.delete(unit);
+    };
+    for(const plan of shipment.plans){
+      plan.units.forEach(mark);
+      plan.layout.placed.forEach(mark);
+    }
+    for(const {unit} of shipment.waiting)mark(unit);
+  }
   function fitDescription(unit) {
+    if(separateBundles.has(unit))return document.documentElement.lang==='tr'?' · Başka bir kullanım için':' · For another use';
     if(unit.confirm==null)return '';
     const tr=document.documentElement.lang==='tr';
     const matching=unit.matching==null ? (tr?'Adet teyit edilmeli':'Fit count unknown') :
@@ -265,5 +282,5 @@
     </div>`;
   }
 
-  window.LucraContainerDisplay = { floorModel, bindDiagram, assignLotColors, escape, icon, capacityIcon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitReason, fitDecision, longSlabNote, lotColor, lotLabel, plural, frameNote, quantityMarkup, floorDiagram };
+  window.LucraContainerDisplay = { floorModel, bindDiagram, prepareShipment, assignLotColors, escape, icon, capacityIcon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitReason, fitDecision, longSlabNote, lotColor, lotLabel, plural, frameNote, quantityMarkup, floorDiagram };
 })();

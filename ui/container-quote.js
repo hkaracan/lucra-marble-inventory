@@ -14,6 +14,12 @@
   const identity=lot=>tr()?(lot?[lot.name,lot.code].filter(Boolean).join(' · '):'Mevcut olmayan lot'):lotLabel(lot);
   const slabs=n=>tr()?n+' plaka':plural(n,'slab');
   const bundles=n=>tr()?n+' tahmini bandıl':plural(n,'estimated bundle');
+  function purpose(row) {
+    if(!row.otherUse)return '';
+    const numbers=row.units.filter(u=>core.isOtherUse(row.item,u.number)).map(u=>u.number).join(', ');
+    return text(slabs(row.otherUse)+' for another use',slabs(row.otherUse)+' başka kullanım için')+
+      (row.otherUse===row.slabs?'':text((numbers.includes(',')?' (bundles ':' (bundle ')+numbers+')',' (bandıl '+numbers+')'));
+  }
   function packingNote(units) {
     if(units.some(u=>u.originalSlabs>u.slabs))return text('Reduced bundle · Repacking required','Kısmi bandıl · Yeniden paketlenmeli');
     return units.some(u=>u.repack) && text('Repacking required','Yeniden paketlenmeli');
@@ -31,7 +37,7 @@
     const facts=core.loadFacts(state,shipment,products);
     const notes=state.enquiries||[];
     const constrained=[...facts.rows.map(r=>r.item),...notes];
-    const common=constrained[0]?.needs && constrained.every(i=>JSON.stringify(i.needs)===JSON.stringify(constrained[0].needs))
+    const common=!state.lots.some(i=>i.otherUse?.length) && constrained[0]?.needs && constrained.every(i=>JSON.stringify(i.needs)===JSON.stringify(constrained[0].needs))
       ? constrained[0].needs:null;
     const format=needs=>core.describeNeeds(needs,tr());
     const planned=(item,n)=>item.needs?.[2] || item.needs?.[3]!=null
@@ -44,19 +50,18 @@
         const row=facts.rows.find(r=>r.item.id===id);
         const n=count(units,'slabs');
         const line = join([bundles(units.length),planned(row.item,n),area(count(units,'sqm'))]);
-        const decisions=units.map(u=>core.decision(lot,row.item.needs,u));
-        const unknown=decisions.filter(f=>f.matching==null).reduce((s,f)=>s+f.quantity,0);
-        const fit=decisions.reduce((s,f)=>s+(f.matching||0),0);
-        const need=n-unknown-fit;
-        const note=join([!common && !shown.has(id) && format(row.item.needs),
-          row.item.needs && text(fit+' estimated matches',fit+' tahmini uygun'),
+        const part=core.bundleFacts(row.item,lot,units);
+        const {facts:decisions,unknown,matched:fit,alternatives:need}=part;
+        const required=row.item.needs && part.otherUse<n;
+        const note=join([purpose(part),required && !common && !shown.has(id) && format(row.item.needs),
+          required && text(fit+' estimated matches',fit+' tahmini uygun'),
           unknown && text(unknown+' unverified',unknown+' belirsiz'),
           row.item.needs && need && text(need+' need alternatives',need+' alternatif gerekli'),
           decisions.some(f=>f.rank===1||f.rank===2) && text('Confirm packing','Paketlemeyi teyit edin'),
           lot.reserved && text('Reserved, confirm availability','Rezerve, durumu teyit edin'),
           packingNote(units),
           window.LucraReview?.weight(lot)]);
-        shown.add(id);
+        if(required)shown.add(id);
         return {lot, line, note, qty:units.length, weight:kg(count(units,'kg'))};
       });
       const title=text('Container ','Konteyner ')+(index+1)+' · '+p.config.type+' ft';
@@ -72,9 +77,11 @@
     }
     const review=[...pending].map(([id,v])=>{
       const lot=products.get(id);
-      const needs=state.lots.find(i=>i.id===id)?.needs;
+      const item=state.lots.find(i=>i.id===id);
+      const pendingUse=item?.otherUse?.map(([n])=>n).filter(number=>!shipment.used.some(p=>p.units.some(u=>u.lotId===id && u.number===number)));
       return join([identity(lot),v.qty==null?text('Confirm quantity','Adet teyidi'):bundles(v.qty),
-        format(needs),tr()?'Yerleşim veya stok teyidi gerekli':[...v.reasons].join(', ')]);
+        pendingUse?.length && text('For another use · Bundle ','Başka kullanım için · Bandıl ')+pendingUse.join(', '),
+        (!pendingUse?.length || pendingUse.length!==v.qty) && format(item?.needs),tr()?'Yerleşim veya stok teyidi gerekli':[...v.reasons].join(', ')]);
     });
     const all=shipment.used.flatMap(p=>p.units);
     const total=join([tr()?loads.length+' konteyner':plural(loads.length,'container'),
@@ -99,9 +106,11 @@
     });
     const requirements=facts.rows.map(row=>{
       const {item,lot,units,matched,unknown,alternatives,slabs:n}=row;
-      return join([lot.name,lot.code,!common && format(item.needs),bundles(units.length),planned(item,n),area(count(units,'sqm')),
+      const main=n-row.otherUse;
+      return join([lot.name,lot.code,bundles(units.length),main?planned(item,n):purpose(row),area(count(units,'sqm')),
+        main && purpose(row),main && row.otherUse && text('Main use','Asıl kullanım'),main && !common && format(item.needs),
         item.needs && unknown && matched && text(matched+' estimated matches',matched+' tahmini uygun'),
-        item.needs && !unknown && text(matched+' of '+n+' estimated matches',n+' plakadan '+matched+' tahmini uygun'),
+        main && item.needs && !unknown && text(matched+' of '+main+' estimated matches',main+' plakadan '+matched+' tahmini uygun'),
         unknown && text('Please check dimensions for '+slabs(unknown)+'.',slabs(unknown)+' için ölçüleri teyit eder misiniz?'),
         alternatives && text('Please suggest alternatives for '+slabs(alternatives)+'.',slabs(alternatives)+' için alternatif önerir misiniz?'),
         lot.reserved && text('Reserved. Please check availability.','Rezerve. Stok durumunu teyit eder misiniz?'),

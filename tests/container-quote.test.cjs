@@ -40,6 +40,64 @@ test('the visual link preserves placement and settings without unrelated request
   assert.equal(new URL(api.link(state)).search,'');
 });
 
+test('mixed-purpose bundles retain their designation in full and compact links and quotes',()=>{
+  const api=quote();
+  const {roots}=require('./size-fixture.cjs');
+  const stock=core.indexLots([{...roots,name:'Roots'}]);
+  const state=core.restoreDraft(JSON.stringify({containers:[core.standard()],lots:[
+    {id:'drive-K5080',qty:2,needs:[300,190],otherUse:[[2,2],[2,1],[0,1],[1,2],[3,3],null,1]}
+  ]}));
+  assert.deepEqual(state.lots[0].otherUse,[[2,2]]);
+  for(const compact of [false,true])for(const preview of [false,true]){
+    const link=new URL(api.link(state,preview,compact?stock:null));
+    const copy=api.read(link.hash.slice(6),stock);
+    assert.deepEqual(copy.lots,state.lots);
+    const shipment=core.planShipment(copy,stock);
+    const data=api.describe({shipment,products:stock,state:copy});
+    assert.match(data.message,/10 slabs for another use \(bundle 2\)/);
+    assert.match(data.message,/4 of 4 estimated matches/);
+    assert.match(data.loads[0].rows[0].note,/10 slabs for another use/);
+    assert.doesNotMatch(data.message,/alternatives|provisional|confirm packing/i);
+    assert.equal(data.facts.placed,14);
+    assert.equal(data.groups,'');
+  }
+});
+test('editing the main size keeps separate bundles in their original packing order',()=>{
+  const api=quote();
+  const {roots}=require('./size-fixture.cjs');
+  const stock=core.indexLots([{...roots,name:'Roots'}]);
+  const state=core.restoreDraft(JSON.stringify({containers:[core.standard()],lots:[
+    {id:'drive-K5080',qty:3,needs:[300,190],otherUse:[[2,2],[3,3]]}
+  ]}));
+  const first=core.planShipment(state,stock);
+  core.rememberPlacements(state,first.plans);
+  const item=state.lots[0];
+  item.packingSize=item.needs.slice(0,2);
+  for(const needs of [[295,180],null]){
+    item.needs=needs;
+    for(const compact of [false,true]){
+      const url=new URL(api.link(state,true,compact?stock:null));
+      const restored=api.read(url.hash.slice(6),stock);
+      const shipment=core.planSavedShipment(restored,stock);
+      const packed=s=>s.selected.get(item.id).map(u=>[u.ref,u.slabs]);
+      assert.deepEqual(packed(shipment),packed(first));
+      const report=core.loadFacts(restored,shipment,stock);
+      assert.equal(report.otherUse,20);
+      assert.equal(report.matched,needs?4:0);
+      assert.equal(report.alternatives,0);
+      // An empty load drops saved placements. Repacking must still preserve
+      // the marked sources even if the new size ranks them ahead of others.
+      restored.containers[0].limit=100;
+      const pending=core.planShipment(restored,stock);
+      core.rememberPlacements(restored,pending.plans);
+      assert.equal(restored.placements.length,0);
+      restored.containers[0].limit=null;
+      const repacked=core.planShipment(restored,stock);
+      assert.deepEqual(packed(repacked),packed(first));
+      assert.equal(core.loadFacts(restored,repacked,stock).otherUse,20);
+    }
+  }
+});
 test('previous plan links still open and damaged data cannot create a phantom load',()=>{
   const api = quote();
   const state = {containers:[core.standard()],lots:[{id:'drive-B',qty:1}]};

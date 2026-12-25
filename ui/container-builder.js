@@ -214,16 +214,17 @@
       const confirm = core.needsReservedConfirmation(state, item.id, lot);
       const shared = multi && qty !== units.length;
       const measure = units.length ? `${plural(sum(units,'slabs'),'slab')} · ${format.format(sum(units,'sqm'))} m² · ${roundKg(sum(units,'kg'))}` : 'Needs review';
-      const decisions=units.map(unit=>core.decision(lot,item.needs,unit));
+      const {facts:decisions,matched,otherUse,slabs}=core.bundleFacts(item,lot,units);
+      const primary=slabs-otherUse;
       const discrepancy=decisions.some(f=>f.rank===3);
       const pending=decisions.some(f=>f.rank>0);
-      const matches=decisions.reduce((s,f)=>s+(f.matching||0),0);
-      const status=units.length && item.needs ? [
-        decisions.every(f=>f.matching!=null) && say(matches+' of '+sum(units,'slabs')+' estimated matches',sum(units,'slabs')+' plakadan '+matches+' tahmini uygun'),
+      const status=units.length && (item.needs || otherUse) ? [
+        primary && item.needs && decisions.every(f=>f.matching!=null) && say(matched+' of '+primary+' estimated matches',primary+' plakadan '+matched+' tahmini uygun'),
+        otherUse && say(plural(otherUse,'slab')+' for another use',otherUse+' plaka başka kullanım için'),
         discrepancy?say('Needs alternatives','Alternatif gerekli'):pending?say('Provisional','Geçici'):'',
         !discrepancy && [...new Set(decisions.map(LucraReview.reason).filter(Boolean))].join(' · ')
       ].filter(Boolean).join(' · '):'';
-      const plannedSources = lot && core.sources(lot,item.needs);
+      const plannedSources = lot && core.sources(lot,item.needs,item.packingSize);
       const controls = !plannedSources?.length ? '' : confirm
         ? '<button class="cb-link" data-review-reserved>Review reserved lot</button>'
         : quantityMarkup(qty, plannedSources.length, lotLabel(lot), lot.reserved, !plannedSources[0].length);
@@ -237,7 +238,7 @@
           ${shared ? `<button class="cb-link" data-manage>${plural(qty,'bundle')} total</button>` : !confirm ? controls : ''}
           <p class="cb-lot-measure">${measure}</p>
         </div>
-        ${lot ? `<button class="needs-control" data-requirements aria-label="${escape(say('Edit requirements','Koşulları düzenle')+' · '+lotLabel(lot))}">${escape(LucraNeeds.report(lot,item.needs) || say('Add requirements','Ölçü ekle'))}</button>` : ''}
+        ${lot && (!otherUse || primary) ? `<button class="needs-control" data-requirements aria-label="${escape(say('Edit requirements','Koşulları düzenle')+' · '+lotLabel(lot))}">${escape(LucraNeeds.report(lot,item.needs) || say('Add requirements','Ölçü ekle'))}</button>` : ''}
         ${status?`<p class="cb-suitability ${pending?'needs-review':''}">${escape(status)}</p>`:''}
         ${units.length?`<p class="cb-model">${escape(weight(lot))}</p>`:''}
         ${issues ? `<p class="cb-lot-issue">${escape([...issues.reasons].join(' · '))}</p>` : ''}
@@ -245,6 +246,9 @@
         <details class="cb-bundle-details"><summary>${say('Bundle details','Bandıl ayrıntıları')}</summary>
           ${shared && !confirm ? `<p>Quantity across all containers</p>${controls}` : ''}
           ${bundleEstimates(units)}
+          ${units.map((unit,i)=>decisions[i].otherUse || decisions[i].suitability==='incompatible'
+            ? `<button class="cb-link" data-use="${unit.number}">${say('Bundle ','Bandıl ')+unit.number} · ${decisions[i].otherUse
+              ? say('Return to main use','Asıl kullanıma döndür') : say('Use for another purpose','Başka bir amaçla kullan')}</button>` : '').join('')}
           ${units.filter(u => u.slabs < u.originalSlabs).map(u =>
             `<button class="cb-link" data-restore-size="${u.number}">Restore bundle ${u.number} to ${u.originalSlabs} slabs</button>`).join('')}
           <button class="cb-link cb-remove" data-remove aria-label="Remove all bundles of ${name}">Remove lot from plan</button>
@@ -284,7 +288,7 @@
     const empty = core.planShipment({containers:[core.nextContainerConfig(state)], lots:[]},products).plans[0];
     const fitsNew = core.suggestionCheck(empty);
     for (const [id, lot] of products) {
-      const sources=core.sources(lot,needsFor(id));
+      const sources=core.sources(lot,needsFor(id),state.lots.find(item=>item.id===id)?.packingSize);
       if (core.enquiryOnly(lot) || !sources.length || quantity(id) >= sources.length) continue;
       const pool = shipment.available.get(id) ?? sources.slice(quantity(id));
       if (!pool.length) continue;
@@ -300,7 +304,7 @@
         : fits ? needs?say('Meets requirements','Koşullara uygun'):say('Fits here','Buraya sığar')
         : target<0 ? say('New container','Yeni konteyner'):say('Container ','Konteyner ')+(target+1);
       const action=!unit ? say('Review details','Detaylar') : reserved ? say('Check availability','Stok sor')
-        : mismatch ? say('Find alternatives','Alternatif bul')
+        : mismatch ? say('Review options','Seçenekleri incele')
         : facts.rank ? say('Review bundle','Bandılı incele')
         : target<0 ? say('Add to new container','Yeni konteynere ekle')
         : target!==active ? say('Add to Container ','Konteynere ekle ')+(target+1) : say('Add bundle','Bandıl ekle');
@@ -322,10 +326,13 @@
       || window.LucraInventorySearch.compareColours(accents,a.lot,b.lot));
     const count=items.filter(row=>row.fits).length;
     const common=alternativeNeeds || (!savedOnly && LucraNeeds.applied());
+    const exact=items.length===1 && items[0].facts.suitability==='incompatible' &&
+      query && query.replace(/\s/g,'').toUpperCase()===items[0].lot.code;
     $('cbFitCaption').textContent = [
-      count ? say(plural(count,'lot')+' '+(count===1?'fits':'fit')+' Container '+(active+1),count+' lot uygun')
+      exact ? items[0].lot.code+say(' found · Doesn’t meet ',' bulundu · Koşullara uymuyor · ')+LucraSizing.describe(items[0].facts.needs,language==='tr')
+        : count ? say(plural(count,'lot')+' '+(count===1?'fits':'fit')+' Container '+(active+1),count+' lot uygun')
         : say('No confirmed matches','Teyitli eşleşme yok'),
-      common && LucraSizing.describe(common,language==='tr'),
+      !exact && common && LucraSizing.describe(common,language==='tr'),
       result?.nameMatches && say('Name matches only. Colors unverified.','Yalnızca ad eşleşiyor. Renkler teyit edilmedi.'),
       count>0 && count<items.length && say('Other materials follow','Diğer malzemeler aşağıda'),
       !items.length && say('No matching bundles.','Uygun bandıl yok.')
@@ -559,7 +566,7 @@
     const proposal=propose(state,products,id,needs,active,grant);
     if(!proposal)return false;
     const response=await review(proposal,!quantity(id));
-    if(!workspace.open || before!==JSON.stringify(state))return false;
+    if(!workspace.open || before!==JSON.stringify(state) || !draftCurrent())return false;
     if(response==='find'){showAlternatives(needs);return false}
     if(response==='edit'){LucraNeeds.editor(lot,needs,value=>increase(id,value));return false}
     if(response==='enquire'){
@@ -705,7 +712,7 @@
     nextShipment = core.planSavedShipment(state, products), automaticAdded = 0, feedback = '' } = {}) {
     clearTimeout(exitTimer);
     shipment = nextShipment;
-    window.LucraContainerDisplay.assignLotColors(shipment);
+    window.LucraContainerDisplay.prepareShipment(shipment,state);
     core.rememberPlacements(state, shipment.plans);
     if (automaticAdded) active = shipment.plans.length - 1;
     else if (showNewBundle) {
@@ -766,14 +773,29 @@
     const delta = event.target.closest('[data-cb-quantity]');
     const remove = event.target.closest('[data-remove]');
     const id = event.target.closest('[data-id]')?.dataset.id;
+    const slot=Number(event.target.closest('[data-use]')?.dataset.use);
+    if(id && slot){
+      const item=state.lots.find(entry=>entry.id===id);
+      const marked=item.otherUse||[];
+      remember(say('bundle use','bandıl kullanımı'));
+      const unit=shipment.selected.get(id).find(u=>u.number===slot);
+      core.setOtherUse(item,core.isOtherUse(item,slot)?marked.filter(([n])=>n!==slot):[...marked,[slot,unit.source]]);
+      render({nextShipment:persist()});
+      const row=[...$('cbLots').children].find(row=>row.dataset.id===id);
+      row?.querySelector('summary')?.focus({preventScroll:true});
+      return;
+    }
     if (id && event.target.closest('[data-requirements]')) {
       const item=state.lots.find(entry=>entry.id===id);
       LucraNeeds.editor(products.get(id),item.needs,needs=>{
         if(JSON.stringify(item.needs??null)===JSON.stringify(needs))return;
         remember(say('requirements change','koşul değişikliği'));
+        if(item.otherUse?.length)item.packingSize??=item.needs?.slice(0,2)||[];
         if(needs)item.needs=needs;else delete item.needs;
-        item.adjustments=[];
-        state.placements=state.placements?.filter(p=>p.lotId!==id);
+        if(!item.packingSize){
+          item.adjustments=[];
+          state.placements=state.placements?.filter(p=>p.lotId!==id);
+        }
         render({nextShipment:persist(),feedback:language==='tr'?'Yük güncellendi.':'Requirements updated. Review the new load.'});
       },true);
       return;

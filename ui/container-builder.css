@@ -309,6 +309,10 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
   display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;padding:0;min-height:42px;font-size:14px;color:var(--navy)
 }
 .container-builder .cb-link{color:var(--teal)}
+.cb-list-lot [data-other-use],.cb-bundle-details [data-use]{min-height:44px;white-space:normal;text-align:left;line-height:1.4}
+.cb-list-lot [data-other-use][hidden]{display:none}
+.cb-list-lot [data-other-use]:not([hidden]){margin-top:6px;padding:6px 10px;border:1px solid #92c7c1;border-radius:10px;background:#f1f8f7;font-size:13px}
+.cb-bundle-details [data-use]{display:flex;justify-content:flex-start}
 .cb-link:hover,.cb-bar button:hover,.cq-extras button:hover{text-decoration:underline;text-underline-offset:4px}
 #cbWorkspace .cb-titlerow { margin:24px 0 22px; }
 #cbWorkspace h1 { font-size:34px; letter-spacing:-.05em; line-height:1.1; font-weight:750; }

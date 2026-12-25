@@ -38,7 +38,7 @@
 
   function unitsFor(id,lot){
     const item=state.lots.find(entry=>entry.id===id);
-    return core.sources(lot,item ? item.needs : LucraNeeds.current(id));
+    return core.sources(lot,item ? item.needs : LucraNeeds.current(id),item?.packingSize);
   }
   function lotControl(id, lot, detail) {
     const units=unitsFor(id,lot);
@@ -111,7 +111,7 @@
 
   function refreshPlan(changedId, nextShipment = core.planSavedShipment(state, products)) {
     shipment = nextShipment;
-    window.LucraContainerDisplay.assignLotColors(shipment);
+    window.LucraContainerDisplay.prepareShipment(shipment,state);
     suggestedMove = core.findBundleMove(shipment.plans);
     const { fill, bundleSpaces } = core.spaceUsage(shipment.plans);
     const needsReview = core.loadFacts(state,shipment,products).review;
@@ -248,7 +248,9 @@
           (issue?.reason === 'Slab length unavailable' ? 'Slab dimensions are needed to place this bundle.' : issue?.reason) : '',
       waiting && !waiting.canAddContainer && waiting.nextIssues.length ?
         `New ${waiting.nextType} ft container · ${fitReason(waiting.nextIssues[0])}` : '',
-      !removing && selection ? LucraNeeds.report(lot,state.lots.find(item=>item.id===id)?.needs,[selection]) : '',
+      !removing && selection ? core.isOtherUse(state.lots.find(item=>item.id===id),unitNumber)
+        ? LucraReview.say('For another use','Başka bir kullanım için')
+        : LucraNeeds.report(lot,state.lots.find(item=>item.id===id)?.needs,[selection]) : '',
       !removing && lot.reserved ? 'Reserved · availability unconfirmed.' : '',
     ].filter(Boolean).join(' ');
     const destination=[lotLabel(lot),window.LucraProjects?.destination].filter(Boolean).join(' · ');
@@ -263,7 +265,7 @@
         removing && containersAdded === 0 ? [bundleKey] : []) : ''}`;
     revealNotice(control, explanation ? 6500 : 4200);
   }
-  async function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments, restoredNeeds } = {}) {
+  async function change(id, requested, { control, delta, includeReserved = false, restoredAdjustments, restoredNeeds, restoredUse } = {}) {
     // Merge with the latest draft when another tab has been used since this page last rendered.
     state = load(state);
     const lot = products.get(id);
@@ -299,6 +301,10 @@
       if(result!=='accept')return;
       state=proposal.state;
     }else if (!core.setQuantity(state,id,lot,next,includeReserved,request))return;
+    if(restoredUse?.length){
+      const item=state.lots.find(lot=>lot.id===id);
+      core.setOtherUse(item,[...(item.otherUse||[]),...restoredUse.filter(([n])=>n>before)]);
+    }
     if (restoredAdjustments?.length) {
       const item = state.lots.find(lot => lot.id === id);
       item.adjustments = [...(item.adjustments ?? []), ...restoredAdjustments.filter(entry => entry.slot > before)];
@@ -382,6 +388,7 @@
       change(id, before, {
         includeReserved: previousSelection.includeReserved,
         restoredAdjustments: before > after ? previousSelection.adjustments : null,
+        restoredUse: before > after ? previousSelection.otherUse : null,
         restoredNeeds: previousSelection.needs || null,
       });
       live.textContent = 'Bundle quantity restored.';
