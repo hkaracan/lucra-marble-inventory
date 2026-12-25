@@ -2,8 +2,8 @@
   const core = window.LucraContainerCore;
   const { escape, floorModel, plural, lotLabel } = window.LucraContainerDisplay;
   const count = (items, key) => items.reduce((n,item) => n + (item[key] || 0),0);
-  const kg = n => Math.round(n).toLocaleString('en-GB')+' kg';
-  const area = n => n.toLocaleString('en-GB',{maximumFractionDigits:2})+' m²';
+  const kg = n => Math.round(n).toLocaleString(tr()?'tr-TR':'en-GB')+' kg';
+  const area = n => n.toLocaleString(tr()?'tr-TR':'en-GB',{maximumFractionDigits:2})+' m²';
   const join = fields => fields.filter(Boolean).join(' · ');
 
   const {link,read} = window.LucraContainerLinks;

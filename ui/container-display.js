@@ -6,7 +6,35 @@
     if(!lot)return tr?'Mevcut olmayan lot':'Unavailable lot';
     return lot.name + (lot.code && lot.code !== '—' ? (tr?' · Blok ':' · Block ') + lot.code : '');
   }
-  const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+  // Cart scripts load before the catalogue has selected the language.
+  const isTurkish=()=>typeof language!=='undefined' && language==='tr';
+  const say=(en,tr)=>isTurkish()?tr:en;
+  // Native number inputs can silently drop a pasted decimal comma.
+  function decimalInput(input,min=0,max=Number.MAX_VALUE){
+    const raw=input.value.trim();
+    const value=raw===''?null:/^(?:\d+|\d*[.,]\d+)$/.test(raw)?Number(raw.replace(',','.')):NaN;
+    const valid=value===null || (value>=min && value<=max);
+    input.setCustomValidity(valid?'':say('Enter a number in range without thousands separators.','Belirtilen aralıkta, binlik ayırıcı kullanmadan bir sayı girin.'));
+    return value;
+  }
+  const decimalText=value=>String(value??'').replace('.',say('.',','));
+  const nouns={
+    slab:'plaka',bundle:'bandıl',lot:'lot',container:'konteyner',
+    'estimated bundle':'tahmini bandıl','empty container':'boş konteyner',
+    'planned container':'konteyner','reserved lot':'rezerve lot','unavailable lot':'mevcut olmayan lot'
+  };
+  const plural=(count,noun)=>isTurkish() && nouns[noun]
+    ? count+' '+nouns[noun] : `${count} ${noun}${count === 1 ? '' : 's'}`;
+  const reasons={
+    'Lot unavailable':'Lot mevcut değil','Sold · awaiting loading':'Satıldı · yükleme bekliyor',
+    'In production':'Üretimde','Upcoming':'Yakında','Reserved lot needs confirmation':'Rezerve lot için teyit gerekli',
+    'Bundle split needs review':'Bandıl dağılımını kontrol edin','Quantity no longer available':'Seçilen miktar artık mevcut değil',
+    'Slab length unavailable':'Plaka uzunluğu bilinmiyor','Bundle weight unavailable':'Bandıl ağırlığı bilinmiyor',
+    'Awaiting a fit decision':'Yerleşim kararı bekleniyor','Missing slab dimensions and area':'Plaka ölçüleri ve alanı eksik',
+    'Exceeds door width':'Kapı genişliğini aşıyor','No floor position found':'Tabanda uygun yer yok',
+    'Missing slab dimensions':'Plaka ölçüleri eksik','Missing slab area':'Plaka alanı eksik'
+  };
+  const issueLabel=reason=>isTurkish() ? reasons[reason] || 'Yerleşimi kontrol edin' : reason;
   function frameNote(bundles, securing=0) {
     if (!bundles) return '';
     const tr = typeof language!=='undefined' && language==='tr';
@@ -40,7 +68,7 @@
     return ' · '+matching+(unit.confirm?(tr?' · Satış teyidi gerekli':' · Confirm with Sales'):'');
   }
   const bundleEstimate = unit => `${plural(unit.slabs, 'slab')} · ${Number.isFinite(unit.kg)
-    ? `≈${Math.round(unit.kg).toLocaleString('en-GB')} kg` : 'Weight unavailable'}${fitDescription(unit)}`;
+    ? `≈${Math.round(unit.kg).toLocaleString(say('en-GB','tr-TR'))} kg` : say('Weight unavailable','Ağırlık bilinmiyor')}${fitDescription(unit)}`;
   const colors = ['#79ddd2', '#f2bc86', '#a9cafa', '#d7bdf3', '#b7d98e', '#efa9ad', '#f3da91', '#f3b4dc'];
   const planColors = new Map();
   function assignLotColors(shipment) {
@@ -63,7 +91,7 @@
     return colors[index];
   }
   const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 13-7 7 4v9l-13 7-7-4zM2 9l7 4 13-7M9 13v9m4-11v8m4-10v8M5.5 11v8"/></svg>';
-  const reservedLabel = '<span class="cb-reserved-label">Reserved · availability unconfirmed</span>';
+  const reservedLabel = () => `<span class="cb-reserved-label">${say('Reserved · availability unconfirmed','Rezerve · stok teyit edilmedi')}</span>`;
 
   function capacityIcon(fill, count, needsReview, canMoveBundles) {
     const fullRibs = Math.round(fill * 8);
@@ -79,6 +107,7 @@
   }
 
   function automaticContainerTitle(first, count) {
+    if(isTurkish())return count===1?`Konteyner ${first} otomatik eklendi`:`${count} konteyner otomatik eklendi`;
     return count === 1 ? `Container ${first} added automatically` : `${count} containers added automatically`;
   }
 
@@ -86,8 +115,8 @@
     if (!move) return '';
     const count = move.units.length;
     return `<div class="cb-move-decision">
-      <p>${plural(count, 'bundle')} can move from Container ${move.from + 1} to Container ${move.to + 1}.</p>
-      <button type="button" class="cb-secondary" data-cb-fit="move">Move ${plural(count, 'bundle')}</button>
+      <p>${say(`${plural(count, 'bundle')} can move from Container ${move.from + 1} to Container ${move.to + 1}.`,`${count} bandıl ${move.from + 1}. konteynerden ${move.to + 1}. konteynere taşınabilir.`)}</p>
+      <button type="button" class="cb-secondary" data-cb-fit="move">${say(`Move ${plural(count, 'bundle')}`,`${count} bandılı taşı`)}</button>
     </div>`;
   }
 
@@ -97,9 +126,9 @@
     dialog.setAttribute('aria-labelledby', 'cbReservedTitle');
     dialog.setAttribute('aria-describedby', 'cbReservedText');
     dialog.innerHTML = `<form method="dialog">
-      <h2 id="cbReservedTitle">Reserved lot</h2>
-      <p id="cbReservedText"><strong>${escape(lotLabel(lot))}</strong> is reserved. You can include it in the estimate while Lucra Marble confirms availability.</p>
-      <div class="cb-reserved-actions"><button value="cancel" autofocus>Cancel</button><button class="cb-reserved-add" value="add">Add anyway</button></div>
+      <h2 id="cbReservedTitle">${say('Reserved lot','Rezerve lot')}</h2>
+      <p id="cbReservedText"><strong>${escape(lotLabel(lot))}</strong>${say(' is reserved. You can include it in the estimate while Lucra Marble confirms availability.',' rezerve. Lucra Marble stok durumunu teyit ederken bu lotu plana dahil edebilirsiniz.')}</p>
+      <div class="cb-reserved-actions"><button value="cancel" autofocus>${say('Cancel','İptal')}</button><button class="cb-reserved-add" value="add">${say('Add anyway','Yine de ekle')}</button></div>
     </form>`;
     return new Promise(resolve => {
       dialog.addEventListener('close', () => {
@@ -113,11 +142,21 @@
 
   function bundleEstimates(units) {
     if (!units.length) return '';
-    return `<ul class="cb-bundle-estimates" role="list" aria-label="Estimated packed weight by bundle">${units.map(unit =>
-      `<li title="Bundle ${unit.number}">${bundleEstimate(unit)}</li>`).join('')}</ul>`;
+    return `<ul class="cb-bundle-estimates" role="list" aria-label="${say('Estimated packed weight by bundle','Bandıl başına tahmini paketli ağırlık')}">${units.map(unit =>
+      `<li title="${say(`Bundle ${unit.number}`,`Bandıl ${unit.number}`)}">${bundleEstimate(unit)}</li>`).join('')}</ul>`;
   }
 
   function fitReason(issue) {
+    if(isTurkish()){
+      switch(issue.kind){
+        case 'bundle-count':return `Bu konteyner ${issue.limit} bandıl sınırına ulaştı.`;
+        case 'payload':return `Bu bandıl yük sınırını ${Math.ceil(issue.excessKg - 1e-8).toLocaleString('tr-TR')} kg aşar.`;
+        case 'width':return `Düz yerleşim boşluklarla birlikte ${issue.requiredMm/10} cm genişlik gerektiriyor. İç genişlik ${issue.capacityMm/10} cm.`;
+        case 'long':return `${issue.maxMm/10} cm üzerindeki plakaların şaşırtmalı yerleşimini depo ekibi kontrol etmeli.`;
+        case 'zipper-space':return `Plakalar ve çerçeveler arasında ${issue.gapMm/10} cm boşluk bırakan şaşırtmalı bir yerleşim bulunamadı.`;
+        default:return `${issue.lengthMm/10} × ${issue.widthMm/10} cm boyutlarındaki bandıl için yer yok.`;
+      }
+    }
     if (issue.kind === 'bundle-count') return `This container has reached its ${issue.limit}-bundle limit.`;
     if (issue.kind === 'payload') return `The bundle would exceed the payload by ${Math.ceil(issue.excessKg - 1e-8).toLocaleString('en-GB')} kg.`;
     if (issue.kind === 'width') return `Straight placement needs ${issue.requiredMm / 10} cm across the floor including gaps. The interior is ${issue.capacityMm / 10} cm wide.`;
@@ -129,7 +168,7 @@
   function longSlabNote(plan) {
     const max = window.LucraContainerCore.packing.zipperMaxLengthMm;
     return plan.spec.zipper && plan.units.some(unit => unit.length > max)
-      ? `Slabs over ${max / 10} cm need warehouse review for zipper loading.` : '';
+      ? say(`Slabs over ${max / 10} cm need warehouse review for zipper loading.`,`${max / 10} cm üzerindeki plakaların şaşırtmalı yüklemesini depo ekibi kontrol etmeli.`) : '';
   }
 
   function fitDecision(shipment, products) {
@@ -137,16 +176,16 @@
     if (!first) return '';
     const { unit, comparedContainer, issues, alternative, canAddContainer, nextIssues } = first;
     return `<section class="cb-fit-decision" aria-labelledby="cbFitTitle">
-      <h3 id="cbFitTitle">${plural(shipment.waiting.length, 'bundle')} waiting for space</h3>
-      <p>${escape(lotLabel(products.get(unit.lotId)))} · Bundle ${unit.number} · ${bundleEstimate(unit)}</p>
-      <p><strong>Container ${comparedContainer + 1}</strong> · ${escape(issues.map(fitReason).join(' '))}</p>
+      <h3 id="cbFitTitle">${plural(shipment.waiting.length, 'bundle')}${say(' waiting for space',' yer bekliyor')}</h3>
+      <p>${escape(lotLabel(products.get(unit.lotId)))} · ${say(`Bundle ${unit.number}`,`Bandıl ${unit.number}`)} · ${bundleEstimate(unit)}</p>
+      <p><strong>${say(`Container ${comparedContainer + 1}`,`Konteyner ${comparedContainer + 1}`)}</strong> · ${escape(issues.map(fitReason).join(' '))}</p>
       ${issues[0]?.kind === 'bundle-count' && nextIssues.length ?
-        `<p><strong>New ${first.nextType} ft container</strong> · ${escape(nextIssues.map(fitReason).join(' '))}</p>` : ''}
-      ${alternative ? `<p><strong>${plural(alternative.slabs, 'slab')} can fit in Container ${alternative.container + 1}.</strong>
-        ${plural(alternative.leftOut, 'slab')} would stay out of this load.</p>` : ''}
+        `<p><strong>${say(`New ${first.nextType} ft container`,`Yeni ${first.nextType} ft konteyner`)}</strong> · ${escape(nextIssues.map(fitReason).join(' '))}</p>` : ''}
+      ${alternative ? `<p><strong>${plural(alternative.slabs, 'slab')}${say(` can fit in Container ${alternative.container + 1}.`,` ${alternative.container + 1}. konteynere sığar.`)}</strong>
+        ${plural(alternative.leftOut, 'slab')}${say(' would stay out of this load.',' bu yükün dışında kalır.')}</p>` : ''}
       <div class="cb-fit-actions">
-        ${alternative ? `<button type="button" class="cb-primary" data-cb-fit="resize">Use ${alternative.slabs} slabs</button>` : ''}
-        ${canAddContainer && shipment.plans.length < 100 ? `<button type="button" class="cb-secondary" data-cb-fit="add-container">Add another ${first.nextType} ft</button>` : ''}
+        ${alternative ? `<button type="button" class="cb-primary" data-cb-fit="resize">${say(`Use ${alternative.slabs} slabs`,`${alternative.slabs} plaka kullan`)}</button>` : ''}
+        ${canAddContainer && shipment.plans.length < 100 ? `<button type="button" class="cb-secondary" data-cb-fit="add-container">${say(`Add another ${first.nextType} ft`,`Bir ${first.nextType} ft konteyner daha ekle`)}</button>` : ''}
       </div>
       </section>`;
   }
@@ -155,17 +194,17 @@
     if (!max) return '';
     const safe = escape(label);
     const warningClass = reserved || missingSize ? ' cb-lot-reserved' : '';
-    const sizeWarning = missingSize ? '. Slab dimensions needed for packing' : '';
+    const sizeWarning = missingSize ? say('. Slab dimensions needed for packing','. Paketleme için plaka ölçüleri gerekli') : '';
     if (!qty) {
-      const action = detail ? `Add to container: one estimated bundle of ${safe}` : `Add one estimated bundle of ${safe} to container`;
-      return `<button type="button" class="cb-quick-add${warningClass}" data-cb-quantity="1" aria-label="${action}${sizeWarning}" title="${missingSize ? 'Add for review · Slab dimensions needed' : 'Add to container'}">${icon}${detail ? '<span>Add to container</span>' : ''}${!detail || missingSize ? `<span aria-hidden="true">${missingSize ? '!' : '+'}</span>` : ''}</button>`;
+      const action = detail ? say(`Add to container: one estimated bundle of ${safe}`,`Konteynere ekle · ${safe} · yaklaşık bir bandıl`) : say(`Add one estimated bundle of ${safe} to container`,`Konteynere yaklaşık bir bandıl ekle · ${safe}`);
+      return `<button type="button" class="cb-quick-add${warningClass}" data-cb-quantity="1" aria-label="${action}${sizeWarning}" title="${missingSize ? say('Add for review · Slab dimensions needed','Kontrol için ekle · Plaka ölçüleri gerekli') : say('Add to container','Konteynere ekle')}">${icon}${detail ? `<span>${say(say('Add to container','Konteynere ekle'),'Konteynere ekle')}</span>` : ''}${!detail || missingSize ? `<span aria-hidden="true">${missingSize ? '!' : '+'}</span>` : ''}</button>`;
     }
-    return `<div class="cb-stepper${warningClass}" role="group" aria-label="Bundle quantity for ${safe}${reserved ? '. Availability unconfirmed' : ''}${sizeWarning}">
-      <span class="cb-stepper-label">${missingSize ? 'Size needed' : reserved && !detail ? 'Reserved · Bundles' : 'Bundles'}</span>
+    return `<div class="cb-stepper${warningClass}" role="group" aria-label="${say(`Bundle quantity for ${safe}`,`Bandıl adedi · ${safe}`)}${reserved ? say('. Availability unconfirmed','. Stok teyit edilmedi') : ''}${sizeWarning}">
+      <span class="cb-stepper-label">${missingSize ? say('Size needed','Ölçü gerekli') : reserved && !detail ? say('Reserved · Bundles','Rezerve · Bandıllar') : say('Bundles','Bandıllar')}</span>
       <div class="cb-stepper-controls">
-        <button type="button" data-cb-quantity="-1" aria-label="Remove one bundle of ${safe}">−</button>
-        <output aria-label="Selected bundles">${qty}</output>
-        <button type="button" data-cb-quantity="1" aria-label="Add one more bundle of ${safe}" aria-disabled="${qty >= max}" title="${qty >= max ? 'All estimated bundles selected' : 'Add a bundle'}">+</button>
+        <button type="button" data-cb-quantity="-1" aria-label="${say(`Remove one bundle of ${safe}`,`Bir bandıl çıkar · ${safe}`)}">−</button>
+        <output aria-label="${say('Selected bundles','Seçilen bandıllar')}">${qty}</output>
+        <button type="button" data-cb-quantity="1" aria-label="${say(`Add one more bundle of ${safe}`,`Bir bandıl daha ekle · ${safe}`)}" aria-disabled="${qty >= max}" title="${qty >= max ? say('All estimated bundles selected','Tahmini bandılların tümü seçildi') : say('Add a bundle','Bir bandıl ekle')}">+</button>
       </div>
     </div>`;
   }
@@ -196,7 +235,7 @@
   // Work in millimetres. The frame occupies only the middle of the slab. Thin
   // white insets separate adjacent ends without moving either load footprint.
   let floorSequence = 0;
-  function floorModel(spec, layout, products, { entering = [], leaving = [], delay = 0, compact = false, interactive = false, label = 'Estimated container floor plan' } = {}) {
+  function floorModel(spec, layout, products, { entering = [], leaving = [], delay = 0, compact = false, interactive = false, label = say('Estimated container floor plan','Tahmini konteyner yerleşim planı') } = {}) {
     const { frameLengthMm } = window.LucraContainerCore.packing;
     const { length: L, width: W } = spec;
     const uid = 'floor' + (++floorSequence);
@@ -244,7 +283,7 @@
       if (arriving) {
         guides.push(`<g class="cb-arrival-guide" style="${css}">${rect(x,top,length,slabDepth,'#07a39421',26,'stroke="#008b80" stroke-width="20" stroke-dasharray="60 40"')}${rect(left,y,span,width,'#0d93882b',24)}</g>`);
       }
-      const title = `${lotLabel(lot)} · Bundle ${number} · ${bundleEstimate(unit)} · ${length/10} × ${width/10} cm`;
+      const title = `${lotLabel(lot)} · ${say(`Bundle ${number}`,`Bandıl ${number}`)} · ${bundleEstimate(unit)} · ${length/10} × ${width/10} cm`;
       // Keep both exposed ends narrow, and isolate the full-depth timber saddle.
       const content = rect(left, y + 10, span, width - 20, arriving ? '#8cd9cb' : '#b7c6ce', 28, 'stroke="#fff" stroke-width="15"')
         + rect(x, top + pad, length, slabDepth - pad * 2, tone, 24, `stroke="white" stroke-width="${line}" paint-order="stroke"`)
@@ -267,20 +306,20 @@
 
   function floorDiagram(spec, layout, products, entering = [], suffix = 'main', leaving = []) {
     const { zipper } = layout;
-    const heading = zipper ? 'Estimated zipper layout' : layout.placed.length ? 'Straight rows' : 'Top view';
-    const placed = plural(layout.placed.length, 'bundle') + ' placed';
+    const heading = zipper ? say('Estimated zipper layout','Tahmini şaşırtmalı yerleşim') : layout.placed.length ? say('Straight rows','Düz sıralar') : say('Top view','Üstten görünüm');
+    const placed = plural(layout.placed.length, 'bundle') + say(' placed',' yerleştirildi');
     const inspectable = layout.placed.length > 0 && (suffix === 'main' || suffix === 'Cart');
     const { clearanceMm, frameLengthMm } = window.LucraContainerCore.packing;
-    const model = floorModel(spec, layout, products, { entering, leaving, interactive: inspectable, compact: suffix === 'Notice', label: heading + ' with ' + placed + '. Door on the right.' });
+    const model = floorModel(spec, layout, products, { entering, leaving, interactive: inspectable, compact: suffix === 'Notice', label: heading + say(' with ',' · ') + placed + say('. Door on the right.','. Kapı sağda.') });
     return `<div class="cb-diagram">
-      <p class="cb-diagram-title">${heading}${layout.placed.length ? `<span>${clearanceMm / 10} cm min. clearance</span>` : ''}</p>
-      <div class="cb-diagram-ends"><span>Closed end</span><span>Door end →</span></div>
+      <p class="cb-diagram-title">${heading}${layout.placed.length ? `<span>${clearanceMm / 10}${say(' cm min. clearance',' cm asgari boşluk')}</span>` : ''}</p>
+      <div class="cb-diagram-ends"><span>${say('Closed end','Kapalı uç')}</span><span>${say('Door end →','Kapı tarafı →')}</span></div>
       <div class="cb-floor-viewport">${model}</div>
-      <div class="cb-diagram-legend" aria-label="Diagram legend"><span><i></i> Slab bundle</span><span><i></i> ${frameLengthMm / 10} cm centered frame</span></div>
-      <p class="cb-diagram-caption">${spec.length / 1000} × ${spec.width / 1000} m interior${zipper && layout.placed.some(u => u.x > clearanceMm) ? ' · Staggered ends' : ''}</p>
+      <div class="cb-diagram-legend" aria-label="${say('Diagram legend','Şema açıklaması')}"><span><i></i> ${say('Slab bundle','Plaka bandılı')}</span><span><i></i> ${frameLengthMm / 10}${say(' cm centered frame',' cm ortalanmış çerçeve')}</span></div>
+      <p class="cb-diagram-caption">${decimalText(spec.length / 1000)} × ${decimalText(spec.width / 1000)}${say(' m interior',' m iç ölçüler')}${zipper && layout.placed.some(u => u.x > clearanceMm) ? say(' · Staggered ends',' · Şaşırtmalı uçlar') : ''}</p>
       ${inspectable ? '<p class="cb-inspection" role="status"></p>' : ''}
     </div>`;
   }
 
-  window.LucraContainerDisplay = { floorModel, bindDiagram, prepareShipment, assignLotColors, escape, icon, capacityIcon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, reservedLabel, bundleEstimates, fitReason, fitDecision, longSlabNote, lotColor, lotLabel, plural, frameNote, quantityMarkup, floorDiagram };
+  window.LucraContainerDisplay = { say, decimalInput, decimalText, issueLabel, floorModel, bindDiagram, prepareShipment, assignLotColors, escape, icon, capacityIcon, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, get reservedLabel(){return reservedLabel()}, bundleEstimates, fitReason, fitDecision, longSlabNote, lotColor, lotLabel, plural, frameNote, quantityMarkup, floorDiagram };
 })();

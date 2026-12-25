@@ -116,7 +116,7 @@
       provisional?say('Add provisionally','Teyit için ekle'):say('Confirm placement','Yerleşimi onayla');
     d.innerHTML='<form method="dialog"><h2 id="bundleReviewHeading">'+heading+'</h2><strong>'+escape(lotLabel(lot))+'</strong>'+
       '<p class="bundle-condition'+(conflict?' bundle-conflict':'')+'">'+escape([size(f.needs),summary(f)].filter(Boolean).join(' · '))+'</p>'+
-      '<p>'+escape([unit.slabs+say(' slabs',' plaka'),unit.sqm!=null && unit.sqm.toFixed(2)+' m²',unit.kg!=null && Math.round(unit.kg).toLocaleString('en-GB')+' kg',target].filter(Boolean).join(' · '))+'</p>'+
+      '<p>'+escape([unit.slabs+say(' slabs',' plaka'),unit.sqm!=null && unit.sqm.toLocaleString(say('en-GB','tr-TR'),{minimumFractionDigits:2,maximumFractionDigits:2})+' m²',unit.kg!=null && Math.round(unit.kg).toLocaleString(say('en-GB','tr-TR'))+' kg',target].filter(Boolean).join(' · '))+'</p>'+
       '<small>'+escape(basis([unit])+' · '+weight(lot))+'</small>'+
       (separate?'<button value="other" aria-describedby="otherUseHint">'+say('Add for another use','Başka bir kullanım için ekle')+'</button>'+
         '<small id="otherUseHint">'+say('Includes this bundle in the load and quote. Your requirements stay the same. It won’t count as a match.',

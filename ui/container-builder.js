@@ -2,9 +2,9 @@
   const core = window.LucraContainerCore;
   const {say,summary,totals,weight,review,propose}=window.LucraReview;
   let alternativeNeeds, undoPlan, inventoryPosition;
-  const { escape, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, bundleEstimates, fitDecision, longSlabNote, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
+  const { issueLabel, decimalInput, decimalText, escape, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, bundleEstimates, fitDecision, longSlabNote, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
   const $ = id => document.getElementById(id);
-  const format = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+  const format = new Intl.NumberFormat(say('en-GB','tr-TR'), { maximumFractionDigits: 2 });
   const roundKg = kg => format.format(Math.round(kg)) + ' kg';
   const symbol = path => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
   const back = symbol('M14.5 5 7.5 12l7 7');
@@ -23,15 +23,15 @@
     </div></header>
     <main class="cb-main">
       <span id="cbShareFeedback" role="status"></span>
-      <div class="cb-titlerow"><h1 id="cbWorkspaceTitle">Container plan</h1>
+      <div class="cb-titlerow"><h1 id="cbWorkspaceTitle">${say('Container plan','Konteyner planı')}</h1>
         <button class="cb-action" id="cbAddContainer">${plus} ${say('Add container','Konteyner ekle')}</button></div>
       <p class="cb-message" id="cbStatus" role="status" hidden></p>
-      <button class="cb-link" id="cbUndo" hidden>Undo</button>
+      <button class="cb-link" id="cbUndo" hidden>${say('Undo','Geri al')}</button>
       <p class="cb-sr-only" id="cbLive" role="status"></p>
-      <div id="cbTabs" role="group" aria-label="Choose a container"></div>
+      <div id="cbTabs" role="group" aria-label="${say('Choose a container','Konteyner seçin')}"></div>
       <div id="cbPlacement" tabindex="-1"></div>
       <div id="cbBuilder">
-        <section id="cbPlanPanel" aria-label="Container layout">
+        <section id="cbPlanPanel" aria-label="${say('Container layout','Konteyner yerleşimi')}">
           <div id="cbPlan" tabindex="-1"></div>
           <div id="cbProposals" hidden>
             <button class="cb-action" id="cbFill">${say('Fill container','Konteyneri doldur')}</button>
@@ -52,7 +52,7 @@
       <section id="cbSuggestions" aria-labelledby="cbSuggestionsTitle">
         <div class="cb-row">
           <h2 id="cbSuggestionsTitle" tabindex="-1">${say('Complete your container','Konteynerinizi tamamlayın')}</h2>
-          <div class="cb-arrows"><button data-scroll="-1" aria-label="Previous materials">${back}</button><button data-scroll="1" aria-label="Next materials">${next}</button></div>
+          <div class="cb-arrows"><button data-scroll="-1" aria-label="${say('Previous materials','Önceki malzemeler')}">${back}</button><button data-scroll="1" aria-label="${say('Next materials','Sonraki malzemeler')}">${next}</button></div>
         </div>
         <div class="cb-tools">
           <p id="cbFitCaption" role="status"></p>
@@ -63,7 +63,7 @@
           </div>
         </div>
         <button type="button" class="cb-link" id="cbExitAlternatives" hidden></button>
-        <div id="cbRail" role="list" aria-label="Inventory bundles" tabindex="0"></div>
+        <div id="cbRail" role="list" aria-label="${say('Inventory bundles','Stoktaki bandıllar')}" tabindex="0"></div>
       </section>
       <footer class="cb-bottom">
         <p id="cbPackingDetails"></p>
@@ -78,7 +78,7 @@
   const detail = document.createElement('dialog');
   detail.id = 'cbPhoto';
   detail.className = 'container-builder';
-  detail.setAttribute('aria-label', 'Material photos');
+  detail.setAttribute('aria-label', say('Material photos','Malzeme fotoğrafları'));
   document.body.append(detail);
   let products = new Map();
   let pickerSearchIndex, state, shipment;
@@ -161,12 +161,12 @@
     }
     const saved = !prepared || !saveToLocalDraft || saveDraft();
     $('cbStatus').textContent = [
-      sharedPlan && !state.lots.length && !state.enquiries?.length ? 'This link is incomplete or a lot is unavailable. Ask the sender for a new link or PDF.' :
-        sharedPlan ? 'Shared plan · Changes here won’t replace your saved plan.' : '',
-      prepared?.separate ? 'Separate plan. Copy the link to keep it.' : '',
-      !saved ? 'Could not save this plan on this device. Copy the link to keep it.' : '',
-      skipped ? `${plural(skipped, 'unavailable lot')} skipped.` : '',
-      reserved ? `${plural(reserved, 'reserved lot')} need confirmation.` : '',
+      sharedPlan && !state.lots.length && !state.enquiries?.length ? say('This link is incomplete or a lot is unavailable. Ask the sender for a new link or PDF.','Bağlantı eksik veya bir lot artık mevcut değil. Gönderenden yeni bağlantı veya PDF isteyin.') :
+        sharedPlan ? say('Shared plan · Changes here won’t replace your saved plan.','Paylaşılan plan · Buradaki değişiklikler kayıtlı planınızı etkilemez.') : '',
+      prepared?.separate ? say('Separate plan. Copy the link to keep it.','Ayrı plan. Saklamak için bağlantıyı kopyalayın.') : '',
+      !saved ? say('Could not save this plan on this device. Copy the link to keep it.','Plan bu cihaza kaydedilemedi. Saklamak için bağlantıyı kopyalayın.') : '',
+      skipped ? say(`${plural(skipped, 'unavailable lot')} skipped.`,`Mevcut olmayan ${skipped} lot atlandı.`) : '',
+      reserved ? say(`${plural(reserved, 'reserved lot')} need confirmation.`,`${reserved} rezerve lot için teyit gerekli.`) : '',
     ].filter(Boolean).join(' ');
     $('cbStatus').hidden = !$('cbStatus').textContent;
     const previousCount = state.containers.length;
@@ -187,7 +187,7 @@
   function lotThumbnail(lot, lazy = false) {
     const photo = lot && productThumbnailImage(lot);
     const src = photo?.thumbSrc || photo?.src;
-    return `<span class="cb-lot-photo" aria-hidden="true"><span class="cb-photo-placeholder">No photo</span>
+    return `<span class="cb-lot-photo" aria-hidden="true"><span class="cb-photo-placeholder">${say('No photo','Fotoğraf yok')}</span>
       ${src ? `<img src="${escape(src)}" alt="" loading="${lazy ? 'lazy' : 'eager'}" referrerpolicy="no-referrer">` : ''}</span>`;
   }
   function needsFor(id){
@@ -214,7 +214,7 @@
       const code = lot?.code && lot.code !== '—' ? escape(lot.code) : '';
       const confirm = core.needsReservedConfirmation(state, item.id, lot);
       const shared = multi && qty !== units.length;
-      const measure = units.length ? `${plural(sum(units,'slabs'),'slab')} · ${format.format(sum(units,'sqm'))} m² · ${roundKg(sum(units,'kg'))}` : 'Needs review';
+      const measure = units.length ? `${plural(sum(units,'slabs'),'slab')} · ${format.format(sum(units,'sqm'))} m² · ${roundKg(sum(units,'kg'))}` : say('Needs review','Kontrol gerekli');
       const {facts:decisions,matched,otherUse,slabs}=core.bundleFacts(item,lot,units);
       const primary=slabs-otherUse;
       const discrepancy=decisions.some(f=>f.rank===3);
@@ -227,16 +227,16 @@
       ].filter(Boolean).join(' · '):'';
       const plannedSources = lot && core.sources(lot,item.needs,item.packingSize);
       const controls = !plannedSources?.length ? '' : confirm
-        ? '<button class="cb-link" data-review-reserved>Review reserved lot</button>'
+        ? `<button class="cb-link" data-review-reserved>${say('Review reserved lot','Rezerve lotu incele')}</button>`
         : quantityMarkup(qty, plannedSources.length, lotLabel(lot), lot.reserved, !plannedSources[0].length);
       return `<article class="cb-lot" data-id="${escape(item.id)}">
         <div class="cb-lot-row">
-          <button class="cb-visual" data-photo="${escape(item.id)}" aria-label="View ${name}" ${lot?.images?.length ? '' : 'disabled'}>${lotThumbnail(lot)}</button>
+          <button class="cb-visual" data-photo="${escape(item.id)}" aria-label="${say(`View ${name}`,`Görüntüle · ${name}`)}" ${lot?.images?.length ? '' : 'disabled'}>${lotThumbnail(lot)}</button>
           <div class="cb-lot-identity">
-            <h3><button data-highlight aria-pressed="${highlighted===item.id}" ${units.length?'':'disabled'} aria-label="Highlight ${name}">${escape(lot?.name || 'Unavailable lot')}</button></h3>
-            <p>${code}${lot?.reserved ? ' · Reserved' : ''}${multi ? ' · '+plural(units.length,'bundle')+' here' : ''}</p>
+            <h3><button data-highlight aria-pressed="${highlighted===item.id}" ${units.length?'':'disabled'} aria-label="${say(`Highlight ${name}`,`Vurgula · ${name}`)}">${escape(lot?.name || say('Unavailable lot','Mevcut olmayan lot'))}</button></h3>
+            <p>${code}${lot?.reserved ? say(' · Reserved',' · Rezerve') : ''}${multi ? ' · '+plural(units.length,'bundle')+say(' here',' bu konteynerde') : ''}</p>
           </div>
-          ${shared ? `<button class="cb-link" data-manage>${plural(qty,'bundle')} total</button>` : !confirm ? controls : ''}
+          ${shared ? `<button class="cb-link" data-manage>${say(`${plural(qty,'bundle')} total`,`Toplam ${qty} bandıl`)}</button>` : !confirm ? controls : ''}
           <p class="cb-lot-measure">${measure}</p>
         </div>
         ${lot && (!otherUse || primary) ? `<button class="needs-control" data-requirements aria-label="${escape(say('Edit requirements','Koşulları düzenle')+' · '+lotLabel(lot))}">${escape(LucraNeeds.report(lot,item.needs) || say('Add requirements','Ölçü ekle'))}</button>` : ''}
@@ -245,17 +245,17 @@
         ${issues ? `<p class="cb-lot-issue">${escape([...issues.reasons].join(' · '))}</p>` : ''}
         ${confirm ? controls : ''}
         <details class="cb-bundle-details"><summary>${say('Bundle details','Bandıl ayrıntıları')}</summary>
-          ${shared && !confirm ? `<p>Quantity across all containers</p>${controls}` : ''}
+          ${shared && !confirm ? `<p>${say('Quantity across all containers','Tüm konteynerlerdeki toplam adet')}</p>${controls}` : ''}
           ${bundleEstimates(units)}
           ${units.map((unit,i)=>decisions[i].otherUse || decisions[i].suitability==='incompatible'
             ? `<button class="cb-link" data-use="${unit.number}">${say('Bundle ','Bandıl ')+unit.number} · ${decisions[i].otherUse
               ? say('Return to main use','Asıl kullanıma döndür') : say('Use for another purpose','Başka bir amaçla kullan')}</button>` : '').join('')}
           ${units.filter(u => u.slabs < u.originalSlabs).map(u =>
-            `<button class="cb-link" data-restore-size="${u.number}">Restore bundle ${u.number} to ${u.originalSlabs} slabs</button>`).join('')}
-          <button class="cb-link cb-remove" data-remove aria-label="Remove all bundles of ${name}">Remove lot from plan</button>
+            `<button class="cb-link" data-restore-size="${u.number}">${say(`Restore bundle ${u.number} to ${u.originalSlabs} slabs`,`${u.number}. bandılı yeniden ${u.originalSlabs} plakaya çıkar`)}</button>`).join('')}
+          <button class="cb-link cb-remove" data-remove aria-label="${say(`Remove all bundles of ${name}`,`Tüm bandılları kaldır · ${name}`)}">${say('Remove lot from plan','Lotu plandan kaldır')}</button>
         </details>
       </article>`;
-    }).join('') || '<p class="cb-empty">Choose a photo below to see the stone and add your first bundle.</p>';
+    }).join('') || `<p class="cb-empty">${say('Choose a photo below to see the stone and add your first bundle.','Taşı incelemek ve ilk bandılı eklemek için aşağıdan bir fotoğraf seçin.')}</p>`;
   }
 
   let placementIssues = new Map();
@@ -270,13 +270,13 @@
       const reason = issue.reason === 'Slab length unavailable' && lot?.sqm == null ? 'Missing slab dimensions and area' :
         issue.reason === 'Slab length unavailable' ? 'Missing slab dimensions' :
         issue.reason === 'Bundle weight unavailable' && lot?.sqm == null ? 'Missing slab area' : issue.reason;
-      item.reasons.add(reason);
+      item.reasons.add(issueLabel(reason));
     }
     const pending = [...placementIssues.values()].reduce((sum, issue) => sum + issue.count, 0);
     const unknown = [...placementIssues.values()].some(issue => issue.unknown);
     $('cbPlacement').innerHTML = [
       automaticAdded ? automaticContainerTitle(shipment.plans.length - automaticAdded + 1, automaticAdded) + '.' : '',
-      feedback, placementIssues.size ? `${unknown ? plural(placementIssues.size,'lot') : plural(pending,'bundle')} pending review.` : ''
+      feedback, placementIssues.size ? `${unknown ? plural(placementIssues.size,'lot') : plural(pending,'bundle')} ${say('pending review.','kontrol bekliyor.')}` : ''
     ].filter(Boolean).map(msg => `<p>${escape(msg)}</p>`).join('');
   }
 
@@ -342,13 +342,13 @@
     $('cbExitAlternatives').textContent=say('Showing alternatives · Show all','Alternatifler · Tümünü göster');
     rail.innerHTML = items.map(({id,lot,unit,label,fits,action,facts}) => `
       <article class="cb-material" role="listitem">
-        <button type="button" data-photo="${escape(id)}" aria-label="View photos of ${escape(lotLabel(lot))}">
+        <button type="button" data-photo="${escape(id)}" aria-label="${say(`View photos of ${escape(lotLabel(lot))}`,`Fotoğrafları gör · ${escape(lotLabel(lot))}`)}">
           ${lotThumbnail(lot,true)}
           <span class="cb-fit-label ${fits?'is-fit':''}">${escape(label)}</span>
         </button>
         <h3>${escape(lot.name)}</h3>
         <p>${escape(lot.code || '—')}${unit ? ' · ' + plural(unit.slabs,'slab') : ''}${accents?.has(lot)?' · '+escape(result.parts.filter(part=>part.kind==='colour' && lot.veinColours?.includes(part.value)).map(part=>visualTagLabel(part.value)).join(', ')+say(' veins',' damar')):''}</p>
-        <p>${unit ? format.format(unit.sqm)+' m² · '+roundKg(unit.kg) : 'Packing details needed'}</p>
+        <p>${unit ? format.format(unit.sqm)+' m² · '+roundKg(unit.kg) : say('Packing details needed','Paketleme bilgileri gerekli')}</p>
         ${facts.needs || facts.reason ? `<details class="cb-fit-note"><summary>${escape(summary(facts)||label)}</summary>
           ${escape([JSON.stringify(common)!==JSON.stringify(facts.needs) && LucraSizing.describe(facts.needs,language==='tr'),
             facts.lotCount!=null && facts.needs && say(facts.lotCount+' qualifying in lot',facts.lotCount+' uygun plaka'),weight(lot)].filter(Boolean).join(' · '))}</details>`:''}
@@ -389,7 +389,7 @@
   const done = document.createElement('button');
   done.type = 'button';
   done.dataset.keyDone = '';
-  done.textContent = 'Done';
+  done.textContent = say('Done','Bitti');
   let keyboardFrame = 0;
   function positionEditor() {
     if (workspace.dataset.entry) workspace.style.setProperty('--cb-key-top',Math.max(0,Math.round(viewport.offsetTop))+'px');
@@ -451,25 +451,26 @@
     if (!lot) return;
     const row = inspectOnly ? null : candidates.get(id);
     const images = lot.images || [];
+    const finish=language==='tr' && productSurfaceTypes(lot).length ? productSurfaceLabel(lot) : lot.finish;
     let at = Math.max(0, images.indexOf(productThumbnailImage(lot)));
-    detail.innerHTML = `<div class="cb-row"><h2>${escape(lot.name)}</h2><button aria-label="Close photos" data-done>${cross}</button></div>
+    detail.innerHTML = `<div class="cb-row"><h2>${escape(lot.name)}</h2><button aria-label="${say('Close photos','Fotoğrafları kapat')}" data-done>${cross}</button></div>
       <div class="cb-hero-photo">
         <img alt="" referrerpolicy="no-referrer"><span role="status"></span>
-        ${images.length>1 ? `<button data-skip="-1" aria-label="Previous photo">${back}</button><button data-skip="1" aria-label="Next photo">${next}</button>` : ''}
+        ${images.length>1 ? `<button data-skip="-1" aria-label="${say('Previous photo','Önceki fotoğraf')}">${back}</button><button data-skip="1" aria-label="${say('Next photo','Sonraki fotoğraf')}">${next}</button>` : ''}
       </div>
-      <p>${escape(lot.code)} · ${escape([lot.finish,lot.reserved?'Reserved':''].filter(Boolean).join(' · ')||'Slab photos')}</p>
+      <p>${escape(lot.code)} · ${escape([finish,lot.reserved?say('Reserved','Rezerve'):''].filter(Boolean).join(' · ')||say('Slab photos','Plaka fotoğrafları'))}</p>
       ${row?.unit?`<div class="cb-row"><p>${plural(row.unit.slabs,'slab')} · ${format.format(row.unit.sqm)} m² · ${roundKg(row.unit.kg)}</p>
         <button class="cb-action cb-dark" data-suggest="${escape(id)}">${escape(row.action)}</button></div>`
-        : row ? '<p>Check measurements and payload before adding this bundle.</p>' : ''}`;
+        : row ? `<p>${say('Check measurements and payload before adding this bundle.','Bandılı eklemeden önce ölçüleri ve yük sınırını kontrol edin.')}</p>` : ''}`;
     const image=detail.querySelector('img');
     const caption=detail.querySelector('[role=status]');
     function load() {
       const photo = images[at];
       image.hidden = !photo;
-      caption.textContent = photo ? (at+1)+' / '+images.length : 'No photo available';
+      caption.textContent = photo ? (at+1)+' / '+images.length : say('No photo available','Fotoğraf yok');
       if (photo) {
         image.alt=lot.name+' · '+(at+1);
-        image.onerror=()=>{image.hidden=true;caption.textContent='Photo unavailable'};
+        image.onerror=()=>{image.hidden=true;caption.textContent=say('Photo unavailable','Fotoğraf yüklenemedi')};
         image.src = photo.src || photo.thumbSrc;
       }
     }
@@ -625,11 +626,11 @@
     const tabs = $('cbTabs');
     const multi = shipment.plans.length > 1;
     $('cbWorkspaceTitle').textContent = multi ? say('Container plan','Konteyner planı') : say('Container 1','Konteyner 1');
-    $('cbAddContainer').title = 'Add a ' + config.type + ' ft container';
+    $('cbAddContainer').title = say(`Add a ${config.type} ft container`,`${config.type} ft konteyner ekle`);
     tabs.hidden = !multi;
     tabs.innerHTML = multi ? shipment.plans.map((p,i) =>
-      `<button data-select="${i}" aria-pressed="${i===active}"><strong>Container ${i+1}</strong>
-       <small>${p.config.type} ft · ${p.units.length?plural(p.units.length,'bundle'):'Empty'}</small></button>`).join('') : '';
+      `<button data-select="${i}" aria-pressed="${i===active}"><strong>${say('Container','Konteyner')} ${i+1}</strong>
+       <small>${p.config.type} ft · ${p.units.length?plural(p.units.length,'bundle'):say('Empty','Boş')}</small></button>`).join('') : '';
     const tab = tabs.querySelector('[aria-pressed=true]');
     if (tab) {
       const t = tab.getBoundingClientRect(), r = tabs.getBoundingClientRect();
@@ -637,15 +638,15 @@
       else if (t.left < r.left) tabs.scrollLeft -= r.left-t.left+3;
     }
     const warnings = [];
-    if (config.limit > spec.payload) warnings.push('The planning limit is capped at '+roundKg(spec.payload)+' for this equipment.');
-    if (kg > limit) warnings.push('The securing allowance exceeds the payload limit.');
+    if (config.limit > spec.payload) warnings.push(say(`The planning limit is capped at ${roundKg(spec.payload)} for this equipment.`,`Bu konteyner için en fazla ${roundKg(spec.payload)} yük planlanabilir.`));
+    if (kg > limit) warnings.push(say('The securing allowance exceeds the payload limit.','Sabitleme ağırlığı yük sınırını aşıyor.'));
     if (longSlabNote(plan)) warnings.push(longSlabNote(plan));
     const diagram = exiting ? floorDiagram(exiting.plan.spec, exiting.plan.layout, products, [], 'MainExit', exiting.keys)
       : floorDiagram(spec, layout, products, enteringBundles);
-    const capacity = spec.bundleSpaces ? say(`${units.length} of ${spec.bundleSpaces} spaces`,`${units.length} / ${spec.bundleSpaces} alan dolu`) : Math.round(layout.fill*100)+say('% of floor','% taban alanı');
+    const capacity = spec.bundleSpaces ? say(`${units.length} of ${spec.bundleSpaces} spaces`,`${units.length} / ${spec.bundleSpaces} alan dolu`) : say(Math.round(layout.fill*100)+'% of floor','Taban alanı %'+Math.round(layout.fill*100));
     $('cbPlan').innerHTML = `${diagram}
-      <div class="cb-row cb-mass"><strong>${roundKg(kg)}<span> / ${roundKg(limit)}</span></strong><b>${percent}% ${say("of payload","yük kapasitesi")}</b></div>
-      <progress id="cbPayloadBar" aria-label="Weight capacity used" max="100" value="${Math.min(100,kg/limit*100)}"></progress>
+      <div class="cb-row cb-mass"><strong>${roundKg(kg)}<span> / ${roundKg(limit)}</span></strong><b>${say(percent+'% of payload','Yük kapasitesi %'+percent)}</b></div>
+      <progress id="cbPayloadBar" aria-label="${say('Weight capacity used','Kullanılan yük kapasitesi')}" max="100" value="${Math.min(100,kg/limit*100)}"></progress>
       <div class="cb-row cb-remaining"><span>${roundKg(Math.floor(Math.max(0,limit-kg)))} ${say('remaining','kalan')}</span><span>${capacity}</span></div>
       <p class="cb-totals">${plural(units.length,'bundle')} <i>·</i> ${plural(sum(units,'slabs'),'slab')} <i>·</i> ${format.format(area)} m²</p>
       ${units.length ? `<p class="cb-weight-note">${escape(window.LucraContainerDisplay.frameNote(units.length,config.securing))}</p>` : ''}
@@ -657,20 +658,21 @@
     if(config.limit>spec.payload || kg>limit) workspace.querySelector('.cb-options').open=true;
     if (updateControls) $('cbSettings').innerHTML = `
       <label>${say('Container size','Konteyner boyutu')}<select id="cbType">
-        ${['20','40'].map(type=>`<option value="${type}" ${config.type===type?'selected':''}>${type} ft standard</option>`).join('')}
+        ${['20','40'].map(type=>`<option value="${type}" ${config.type===type?'selected':''}>${type}${say(' ft standard',' ft standart')}</option>`).join('')}
       </select></label>
-      <label>${say('Payload limit','Yük sınırı')}<span class="cb-number"><input id="cbLimit" type="number" inputmode="decimal" enterkeyhint="done" min="1" max="100000" step="any" placeholder="${spec.payload}" value="${config.limit ?? ''}" aria-label="Payload limit in kilograms"><span>kg</span></span></label>
-      <label>${say('Securing weight','Sabitleme ağırlığı')}<span class="cb-number"><input id="cbSecuring" type="number" inputmode="decimal" enterkeyhint="done" min="0" max="10000" step="any" placeholder="Optional" value="${config.securing ?? ''}" aria-label="Securing weight in kilograms"><span>kg</span></span></label>
+      <label>${say('Payload limit','Yük sınırı')}<span class="cb-number"><input id="cbLimit" type="text" inputmode="decimal" enterkeyhint="done" placeholder="${spec.payload}" value="${decimalText(config.limit)}" aria-label="${say('Payload limit in kilograms','Kilogram cinsinden yük sınırı')}"><span>kg</span></span></label>
+      <label>${say('Securing weight','Sabitleme ağırlığı')}<span class="cb-number"><input id="cbSecuring" type="text" inputmode="decimal" enterkeyhint="done" placeholder="${say('Optional','İsteğe bağlı')}" value="${decimalText(config.securing)}" aria-label="${say('Securing weight in kilograms','Kilogram cinsinden sabitleme ağırlığı')}"><span>kg</span></span></label>
       <p class="cb-field-error" id="cbFieldError" role="status" hidden></p>
-      <p>${spec.length/1000} × ${spec.width/1000} m interior · Max payload ${roundKg(spec.payload)}</p>
-      ${multi && !units.length ? '<button class="cb-link cb-remove" id="cbRemoveContainer">Remove empty container</button>' : ''}`;
+      <p>${decimalText(spec.length/1000)} × ${decimalText(spec.width/1000)}${say(' m interior · Max payload ',' m iç ölçüler · Azami yük ')}${roundKg(spec.payload)}</p>
+      ${multi && !units.length ? `<button class="cb-link cb-remove" id="cbRemoveContainer">${say('Remove empty container','Boş konteyneri kaldır')}</button>` : ''}`;
     const {slabThicknessMm, addedDepthMm, frameLengthMm, clearanceMm, frameKg, kgPerSqm} = core.packing;
-    $('cbPackingDetails').textContent = `Estimates use ${slabThicknessMm} mm slabs at ${kgPerSqm} kg/m², ${frameKg} kg per frame and any securing weight entered. The ${frameLengthMm/10} cm centered frame adds ${addedDepthMm/20} cm on each side. Minimum clearance is ${clearanceMm/10} cm. Final packing and route limits need confirmation.`;
+    $('cbPackingDetails').textContent = say(`Estimates use ${slabThicknessMm} mm slabs at ${kgPerSqm} kg/m², ${frameKg} kg per frame and any securing weight entered. The ${frameLengthMm/10} cm centered frame adds ${addedDepthMm/20} cm on each side. Minimum clearance is ${clearanceMm/10} cm. Final packing and route limits need confirmation.`,
+      `Tahminlerde ${slabThicknessMm} mm plakalar için ${kgPerSqm} kg/m², her çerçeve için ${frameKg} kg ve varsa girilen sabitleme ağırlığı kullanılır. Ortalanmış ${frameLengthMm/10} cm çerçeve her iki yanda ${addedDepthMm/20} cm ek yer kaplar. Asgari boşluk ${clearanceMm/10} cm’dir. Nihai paketleme ve güzergâh sınırları teyit edilmelidir.`);
     const loaded = shipment.used;
     const accounting=core.loadFacts(state,shipment,products);
     if(accounting.placed!==accounting.unrestricted)
       $('cbPlan').insertAdjacentHTML('beforeend','<p class="cb-accounting">'+escape(totals(accounting))+'</p>');
-    $('cbShipmentTotal').innerHTML = loaded.length ? `<b>${plural(loaded.length,'container')} · ${plural(loaded.reduce((n,p)=>n+p.units.length,0),'bundle')}</b><span>${format.format(sum(loaded,'area'))} m² · ${roundKg(sum(loaded,'kg'))} est.</span>` : '<b>No bundles loaded</b>';
+    $('cbShipmentTotal').innerHTML = loaded.length ? `<b>${plural(loaded.length,'container')} · ${plural(loaded.reduce((n,p)=>n+p.units.length,0),'bundle')}</b><span>${format.format(sum(loaded,'area'))} m² · ${roundKg(sum(loaded,'kg'))} ${say('est.','tahmini')}</span>` : `<b>${say('No bundles loaded','Bandıl yüklenmedi')}</b>`;
     if(accounting.alternatives){
       const warning=document.createElement('strong');
       warning.className='cb-shortfall';
@@ -769,8 +771,8 @@
     const removed = containerCount - state.containers.length;
     if (removed > 0) active = nextShipment.plans.length - 1;
     render({ enteringBundles, showNewBundle: enteringBundles.length > 0, exiting: removed > 0 ? null : exiting, nextShipment: persist(nextShipment), automaticAdded,
-      feedback: removed > 0 ? `${plural(removed, 'empty container')} removed.` : '' });
-    $('cbLive').textContent = `${lotLabel(products.get(id))} · ${plural(after, 'bundle')} selected.`;
+      feedback: removed > 0 ? `${plural(removed, 'empty container')} ${say('removed.','kaldırıldı.')}` : '' });
+    $('cbLive').textContent = `${lotLabel(products.get(id))} · ${plural(after, 'bundle')} ${say('selected.','seçildi.')}`;
     return true;
   }
   const changeQuantity = (id, delta) => setBundleCount(id, quantity(id) + delta);
@@ -847,7 +849,7 @@
       const nextShipment = persist(core.planAfterBundleChange(state, products, { removing: true }));
       const removed = shipment.plans.length - nextShipment.plans.length;
       if (removed > 0) active = nextShipment.plans.length - 1;
-      render({ nextShipment, feedback: removed ? `${plural(removed, 'empty container')} removed.` : '' });
+      render({ nextShipment, feedback: removed ? `${plural(removed, 'empty container')} ${say('removed.','kaldırıldı.')}` : '' });
     } else if (+delta.dataset.cbQuantity>0 ? !await increase(id) : !changeQuantity(id,-1))return;
     const row = [...$('cbLots').children].find(item => item.dataset.id === id);
     (row?.querySelector(`[data-cb-quantity="${delta?.dataset.cbQuantity}"]`) ??
@@ -876,8 +878,8 @@
     const result = core.optimizeShipment(state, products, shipment);
     const removed = shipment.plans.length - result.shipment.plans.length;
     const count = result.shipment.used.reduce((sum, plan) => sum + plan.units.length, 0);
-    const feedback = result.changed ? `Load optimized. ${plural(count, 'bundle')} placed${removed ? `. ${plural(removed, 'empty container')} removed` : ''}.` :
-      'The current arrangement is the best fit found.';
+    const feedback = result.changed ? `${say('Load optimized.','Yük optimize edildi.')} ${plural(count, 'bundle')} ${say('placed','yerleştirildi')}${removed ? `. ${plural(removed, 'empty container')} ${say('removed','kaldırıldı')}` : ''}.` :
+      say('The current arrangement is the best fit found.','Bulunan en uygun yerleşim zaten kullanılıyor.');
     if (result.changed) {
       remember(say('optimization','optimizasyon'));
       undoPlan.state=previous;
@@ -900,7 +902,7 @@
       const nextShipment = persist(core.moveBundles(state, products, shipment, move));
       const removed = shipment.plans.length - nextShipment.plans.length;
       active = nextShipment.plans.findIndex(plan => plan.config === config);
-      const feedback = `${plural(move.units.length, 'bundle')} moved${removed ? `. ${plural(removed, 'empty container')} removed` : ''}.`;
+      const feedback = `${plural(move.units.length, 'bundle')} ${say('moved','taşındı')}${removed ? `. ${plural(removed, 'empty container')} ${say('removed','kaldırıldı')}` : ''}.`;
       render({ nextShipment, feedback, enteringBundles: move.units.map(unit => unit.lotId + ':' + unit.number) });
       $('cbPlacement').focus({ preventScroll: true });
     } else if (action === 'add-container') {
@@ -927,14 +929,15 @@
   $('cbSettings').addEventListener('input', event => {
     const control = event.target;
     if (control.tagName !== 'INPUT') return;
+    const limit=control.id==='cbLimit';
+    const value=limit?decimalInput(control,1,100000):decimalInput(control,0,10000);
     const invalid = $('cbSettings').querySelector('input:invalid');
     $('cbFieldError').hidden = !invalid;
     $('cbFieldError').textContent = !invalid ? '' : invalid.id === 'cbLimit'
-      ? 'Enter a payload from 1 to 100,000 kg or clear the field to use the default.'
-      : 'Enter a securing weight from 0 to 10,000 kg or clear the field.';
+      ? say('Enter a payload from 1 to 100,000 kg or clear the field to use the default.','1 ile 100.000 kg arasında bir yük sınırı girin veya varsayılan değer için alanı boş bırakın.')
+      : say('Enter a securing weight from 0 to 10,000 kg or clear the field.','0 ile 10.000 kg arasında bir sabitleme ağırlığı girin veya alanı boş bırakın.');
     if (!control.validity.valid) return;
-    if (control.id === 'cbLimit') editConfig('limit', core.positive(control.value, 100000), false);
-    if (control.id === 'cbSecuring') editConfig('securing', core.securingKg(control.value), false);
+    editConfig(limit?'limit':'securing',value,false);
   });
   $('cbSettings').addEventListener('change', event => {
     if (event.target.id !== 'cbType') return;
@@ -949,7 +952,7 @@
     state.placements = state.placements.filter(entry => entry.container !== removed)
       .map(entry => ({ ...entry, container: entry.container > removed ? entry.container - 1 : entry.container }));
     active = Math.max(0, active - 1);
-    render({ nextShipment: persist(), feedback: 'Empty container removed.' });
+    render({ nextShipment: persist(), feedback: say('Empty container removed.','Boş konteyner kaldırıldı.') });
     ($('cbTabs').hidden ? $('cbAddContainer') : $('cbTabs').querySelector('[aria-pressed="true"]')).focus();
   });
 
@@ -966,10 +969,10 @@
     const feedback = $('cbShareFeedback');
     try {
       await navigator.clipboard.writeText(url);
-      if (workspace.open && shareUrl() === url) feedback.textContent = 'Plan link copied.';
+      if (workspace.open && shareUrl() === url) feedback.textContent = say('Plan link copied.','Plan bağlantısı kopyalandı.');
     } catch {
-      if (workspace.open && shareUrl() === url) feedback.replaceChildren('Share this link ', Object.assign(document.createElement('a'), {
-        href: url, textContent: 'Open shared plan',
+      if (workspace.open && shareUrl() === url) feedback.replaceChildren(say('Share this link ','Bağlantıyı paylaşın · '), Object.assign(document.createElement('a'), {
+        href: url, textContent: say('Open shared plan','Paylaşılan planı aç'),
       }));
     }
   });

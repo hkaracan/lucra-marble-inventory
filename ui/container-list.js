@@ -1,8 +1,8 @@
 (() => {
   const core = window.LucraContainerCore;
   const selection = window.LucraContainerSelection;
-  const { escape, lotLabel, plural } = window.LucraContainerDisplay;
-  const number = new Intl.NumberFormat('en-GB',{ maximumFractionDigits:2 });
+  const { escape, lotLabel, plural, say } = window.LucraContainerDisplay;
+  const number = new Intl.NumberFormat(say('en-GB','tr-TR'),{ maximumFractionDigits:2 });
   const dialog = document.createElement('dialog');
   dialog.id = 'cbListSelection';
   dialog.className = 'container-builder cb-list-dialog';
@@ -10,21 +10,21 @@
   dialog.innerHTML = `
     <form class="cb-list-form">
       <header class="cb-list-heading">
-        <h2 id="cbListTitle">Choose bundle quantities</h2>
-        <p>Bundle quantities are packing estimates. Review the slabs and shipment weight before adding them to a plan.</p>
+        <h2 id="cbListTitle">${say('Choose bundle quantities','Bandıl adetlerini seçin')}</h2>
+        <p>${say('Bundle quantities are packing estimates. Review the slabs and shipment weight before adding them to a plan.','Bandıl adetleri tahminidir. Plana eklemeden önce plaka sayısını ve sevkiyat ağırlığını kontrol edin.')}</p>
       </header>
       <div class="cb-list-body">
         <fieldset id="cbListDestination" class="cb-list-options" hidden>
-          <legend>Container plan</legend>
-          <label><input type="radio" name="cbListTarget" value="existing" checked> Add to my saved plan</label>
-          <label><input type="radio" name="cbListTarget" value="separate"> Start a separate plan</label>
+          <legend>${say('Container plan','Konteyner planı')}</legend>
+          <label><input type="radio" name="cbListTarget" value="existing" checked> ${say('Add to my saved plan','Kayıtlı planıma ekle')}</label>
+          <label><input type="radio" name="cbListTarget" value="separate"> ${say('Start a separate plan','Ayrı plan oluştur')}</label>
           <p id="cbListDestinationNote"></p>
         </fieldset>
         <fieldset class="cb-list-options">
-          <legend>Bundle selection</legend>
-          <label><input type="radio" name="cbListPreset" value="one" checked> One bundle from each lot</label>
-          <label><input type="radio" name="cbListPreset" value="all"> Entire lots</label>
-          <label><input type="radio" name="cbListPreset" value="custom"> Custom bundle quantities</label>
+          <legend>${say('Bundle selection','Bandıl seçimi')}</legend>
+          <label><input type="radio" name="cbListPreset" value="one" checked> ${say('One bundle from each lot','Her lottan bir bandıl')}</label>
+          <label><input type="radio" name="cbListPreset" value="all"> ${say('Entire lots','Lotların tamamı')}</label>
+          <label><input type="radio" name="cbListPreset" value="custom"> ${say('Custom bundle quantities','Adetleri kendim belirleyeceğim')}</label>
         </fieldset>
         <p id="cbListPresetNote" class="cb-list-note"></p>
         <div id="cbListLots"></div>
@@ -38,7 +38,7 @@
         <label id="cbListReview" hidden><input type="checkbox" required aria-describedby="cbListFit"><span></span></label>
         <p id="cbListError" role="alert"></p>
         <div class="cb-list-buttons">
-          <button id="cbListCancel" type="button" class="cb-secondary">Cancel</button>
+          <button id="cbListCancel" type="button" class="cb-secondary">${say('Cancel','İptal')}</button>
           <button id="cbListConfirm" type="submit" class="cb-primary"></button>
         </div>
       </div>
@@ -75,8 +75,8 @@
   }
 
   function measured(total, missing, bundles, unit, approximate = false) {
-    if (missing === bundles) return unit === 'kg' ? 'Weight unavailable' : 'Area unavailable';
-    return `${approximate?LucraReview.say('Est. shipping weight ','Tahmini sevkiyat ağırlığı '):''}${number.format(unit==='kg'?Math.round(total):total)} ${unit}${missing?' (known only)':''}`;
+    if (missing === bundles) return unit === 'kg' ? say('Weight unavailable','Ağırlık bilinmiyor') : say('Area unavailable','Alan bilinmiyor');
+    return `${approximate?LucraReview.say('Est. shipping weight ','Tahmini sevkiyat ağırlığı '):''}${number.format(unit==='kg'?Math.round(total):total)} ${unit}${missing?say(' (known only)',' (yalnızca bilinenler)'):''}`;
   }
 
   function showResult(result, valid) {
@@ -86,14 +86,14 @@
       plural(totals.bundles,'estimated bundle'), plural(totals.slabs,'slab'),
       measured(totals.area,totals.missingArea,totals.bundles,'m²'),
       measured(totals.weight,totals.missingWeight,totals.bundles,'kg',true),
-    ].join(' · ') : 'No bundles selected';
+    ].join(' · ') : say('No bundles selected','Bandıl seçilmedi');
     const pending = totals ? totals.bundles - prepared.packed : 0;
-    $('cbListPlacement').textContent = prepared?.lotLimitExceeded ? 'A plan can contain up to 100 lots. Choose fewer lots or start a separate plan.'
-      : !valid ? 'Enter a whole bundle quantity within the available amount for each lot.'
+    $('cbListPlacement').textContent = prepared?.lotLimitExceeded ? say('A plan can contain up to 100 lots. Choose fewer lots or start a separate plan.','Bir plana en fazla 100 lot eklenebilir. Daha az lot seçin veya ayrı bir plan oluşturun.')
+      : !valid ? say('Enter a whole bundle quantity within the available amount for each lot.','Her lot için stok sınırını aşmayan tam sayıda bandıl girin.')
       : totals?.bundles ? [
-        `${plural(prepared.packed,'bundle')} placed in the preview`,
+        say(`${plural(prepared.packed,'bundle')} placed in the preview`,`Önizlemeye ${prepared.packed} bandıl yerleştirildi`),
         !totals.missingWeight && window.LucraContainerDisplay.frameNote(totals.bundles),
-        pending ? `${plural(pending,'bundle')} still ${pending===1?'needs':'need'} review or space` : '',
+        pending ? say(`${plural(pending,'bundle')} still ${pending===1?'needs':'need'} review or space`,`${pending} bandıl için kontrol veya ek alan gerekiyor`) : '',
       ].filter(Boolean).join(' · ') : '';
     for(const row of rows.children){
       const id=row.dataset.lot;
@@ -156,7 +156,7 @@
 
     // Large selections can require many packing passes. Keep the picker interactive.
     prepared = null;
-    $('cbListTotals').textContent = 'Calculating shipment preview…';
+    $('cbListTotals').textContent = say('Calculating shipment preview…','Sevkiyat hesaplanıyor…');
     $('cbListPlacement').textContent = '';
     $('cbListFit').textContent = '';
     $('cbListReview').hidden = true;
@@ -188,11 +188,11 @@
     const separate = existing && target === 'separate';
     $('cbListDestination').hidden = !existing;
     $('cbListDestinationNote').textContent = separate
-      ? 'Your saved plan stays on this device. Copy the separate plan’s link to keep it.'
-      : 'These quantities add to the bundles already in your saved plan. Existing partial bundles retain their adjustments.';
+      ? say('Your saved plan stays on this device. Copy the separate plan’s link to keep it.','Kayıtlı planınız bu cihazda kalır. Ayrı planı saklamak için bağlantısını kopyalayın.')
+      : say('These quantities add to the bundles already in your saved plan. Existing partial bundles retain their adjustments.','Seçtiğiniz adetler kayıtlı planınıza eklenir. Kısmi bandıl ayarlarınız korunur.');
     $('cbListPresetNote').textContent = preset === 'all'
-      ? 'Selects every remaining estimated bundle from eligible lots.'
-      : 'Reserved lots can be reviewed individually in Container Builder.';
+      ? say('Selects every remaining estimated bundle from eligible lots.','Uygun lotlardaki kalan tüm tahmini bandılları seçer.')
+      : say('Reserved lots can be reviewed individually in Container Builder.','Rezerve lotları konteyner planında tek tek inceleyebilirsiniz.');
     const inputs = [...rows.querySelectorAll('input')];
     for (const input of inputs) {
       const value = Number(input.value);
@@ -201,7 +201,7 @@
       row.querySelector('[data-bundle-step="-1"]').disabled = !value;
       row.querySelector('[data-bundle-step="1"]').disabled = value >= max;
     }
-    $('cbListConfirm').textContent = separate ? 'Open separate plan' : target === 'existing' ? 'Add to saved plan' : 'Start container plan';
+    $('cbListConfirm').textContent = separate ? say('Open separate plan','Ayrı planı aç') : target === 'existing' ? say('Add to saved plan','Kayıtlı plana ekle') : say('Start container plan','Planı oluştur');
     calculate(inputs.every(input => input.validity.valid));
   }
 
@@ -215,21 +215,21 @@
       const name = escape(lotLabel(record));
       const max = available(id);
       const inPlan = target === 'existing' && lot ? core.quantity(saved,id,lot) : 0;
-      const reason = record?.sold ? 'Sold · awaiting loading'
-        : record?.inProduction ? 'In production · ask Lucra about timing'
-        : record?.upcoming ? 'Upcoming · ask Lucra about availability'
-        : record?.reserved ? 'Reserved · review availability in Container Builder'
-        : !lot?.units.length ? 'Bundle estimate unavailable'
-        : `${plural(max,'estimated bundle')} available to add${inPlan ? ` · ${plural(inPlan,'bundle')} already selected` : ''}`;
+      const reason = record?.sold ? say('Sold · awaiting loading','Satıldı · yükleme bekliyor')
+        : record?.inProduction ? say('In production · ask Lucra about timing','Üretimde · teslim süresini Lucra’ya sorun')
+        : record?.upcoming ? say('Upcoming · ask Lucra about availability','Yakında · stok durumunu Lucra’ya sorun')
+        : record?.reserved ? say('Reserved · review availability in Container Builder','Rezerve · stok durumunu konteyner planında kontrol edin')
+        : !lot?.units.length ? say('Bundle estimate unavailable','Bandıl sayısı tahmin edilemiyor')
+        : say(`${plural(max,'estimated bundle')} available to add${inPlan ? ` · ${plural(inPlan,'bundle')} already selected` : ''}`,`Tahmini ${max} bandıl eklenebilir${inPlan ? ` · ${inPlan} bandıl zaten seçili` : ''}`);
       const value = preset === 'one' ? Math.min(1,max) : preset === 'all' ? max : Math.min(amounts.get(id) || 0,max);
       amounts.set(id,value);
       return `<div class="cb-list-lot" data-lot="${escape(id)}">
         <span><strong>${name}</strong><small>${escape(reason)}</small><small data-needs></small>
           <button type="button" class="cb-link" data-other-use hidden></button></span>
         ${max ? `<div class="cb-list-stepper">
-          <button type="button" aria-label="Remove one bundle from ${name}" data-bundle-step="-1">−</button>
-          <input type="number" min="0" max="${max}" step="1" value="${value}" inputmode="numeric" required aria-label="Estimated bundles to add · ${name}">
-          <button type="button" aria-label="Add one more bundle of ${name}" data-bundle-step="1">+</button>
+          <button type="button" aria-label="${say(`Remove one bundle from ${name}`,`Bir bandıl çıkar · ${name}`)}" data-bundle-step="-1">−</button>
+          <input type="number" min="0" max="${max}" step="1" value="${value}" inputmode="numeric" required aria-label="${say(`Estimated bundles to add · ${name}`,`Eklenecek tahmini bandıl sayısı · ${name}`)}">
+          <button type="button" aria-label="${say(`Add one more bundle of ${name}`,`Bir bandıl daha ekle · ${name}`)}" data-bundle-step="1">+</button>
         </div>` : ''}
       </div>`;
     }).join('');
@@ -293,7 +293,7 @@
       if (!existing) target = 'new';
       else if (!wasExisting) target = 'existing';
       refreshRows();
-      $('cbListError').textContent = 'The saved plan or inventory changed. Review the updated quantities before continuing.';
+      $('cbListError').textContent = say('The saved plan or inventory changed. Review the updated quantities before continuing.','Kayıtlı plan veya stok değişti. Devam etmeden önce güncel miktarları kontrol edin.');
       return;
     }
     for(const row of prepared.blocked||[])core.addEnquiry(prepared.state,row.id,row.slabs,row.needs);

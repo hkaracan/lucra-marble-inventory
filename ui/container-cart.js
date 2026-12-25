@@ -1,7 +1,7 @@
 (() => {
   const core = window.LucraContainerCore;
   const summary = window.LucraContainerSummary;
-  const { escape, icon, capacityIcon, automaticContainerTitle, confirmReservedLot, fitReason, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
+  const { say, issueLabel, escape, icon, capacityIcon, automaticContainerTitle, confirmReservedLot, fitReason, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
   const chip = document.querySelector('#cbCartButton');
   if (!chip) return;
   const notice = document.createElement('aside');
@@ -36,7 +36,8 @@
     const lot = products.get(id);
     return lot ? core.quantity(state, id, lot) : 0;
   };
-  const packingMessage = 'This lot needs a bundle estimate before it can be added to a container plan.';
+  const packingHelp = () => say('This lot needs a bundle estimate before it can be added to a container plan.',
+    'Bu lotu plana eklemek için önce tahmini bandıl sayısı gerekli.');
 
   function unitsFor(id,lot){
     const item=state.lots.find(entry=>entry.id===id);
@@ -48,9 +49,9 @@
     if (hasBundles && !core.needsReservedConfirmation(state, id, lot)) {
       return quantityMarkup(qty(id), units.length, lotLabel(lot), lot.reserved, !units[0].length, detail);
     }
-    const title = hasBundles ? 'Reserved lot' : 'Packing details needed';
-    const label = hasBundles ? 'Review availability before adding to a container' : packingMessage;
-    const action = hasBundles ? 'Add to container' : 'Packing details';
+    const title = hasBundles ? say('Reserved lot','Rezerve lot') : say('Packing details needed','Paketleme bilgileri gerekli');
+    const label = hasBundles ? say('Review availability before adding to a container','Konteynere eklemeden önce stok durumunu kontrol edin') : packingHelp();
+    const action = hasBundles ? say('Add to container','Konteynere ekle') : say('Packing details','Paketleme bilgileri');
     return `<button type="button" class="cb-quick-add cb-lot-status${lot.reserved ? ' cb-lot-reserved' : ''}" data-cb-status
       aria-label="${escape(`${detail ? `${action}. ` : ''}${lotLabel(lot)}. ${title}. ${label}`)}" title="${escape(title)}">
       ${icon}${detail ? `<span>${action}</span>` : ''}<span aria-hidden="true">${hasBundles ? '!' : '?'}</span></button>`;
@@ -62,7 +63,7 @@
     const units=unitsFor(id,lot);
     const missing = !units[0]?.kg || !units[0].length;
     const confirm = count && core.needsReservedConfirmation(state, id, lot);
-    const {say}=LucraReview;
+
     const action = missing ? say('Check packing details','Paketleme bilgilerini kontrol edin')
       : confirm ? say(`Include ${plural(count, 'bundle')} in estimate`,count+' bandılı tahmine dahil et')
       : count === units.length ? say('All bundles selected','Tüm bandıllar seçildi')
@@ -141,33 +142,35 @@
   function updateNavigationLabel() {
     // Keep the accessible name in sync with the visible label on both navigation bars.
     const compact = responsive && compactNav.matches && navigationSummary;
-    chip.setAttribute('aria-label',compact ? 'Container '+navigationSummary.replace(/^Selected lots need review/,'Review selected lots') :
-      navigationSummary ? `Container Builder ${navigationSummary}` : 'Container Builder');
+    chip.setAttribute('aria-label',compact ? say('Container ','Konteyner ')+navigationSummary.replace(/^Selected lots need review/,'Review selected lots') :
+      navigationSummary ? say('Container Builder ','Konteyner planı ')+navigationSummary : say('Container Builder','Konteyner planı'));
   }
   if (responsive) compactNav.addEventListener('change',updateNavigationLabel);
   function renderNavigation({fill=0, bundleSpaces=0, needsReview=false, count=0, hasSelection=false, selectedBundles=0, canMove=false}={}) {
     const symbol = hasSelection ? capacityIcon(fill, 0, needsReview, canMove) : icon;
     chip.innerHTML = responsive ? `<span class="catalogue-container-icon" aria-hidden="true">${symbol}</span>
-      <span class="catalogue-container-label" aria-hidden="true">Container <span>Builder</span></span>` : symbol;
+      <span class="catalogue-container-label" aria-hidden="true">${say('Container','Konteyner')} <span>${say('Builder','planı')}</span></span>` : symbol;
     if (responsive && hasSelection) {
       const badge = selectedBundles
-        ? `<span class="catalogue-container-number">${selectedBundles}</span><span class="catalogue-container-unit"> ${selectedBundles===1?'bundle':'bundles'}</span>`
-        : '<span class="catalogue-container-review">Review</span>';
+        ? `<span class="catalogue-container-number">${selectedBundles}</span><span class="catalogue-container-unit"> ${say(selectedBundles===1?'bundle':'bundles','bandıl')}</span>`
+        : `<span class="catalogue-container-review">${say('Review','İncele')}</span>`;
       chip.insertAdjacentHTML('beforeend', ` <span class="catalogue-container-total" aria-hidden="true">${badge}</span>`);
     }
     if (!responsive && hasSelection) {
       chip.insertAdjacentHTML('beforeend', `<span class="cb-cart-count" aria-hidden="true">${selectedBundles||'!'}</span>`);
     }
-    const usage = `${Math.round(fill * 100)}% ${bundleSpaces ? 'of 20 ft bundle spaces used' : 'floor used'}`;
+    const used=Math.round(fill*100);
+    const usage=say(used+(bundleSpaces?'% of 20 ft bundle spaces used':'% floor used'),
+      (bundleSpaces?'20 ft konteynerde bandıl doluluğu %':'Taban doluluğu %')+used);
     const summary = [
-      hasSelection ? selectedBundles ? `${plural(selectedBundles, 'bundle')} selected` : 'Selected lots need review' : '',
+      hasSelection ? selectedBundles ? say(`${plural(selectedBundles, 'bundle')} selected`,`${selectedBundles} bandıl seçildi`) : say('Selected lots need review','Seçilen lotları kontrol edin') : '',
       count ? `${plural(count, 'planned container')}, ${usage}` : '',
-      needsReview && selectedBundles ? 'Selections need review' : '',
-      canMove ? 'Bundles can move to an earlier container' : '',
+      needsReview && selectedBundles ? say('Selections need review','Seçimleri kontrol edin') : '',
+      canMove ? say('Bundles can move to an earlier container','Bandıllar önceki bir konteynere taşınabilir') : '',
     ].filter(Boolean).join(' · ');
     navigationSummary = hasSelection ? summary : '';
     updateNavigationLabel();
-    chip.title = hasSelection ? summary : 'Open Container Builder';
+    chip.title = hasSelection ? summary : say('Open Container Builder','Konteyner planını aç');
     chip.disabled = !records;
   }
   renderNavigation();
@@ -227,9 +230,9 @@
 
   function showPackingStatus(control, lot) {
     hideNotice();
-    live.textContent = `${lotLabel(lot)}. Packing details needed. ${packingMessage}`;
-    notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>Packing details needed</strong>
-      <p>${escape(lotLabel(lot))}</p></div></div><p class="cb-notice-explanation">${packingMessage}</p>`;
+    live.textContent = `${lotLabel(lot)}. ${say('Packing details needed.','Paketleme bilgileri gerekli.')} ${packingHelp()}`;
+    notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>${say('Packing details needed','Paketleme bilgileri gerekli')}</strong>
+      <p>${escape(lotLabel(lot))}</p></div></div><p class="cb-notice-explanation">${packingHelp()}</p>`;
     revealNotice(control, 6500);
   }
 
@@ -245,15 +248,15 @@
     const containersAdded = shipment.plans.length - previous.plans.length;
     const diagramPlan = containersAdded < 0 ? shipment.plans.at(-1) : placement;
     const waiting = !removing && !placement && shipment.waiting.find(item => item.unit.lotId === id && item.unit.number === unitNumber);
-    const title = removing ? '1 bundle removed' : placement ? `1 bundle added to Container ${number + 1}`
-      : waiting ? '1 bundle selected · waiting for space' : '1 bundle selected for review';
+    const title = removing ? say('1 bundle removed','1 bandıl çıkarıldı') : placement ? say(`1 bundle added to Container ${number + 1}`,`${number + 1}. konteynere 1 bandıl eklendi`)
+      : waiting ? say('1 bundle selected · waiting for space','1 bandıl seçildi · yer bekliyor') : say('1 bundle selected for review','1 bandıl seçildi · kontrol gerekli');
     const changedShipment = removing ? previous : shipment;
     const selection = placement?.units.find(unit => unit.lotId === id && unit.number === unitNumber) ??
       changedShipment.selected.get(id)?.find(unit => unit.number === unitNumber);
     const selectedStock = selection ? [
       plural(selection.slabs,'slab'),
-      Number.isFinite(selection.sqm) ? `${selection.sqm.toLocaleString('en-GB',{ maximumFractionDigits:1 })} m²` : 'Area unavailable',
-      Number.isFinite(selection.kg) ? `Est. ${Math.round(selection.kg).toLocaleString('en-GB')} kg` : 'Weight unavailable',
+      Number.isFinite(selection.sqm) ? `${selection.sqm.toLocaleString(say('en-GB','tr-TR'),{ maximumFractionDigits:1 })} m²` : say('Area unavailable','Alan bilinmiyor'),
+      Number.isFinite(selection.kg) ? `${say('Est.','Tahmini')} ${Math.round(selection.kg).toLocaleString(say('en-GB','tr-TR'))} kg` : say('Weight unavailable','Ağırlık bilinmiyor'),
     ].join(' · ') : '';
     const issue = shipment.unplaced.find(item => item.lotId === id);
     const newZipper = placement?.layout.zipper && !previous.plans[number]?.layout.zipper;
@@ -261,24 +264,24 @@
     const explanation = [
       !removing && selection && LucraReview.basis([selection]),
       containersAdded > 0 ? `${automaticContainerTitle(previous.plans.length + 1, containersAdded)}.` : '',
-      containersAdded < 0 ? `${plural(-containersAdded, 'empty container')} removed.` :
-        removing && suggestedMove ? 'Open the container plan to review the suggested bundle move.' : '',
-      waiting ? `${fitReason(waiting.issues[0])}${waiting.alternative ? ` ${plural(waiting.alternative.slabs, 'slab')} can fit.` : ''}` :
-        !removing && newZipper ? 'Bundles staggered in a zipper layout.' : !removing && !placement ?
-          (issue?.reason === 'Slab length unavailable' ? 'Slab dimensions are needed to place this bundle.' : issue?.reason) : '',
+      containersAdded < 0 ? say(`${plural(-containersAdded, 'empty container')} removed.`,`${-containersAdded} boş konteyner kaldırıldı.`) :
+        removing && suggestedMove ? say('Open the container plan to review the suggested bundle move.','Önerilen taşımayı incelemek için konteyner planını açın.') : '',
+      waiting ? `${fitReason(waiting.issues[0])}${waiting.alternative ? say(` ${plural(waiting.alternative.slabs, 'slab')} can fit.`,` ${waiting.alternative.slabs} plaka sığar.`) : ''}` :
+        !removing && newZipper ? say('Bundles staggered in a zipper layout.','Bandıllar şaşırtmalı yerleştirildi.') : !removing && !placement ?
+          (issue?.reason === 'Slab length unavailable' ? say('Slab dimensions are needed to place this bundle.','Bandılın yerleşimi için plaka ölçüleri gerekli.') : issue?.reason && issueLabel(issue.reason)) : '',
       waiting && !waiting.canAddContainer && waiting.nextIssues.length ?
-        `New ${waiting.nextType} ft container · ${fitReason(waiting.nextIssues[0])}` : '',
+        say(`New ${waiting.nextType} ft container · ${fitReason(waiting.nextIssues[0])}`,`Yeni ${waiting.nextType} ft konteyner · ${fitReason(waiting.nextIssues[0])}`) : '',
       !removing && selection ? core.isOtherUse(state.lots.find(item=>item.id===id),unitNumber)
         ? LucraReview.say('For another use','Başka bir kullanım için')
         : LucraNeeds.report(lot,state.lots.find(item=>item.id===id)?.needs,[selection]) : '',
-      !removing && lot.reserved ? 'Reserved · availability unconfirmed.' : '',
+      !removing && lot.reserved ? say('Reserved · availability unconfirmed.','Rezerve · stok teyit edilmedi.') : '',
     ].filter(Boolean).join(' ');
     const destination=[lotLabel(lot),window.LucraProjects?.destination].filter(Boolean).join(' · ');
     live.textContent = [title,destination,selectedStock,explanation].filter(Boolean).join('. ');
     notice.innerHTML = `<div class="cb-cart-notice-head"><div><strong>${title}</strong><p>${escape(destination)}</p></div>
       <div class="cb-notice-actions">
-      ${after || state.lots.length ? '<button type="button" data-cb-review>View plan</button>' : ''}
-      <button type="button" data-cb-undo>Undo</button></div></div>
+      ${after || state.lots.length ? `<button type="button" data-cb-review>${say('View plan','Planı gör')}</button>` : ''}
+      <button type="button" data-cb-undo>${say('Undo','Geri al')}</button></div></div>
       ${selectedStock ? `<p class="cb-notice-stock">${escape(selectedStock)}</p>` : ''}
       ${explanation ? `<p class="cb-notice-explanation">${escape(explanation)}</p>` : ''}
       ${diagramPlan ? floorDiagram(diagramPlan.spec, diagramPlan.layout, products, removing ? [] : [bundleKey], 'Notice',
@@ -351,7 +354,7 @@
       if (before !== after) showNotice(id, before, after, previous, {
         previousSelection, previousDraft, appliedDraft: JSON.stringify(core.restoreDraft(JSON.stringify(state))),
       }, control);
-      else if (confirmingExisting) live.textContent = `${lotLabel(lot)} included. Availability unconfirmed.`;
+      else if (confirmingExisting) live.textContent = say(`${lotLabel(lot)} included. Availability unconfirmed.`,`${lotLabel(lot)} eklendi. Stok teyit edilmedi.`);
     }
   }
 
@@ -365,7 +368,7 @@
       reload();
       const units=unitsFor(id,lot);
       const missingPacking = !units[0]?.kg || !units[0].length;
-      const {say}=LucraReview;
+
       const packingMessage = lot.reserved
         ? say('Reserved · Not added. Ask Sales about packing.','Rezerve · Eklenmedi. Paketlemeyi satış ekibine sorun.')
         : say('Packing details needed','Paketleme bilgileri gerekli');
@@ -403,7 +406,7 @@
     if (JSON.stringify(latest) === appliedDraft) {
       state = core.restoreDraft(previousDraft);
       refreshPlan(id, persist());
-      live.textContent = 'Bundle quantity and container plan restored.';
+      live.textContent = say('Bundle quantity and container plan restored.','Bandıl adedi ve konteyner planı geri yüklendi.');
     } else if (products.has(id) && core.quantity(latest, id, products.get(id)) === after) {
       change(id, before, {
         includeReserved: previousSelection.includeReserved,
@@ -411,7 +414,7 @@
         restoredUse: before > after ? previousSelection.otherUse : null,
         restoredNeeds: previousSelection.needs || null,
       });
-      live.textContent = 'Bundle quantity restored.';
+      live.textContent = say('Bundle quantity restored.','Bandıl adedi geri yüklendi.');
     }
     hideNotice();
     const control = [...document.querySelectorAll('[data-cb-id]')].find(item => item.dataset.cbId === id && item.getClientRects().length && (!document.querySelector('dialog:modal') || item.closest('dialog:modal')));

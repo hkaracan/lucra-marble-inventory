@@ -39,6 +39,7 @@
   function link(state, preview = false, products) {
     const url = new URL(basePageUrl());
     url.search = '';
+    if (typeof language!=='undefined' && language==='tr') url.searchParams.set('lang','tr');
     if (location.protocol === 'file:') url.pathname = url.pathname.replace(/\/[^/]*$/, '/index.html');
     const {lots,containers} = state;
     const ids = new Map(lots.map((item,i)=>[item.id,i]));

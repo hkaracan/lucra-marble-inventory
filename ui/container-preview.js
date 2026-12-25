@@ -1,7 +1,7 @@
 /* A proposal is private to this dialog until the buyer accepts it. */
 (() => {
   const {say}=window.LucraReview;
-  const {escape:esc,lotLabel}=window.LucraContainerDisplay;
+  const {escape:esc,lotLabel,decimalInput,decimalText}=window.LucraContainerDisplay;
   const core=window.LucraContainerCore;
   const dialog=document.createElement('dialog');
   dialog.id='cbPreview';
@@ -29,8 +29,8 @@
         <div class="cp-fields">
         ${split?`<label>${say('Start with','İlk lot')}<select id="cpBase">${eligible.map(id=>`<option value="${esc(id)}" ${defaultId===id?'selected':''}>${esc(lotLabel(products.get(id)))}</option>`).join('')}</select></label>
           <div class="cp-counts"><label>${say('Slabs to add','Eklenecek plaka')}<input type="number" id="cpTarget" min="1" max="10000" required inputmode="numeric" value="${starting[2]||20}"></label>
-          <label>${say('Min length, cm','Min. boy, cm')}<input id="cpLength" type="number" inputmode="decimal" min="0" max="1000" step="any" placeholder="—" value="${starting[0]||''}"></label>
-          <label>${say('Min width, cm','Min. en, cm')}<input id="cpWidth" type="number" inputmode="decimal" min="0" max="1000" step="any" placeholder="—" value="${starting[1]||''}"></label></div>`
+          <label>${say('Min length, cm','Min. boy, cm')}<input id="cpLength" type="text" inputmode="decimal" placeholder="—" value="${decimalText(starting[0]||'')}"></label>
+          <label>${say('Min width, cm','Min. en, cm')}<input id="cpWidth" type="text" inputmode="decimal" placeholder="—" value="${decimalText(starting[1]||'')}"></label></div>`
         :`<label>${say('Choose from','Kaynak')}<select id="cpScope">
           <option value="all">${say('All available lots','Stoktaki tüm lotlar')}</option>
           <option value="selected">${say('Lots already in the plan','Plandaki lotlar')}</option>
@@ -61,6 +61,7 @@
       consent.hidden=true;
       result=null;
       enable();
+      const dimensions=split?[$('cpLength'),$('cpWidth')].map(field=>decimalInput(field,0,1000)):null;
       if(dialog.querySelector('input:invalid')){
         out.textContent=say('Use a whole slab count from 1 to 10,000 and valid dimensions.','1–10.000 arasında tam sayı ve geçerli ölçüler girin.');
         return;
@@ -69,7 +70,7 @@
       const base=split?$('cpBase').value:plan.units[0]?.lotId;
       const source=split?'all':$('cpScope').value;
       const ids=eligible.filter(id=>source==='all' || (source==='saved'?saved.has(id):state.lots.some(item=>item.id===id)));
-      const request=split?LucraSizing.requirements([$('cpLength').value,$('cpWidth').value,null,null,...starting.slice(4)]):null;
+      const request=split?LucraSizing.requirements([...dimensions,null,null,...starting.slice(4)]):null;
       const needed=id=>needsFor(id)||needsFor(base);
       result=LucraContainerProposals.preview({state,shipment,active,products,ids,base,target,request,needsFor:needed,describe});
       const why=split?say('Starts with the chosen block. Other stones of the same type may be included.','Seçilen bloktan başlar. Aynı türde başka taşlar da önerilebilir.'):
@@ -98,10 +99,11 @@
         row.count++;row.slabs+=unit.slabs;row.cut||=cut||unit.repack;
       }
       consent.hidden=new Set([...lots.keys(),...(base?[base]:[])]).size<2;
-      const capacity=p=>p.spec.bundleSpaces?p.units.length+'/'+p.spec.bundleSpaces:Math.round(p.layout.fill*100)+'%';
+      const percent=n=>say(Math.round(n*100)+'%','%'+Math.round(n*100));
+      const capacity=p=>p.spec.bundleSpaces?p.units.length+'/'+p.spec.bundleSpaces:percent(p.layout.fill);
       const free=next.spec.bundleSpaces-next.units.length;
       const remaining=next.spec.bundleSpaces?free+say(free===1?' space left':' spaces left',' boş alan'):
-        Math.round((1-next.layout.fill)*100)+say('% floor free','% boş taban');
+        percent(1-next.layout.fill)+say(' floor free',' boş taban alanı');
       const unavailable=split && !lots.has(base);
       const commonStone=split && loaded && plan.units.every(unit=>{
         const lot=products.get(unit.lotId);

@@ -15,6 +15,12 @@
   if(window.LucraProjects)window.LucraProjects.updateListLabel=updateListLabel;
   const containerNav = $('#cbCartButton');
   const mobileNav = $('.preview-nav');
+  // The phone navigation is parsed after the catalogue's language pass.
+  mobileNav.querySelectorAll('[data-i18n]').forEach(node=>{node.textContent=t(node.dataset.i18n)});
+  if(language==='tr'){
+    mobileNav.setAttribute('aria-label','Mobil menü');
+    listSheet.querySelector('[data-preview-close]').setAttribute('aria-label','Listemi kapat');
+  }
   const containerNavSlot = document.createComment('desktop container navigation position');
   containerNav.before(containerNavSlot);
   const desktopListCount = $('#desktopListCount');
@@ -183,11 +189,11 @@
   const productToolbar = document.createElement('div');
   productToolbar.className = 'preview-product-toolbar';
   productToolbar.setAttribute('role', 'group');
-  productToolbar.setAttribute('aria-label', 'Lot gallery controls');
+  productToolbar.setAttribute('aria-label', language==='tr'?'Lot galerisi denetimleri':'Lot gallery controls');
   $('#productDialog').prepend(productToolbar);
   saveBar.className = 'preview-product-save';
   saveBar.setAttribute('role', 'group');
-  saveBar.setAttribute('aria-label', 'Lot purchasing actions');
+  saveBar.setAttribute('aria-label', language==='tr'?'Lot satın alma seçenekleri':'Lot purchasing actions');
   $('#productDialog').append(saveBar);
   const gallerySaveButton = $('#gallerySave');
   const galleryActions = [gallerySaveButton, $('#whatsappProduct'), $('#requestQuote')];
@@ -497,8 +503,8 @@
       event.stopImmediatePropagation();
     }
   }, true);
-  $('#copyLink').title = 'Copy the current page link';
-  $('#shareProduct').title = 'Share the public link and lot details';
+  $('#copyLink').title = language==='tr'?'Sayfa bağlantısını kopyala':'Copy the current page link';
+  $('#shareProduct').title = language==='tr'?'Bağlantıyı ve lot detaylarını paylaş':'Share the public link and lot details';
 
   arrange();
 })();

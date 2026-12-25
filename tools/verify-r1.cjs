@@ -32,6 +32,13 @@ async function languageTests(browser,w,locale){
       catalogueSearch().match(query).products.map(productKey).sort())),aliases);
     for(const [i,results] of sets.entries())for(const ids of results)assert.deepEqual(ids,results[0],aliases[i].join(' / '));
     console.log(locale,w,'alias counts',sets.map(group=>group[0].length).join(','));
+    await type(p,'K6136');
+    await p.click('.card .card-product-link');
+    await p.waitForSelector('#productDialog[open]');
+    assert.match(await p.innerText('#galleryExpand'),locale==='tr'?/Tam ekran/:/Fullscreen/);
+    assert.match(await p.innerText('#galleryZoom'),locale==='tr'?/Yakınlaştır/:/Zoom/);
+    assert.match(await p.textContent('.preview-bundle-availability'),locale==='tr'?/Lucra’dan teyit edin/:/confirm current availability/);
+    await dismiss(p,'#productDialog');
     await type(p,'mermer');
     if(w>=960){
       await p.evaluate(()=>scrollTo(0,900));
@@ -122,6 +129,24 @@ async function planner(browser,w,locale){
     await type(p,'K6136');await p.click('.card .photo-add');
     await p.click('.bundle-review [value=accept]');
     await p.click('[data-cb-review]');
+    if(w<960)assert.deepEqual(await p.locator('.preview-nav [data-i18n]').allTextContents(),
+      en?['Inventory','Search','My List']:['Envanter','Ara','Listem']);
+    assert.match(await p.innerText('#cbSettingsTitle'),en?/Equipment & payload/:/Ekipman ve yük kapasitesi/);
+    await p.click('#cbSettingsTitle');
+    await p.focus('#cbSecuring');
+    await p.keyboard.insertText('12,5');
+    assert.equal(JSON.parse(await draft(p)).containers[0].securing,12.5);
+    await p.fill('#cbSecuring','12,5,1');
+    assert.ok(await p.isVisible('#cbFieldError'));
+    assert.equal(JSON.parse(await draft(p)).containers[0].securing,12.5);
+    await p.fill('#cbSecuring','12.5');
+    await p.fill('#cbLimit','25000,5');
+    assert.equal(JSON.parse(await draft(p)).containers[0].limit,25000.5);
+    await p.click('#cbShare');
+    assert.equal(new URL(await p.evaluate(()=>window.copied)).searchParams.get('lang'),en?null:'tr');
+    await p.fill('#cbLimit','');
+    await p.fill('#cbSecuring','');
+    await p.click('#cbSettingsTitle');
     await p.fill('#cbLotSearch','K4210');
     await p.locator('#cbLotSearch').blur();await settle(p);
     const row=p.locator('#cbRail .cb-material').filter({hasText:'K4210'});

@@ -62,16 +62,19 @@
     panel.innerHTML='<form method="dialog"><h2 id="needsHeading">'+escapeHtml(lot.name+' '+lot.code)+'</h2>'+
       '<p>'+(tr()?'Adet sınırları lottaki uygun plakalar içindir. Sipariş adedini ayrıca seçin.':'Slab limits filter matching stock in each lot. Choose your order quantity separately.')+'</p>'+
       (plan?'<p>'+(tr()?'Değişiklik bu lotun yükünü yeniden hesaplar.':'Changing requirements recalculates this lot’s bundles and resets its partial adjustments.')+'</p>':'')+
-      '<div>'+labels.map((label,i)=>'<label>'+label+'<input type="number" min="0" step="'+([2,3].includes(i)?1:'any')+'" inputmode="decimal" value="'+(needs?.[i]??'')+'"></label>').join('')+'</div>'+
+      '<div>'+labels.map((label,i)=>'<label>'+label+'<input '+([2,3].includes(i)?'type="number" min="0" step="1" inputmode="numeric"':'type="text" inputmode="decimal"')+' value="'+LucraContainerDisplay.decimalText(needs?.[i])+'"></label>').join('')+'</div>'+
       '<output aria-live="polite"></output><footer><button value="cancel" formnovalidate>'+ (tr()?'İptal':'Cancel')+'</button>'+
       '<button value="clear" formnovalidate>'+(tr()?'Kaldır':'Remove')+'</button><button value="save" class="primary">'+(tr()?'Kaydet':'Save')+'</button></footer></form>';
     document.body.append(panel);
     const inputs=[...panel.querySelectorAll('input')];
-    const read=()=>s.requirements(inputs.map(input=>input.value));
+    const values=()=>inputs.map(input=>input.type==='number' ? (input.value===''?null:Number(input.value)) : LucraContainerDisplay.decimalInput(input));
+    const read=()=>s.requirements(values());
     const preview=()=>{
-      for(const [a,b] of [[2,3],[4,5]])inputs[b].setCustomValidity(inputs[b].value!=='' && +inputs[b].value<+inputs[a].value ?
-        (tr()?'Üst sınırı artırın.':'Maximum must be at least the minimum.'):'');
-      panel.querySelector('output').textContent=report(lot,read());
+      const numbers=values();
+      inputs[3].setCustomValidity('');
+      for(const [a,b] of [[2,3],[4,5]])if(inputs[b].validity.valid && numbers[b]!=null && numbers[b]<numbers[a])
+        inputs[b].setCustomValidity(tr()?'Üst sınırı artırın.':'Maximum must be at least the minimum.');
+      panel.querySelector('output').textContent=panel.querySelector('input:invalid')?'':report(lot,s.requirements(numbers));
     };
     panel.oninput=preview;
     panel.onclose=()=>{

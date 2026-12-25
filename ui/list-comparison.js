@@ -182,7 +182,7 @@
       [say('Slabs','Plaka'), product => listedNumber(product.pcs) ? format.format(product.pcs) : null],
       [say(compact.matches?'Size':'Dimensions','Ölçü'), sizeLabel],
       [say('Finish','Yüzey'), product => finishLabels(product).join(' · ') || null],
-      [say('Whole lot area','Lot alanı'), product => listedNumber(product.sqm) ? `${Number(product.sqm).toFixed(2)} m²` : null],
+      [say('Whole lot area','Lot alanı'), product => listedNumber(product.sqm) ? `${displayArea(product.sqm)} m²` : null],
       [say('Material','Malzeme'),materialLabel],
       [language==='tr'?'Zemin':'Base color',p=>p.baseColour?visualTagLabel(p.baseColour):null,true],
       [language==='tr'?'Damar':'Vein colors',p=>p.veinColours.map(visualTagLabel).join(' · ')||null,true],

@@ -81,8 +81,8 @@
   const clear = document.createElement('button');
   clear.type = 'button';
   clear.className = 'preview-search-clear';
-  clear.setAttribute('aria-label', 'Clear search');
-  clear.title = 'Clear search';
+  clear.setAttribute('aria-label', language==='tr'?'Aramayı temizle':'Clear search');
+  clear.title = language==='tr'?'Aramayı temizle':'Clear search';
   clear.innerHTML = '<span aria-hidden="true">×</span>';
   const updateClear = () => { clear.hidden = input.value.length === 0; };
   clear.addEventListener('click', event => {
@@ -105,7 +105,7 @@
   list.id = 'inventorySuggestions';
   list.className = 'preview-search-suggestions';
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', 'Material and block number suggestions');
+  list.setAttribute('aria-label', language==='tr'?'Malzeme ve blok numarası önerileri':'Material and block number suggestions');
   list.hidden = true;
   host.append(list);
   const mobileSearch = matchMedia('(max-width: 1024px), (pointer: coarse)');
@@ -211,7 +211,7 @@
     const names = [...new Set(eligible.map(product => product.name))]
       .sort((a, b) => Number(exact(b)) - Number(exact(a)) || a.localeCompare(b));
     const isBlockQuery = /^[a-z]*[ -]*[0-9]+$/i.test(query);
-    choices = isBlockQuery ? [] : names.slice(0, 4).map(name => ({value: name, label: name, detail: 'Material'}));
+    choices = isBlockQuery ? [] : names.slice(0, 4).map(name => ({value: name, label: name, detail: language==='tr'?'Malzeme':'Material'}));
     const codes = new Set();
     for (const product of eligible) {
       if (choices.length >= 8) break;

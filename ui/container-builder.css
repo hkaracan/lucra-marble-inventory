@@ -339,6 +339,7 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
 #cbWorkspace .cb-diagram-ends,#cbWorkspace .cb-diagram-caption{display:none}
 #cbWorkspace .cb-diagram-legend{justify-content:center;gap:12px}
 #cbWorkspace .cb-diagram-legend:after{content:"Door →";color:#3d5569}
+html[lang="tr"] #cbWorkspace .cb-diagram-legend:after{content:"Kapı →"}
 #cbWorkspace .cb-inspection{font-size:13px;line-height:1.4;padding:0 6px}
 #cbWorkspace .cb-mass{margin:17px 0 7px;letter-spacing:-.045em;font-size:20px}
 .cb-mass span{font-size:14px;color:var(--muted);font-weight:500;letter-spacing:-.02em}

@@ -155,12 +155,12 @@
     const incomplete=total.missingArea || total.missingSlabs;
     summary.textContent=[countLabel(total.bundles,'bundleSingular','bundles'),
       total.missingSlabs===total.bundles?say('Slabs unknown','Adet belirsiz'):countLabel(total.slabs,'slab','slabs'),
-      total.missingArea===total.bundles?say('Area unknown','Alan belirsiz'):total.area.toFixed(2)+' m²',
+      total.missingArea===total.bundles?say('Area unknown','Alan belirsiz'):displayArea(total.area)+' m²',
       incomplete && say('Known totals only','Bilinen toplamlar')].filter(Boolean).join(' · ');
     const {kgPerSqm,slabThicknessMm}=LucraContainerCore.packing;
     const mismatch=selected.some(p=>verifiedThicknessMm(p) && p.thicknessMm!==slabThicknessMm);
     byId('presentationCollectionSummary').textContent=[
-      !total.missingArea && total.area>0 && Math.round(total.area*kgPerSqm)+' kg '+say('estimated at ','tahmini ')+slabThicknessMm+' mm',
+      !total.missingArea && total.area>0 && say(Math.round(total.area*kgPerSqm)+' kg estimated at '+slabThicknessMm+' mm',slabThicknessMm+' mm için tahmini '+Math.round(total.area*kgPerSqm).toLocaleString('tr-TR')+' kg'),
       mismatch && say('Verify thickness before loading','Yüklemeden önce kalınlığı teyit edin'),
       collectionUpdatedLabel(),t('availabilityNote')].filter(Boolean).join(' · ');
     compare.disabled=total.bundles<2;

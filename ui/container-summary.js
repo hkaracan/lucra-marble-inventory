@@ -1,11 +1,11 @@
 (() => {
-  const { floorModel } = window.LucraContainerDisplay;
+  const { floorModel, say, plural } = window.LucraContainerDisplay;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const tray = document.createElement('aside');
   tray.className = 'lucra-flight';
   tray.hidden = true;
   tray.setAttribute('popover','manual');
-  tray.setAttribute('aria-label','Container update');
+
   tray.innerHTML = `<button type="button" class="flight-open" aria-haspopup="dialog" aria-controls="cbWorkspace">
     <span class="flight-model"></span>
     <span class="flight-info"><span class="flight-project"></span><strong></strong><span class="what"></span><span class="weight"></span></span>
@@ -76,18 +76,20 @@
     const wait = Math.min(540, Math.max(fresh ? 255 : 35, ...Array.from(times.values(), t => t - now + 185)));
     if (entry) times.set(entry, now + wait);
     tray.classList.toggle('issue',Boolean(message));
-    const head='Container '+(index+1);
+    tray.setAttribute('aria-label',say('Container update','Konteyner güncellemesi'));
+    undo.textContent=say('Undo','Geri al');
+    const head=say('Container ','Konteyner ')+(index+1);
     const percent=Math.round(p.kg/p.limit*100);
     tray.classList.toggle('reserved',!!reserved);
-    const body=message||(reserved ? (entry ? 'Reserved · +1 bundle' : 'Reserved · Included') : code+' · +1 bundle');
-    const count=p.units.length+' '+(p.units.length===1?'bundle':'bundles');
+    const body=message||(reserved ? (entry ? say('Reserved · +1 bundle','Rezerve · +1 bandıl') : say('Reserved · Included','Rezerve · Eklendi')) : code+say(' · +1 bundle',' · +1 bandıl'));
+    const count=plural(p.units.length,'bundle');
     const project=window.LucraProjects?.destination||'';
     get('.flight-project').textContent=project;
     get('strong').textContent=head; get('.what').textContent=body;
-    get('.weight').textContent=percent+LucraReview.say('% of payload','% yük kapasitesi');
+    get('.weight').textContent=say(percent+'% of payload','Yük kapasitesi %'+percent);
     undo.hidden=!restore;
-    const description=[head,project,reserved ? code+'. Reserved, availability unconfirmed' : '',body,count,percent+'% of estimated weight capacity'].filter(Boolean).join('. ');
-    control.setAttribute('aria-label','View '+description);
+    const description=[head,project,reserved ? code+say('. Reserved, availability unconfirmed','. Rezerve, stok teyit edilmedi') : '',body,count,say(percent+'% of estimated weight capacity','Tahmini yük kapasitesi %'+percent)].filter(Boolean).join('. ');
+    control.setAttribute('aria-label',say('View ','Görüntüle · ')+description);
     text.textContent=description;
     art.innerHTML=floorModel(p.spec, p.layout, products, {entering: entry ? [entry] : [], compact: true, delay: wait});
     // Continue any other arrivals while a quick succession of taps updates the layout.
@@ -109,7 +111,7 @@
     }
   }
   control.addEventListener('click',()=>{let f=onOpen;hide(true);f?.()});
-  undo.addEventListener('click',()=>{let f=onUndo,s=source;hide(true);f?.();s?.focus({preventScroll:true});text.textContent='Last addition undone.'});
+  undo.addEventListener('click',()=>{let f=onUndo,s=source;hide(true);f?.();s?.focus({preventScroll:true});text.textContent=say('Last addition undone.','Son ekleme geri alındı.')});
   tray.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')clearTimeout(timer)});
   tray.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')later(2600)});
   tray.addEventListener('focusin',()=>clearTimeout(timer));tray.addEventListener('focusout',()=>later(2800));
@@ -142,7 +144,7 @@
     arrival = after > before && dest >= 0 ? id + ':' + after : '';
     const waiting = dest < 0;
 
-    displayChange(control, waiting ? 'Review fit in plan' : '', restore, previous.plans[selected]?.kg);
+    displayChange(control, waiting ? say('Review fit in plan','Planda kontrol et') : '', restore, previous.plans[selected]?.kg);
   }
   window.LucraContainerSummary = {
     open, changed, issue(button, message) { arrival = ''; displayChange(button, message); }
