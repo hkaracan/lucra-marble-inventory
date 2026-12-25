@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="ui/my-list.css?v=90b717cbfd66">
   <link rel="stylesheet" href="ui/lot-tags.css?v=36d97bcb8576">
   <link rel="stylesheet" href="ui/container-summary.css?v=a7e59e43a1cc">
-  <link rel="stylesheet" href="ui/buyer.css?v=9f7b9d534e49">
+  <link rel="stylesheet" href="ui/buyer.css?v=31ba2e8a75f4">
   <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
   <link rel="stylesheet" href="ui/filter-drawer.css?v=3ae0025d0558">
   <link rel="stylesheet" href="ui/buyer-review.css?v=5003936a8433">
@@ -103,12 +103,13 @@
           <details class="stock-summary">
             <summary><span class="sr-only" data-i18n="inventorySummary">Inventory summary</span> <span id="stockSummaryLabel"></span><time id="stockDay"></time></summary>
             <div class="catalogue-overview">
-              <dl aria-label="Entire inventory" class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
+              <dl aria-label="Inventory summary" class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
                 <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
                 <div><dt data-i18n="available">Available</dt><dd data-stock="available"></dd></div>
                 <div><dt data-i18n="slabPhotos">Slab photos</dt><dd data-stock="photos"></dd></div>
                 <div><dt>Total area</dt><dd data-stock="area"></dd></div>
               </dl>
+              <p id="stockCoverage" hidden></p>
               <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
             </div>
           </details>
@@ -472,7 +473,7 @@
   <script src="ui/sizing.js?v=86f2baa922f8"></script>
   <script src="ui/lot-metadata.js?v=eb51e3208cf7"></script>
   <script src="ui/lot-tags.js?v=7443e465c791"></script>
-  <script src="ui/inventory-statistics.js?v=ux-3"></script>
+  <script src="ui/inventory-statistics.js?v=b16f15fcc5ff"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
   <script src="ui/project-store.js?v=457e626b46ff"></script>
   <script src="ui/container-core.js?v=685878759829"></script>
@@ -483,7 +484,7 @@
   <script src="ui/inventory-search.js?v=0e86a0fbfd3a"></script>
   <script src="ui/buyer-needs.js?v=3b0063bd77fd"></script>
   <script src="ui/bundle-review.js?v=e8085cfa6c91"></script>
-  <script src="app.js?v=d917d1228f75"></script>
+  <script src="app.js?v=24ddaabaea6c"></script>
   <dialog id="photoIndex" aria-labelledby="photoIndexTitle" aria-describedby="photoIndexHelp">
     <div class="photo-heading">
       <div><h2 id="photoIndexTitle"></h2><p id="photoIndexHelp"></p></div>
@@ -530,7 +531,7 @@
   <script src="ui/slab-filters.js?v=fc9c406302eb"></script>
 <script src="ui/filter-drawer.js?v=08f56ef0d0d6"></script>
 <script src="ui/result-criteria.js?v=d39ba3591cd4"></script>
-<script src="ui/results.js?v=c1dc1f693642"></script>
+<script src="ui/results.js?v=3a48b3c968ea"></script>
 <script src="ui/projects.js?v=3eea7c48f0ea"></script>
 <script src="ui/saved-searches.js?v=0c9859a105c0"></script>
 <script src="ui/refinements.js?v=da73b21fd9cf"></script>

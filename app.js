@@ -47,8 +47,8 @@ Object.assign(translations.en,{customerCta:'Need current pricing or availability
 Object.assign(translations.tr,{approxWeight:'Tahmini taş ağırlığı',weightNotAvailable:'Belirtilmedi'});
 Object.assign(translations.en,{whatsappCustomer:'Send via WhatsApp'});
 Object.assign(translations.tr,{whatsappCustomer:'WhatsApp ile gönder'});
-Object.assign(translations.en,{slabPhotos:'slab photos'});
-Object.assign(translations.tr,{slabPhotos:'plaka fotoğrafı'});
+Object.assign(translations.en,{slabPhotos:'slab photos',areaListedSuffix:'listed',areaUnavailable:'Area unavailable',areaCoverage:'Area recorded for {known} of {lots} lots.'});
+Object.assign(translations.tr,{slabPhotos:'plaka fotoğrafı',areaListedSuffix:'kayıtlı',areaUnavailable:'Alan belirtilmemiş',areaCoverage:'{lots} lotun {known} tanesi için alan bilgisi var.'});
 Object.assign(translations.en,{photo:'Photo',of:'of',previousPhoto:'Previous photo',nextPhoto:'Next photo',previousSlab:'Previous slab',nextSlab:'Next slab'});
 Object.assign(translations.tr,{photo:'Fotoğraf',of:'/',previousPhoto:'Önceki fotoğraf',nextPhoto:'Sonraki fotoğraf'});
 Object.assign(translations.en,{retryImage:'Retry image',retryingImage:'Retrying image…',imageLoading:'Loading image…',imageUnavailable:'This image is unavailable from the public Drive folder.',imageUnavailableShort:'Photo unavailable',viewSlab:'View slab',viewAdditional:'View additional image'});
@@ -1106,7 +1106,7 @@ function renderCollectionBanner(){
   }
 }
 function clearSharedCollection(){
-  facetInventory=null;window.LucraInventoryStatistics?.(products);
+  facetInventory=null;
   sharedCollectionActive=false;sharedCollectionTitle='';sharedCollectionKeys.clear();document.body.classList.remove('shared-collection-mode');
   if(sortSelect.value==='shared-order')sortSelect.value=defaultCatalogSort;
   sortSelect.querySelector('option[value="shared-order"]')?.remove();
@@ -1973,10 +1973,15 @@ function render(){
   count.textContent=isFiltered?[t(resultLabel),lotCount,...statusCounts].join(' · '):lotCount;
   const concise=document.querySelector('#stockSummaryLabel');
   if(concise)concise.parentElement.title=language==='tr'?'Stok özeti':'Inventory summary';
-  if(concise && syncedAt)document.querySelector('#stockDay').textContent=new Date(syncedAt).toLocaleDateString(language==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'short',year:'numeric'});
+  if(concise && syncedAt){
+    const stockDay=document.querySelector('#stockDay');
+    stockDay.dateTime=syncedAt;
+    stockDay.textContent=new Date(syncedAt).toLocaleDateString(language==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'short',year:'numeric'});
+  }
   if(concise)concise.textContent=currentFilter==='available' ?
     (language==='tr'?availableCount+' mevcut lot':availableCount+' available '+(availableCount===1?'lot':'lots')) :
     [lotCount,statusCounts[0]].filter(Boolean).join(' • ');
+  window.LucraInventoryStatistics?.(concise ? visible : scopedStock(), concise);
   count.dataset.lotCount=lotCount;
   count.classList.toggle('is-filtered',isFiltered);
   nameMatchNotice.hidden=true;
@@ -2772,7 +2777,6 @@ function fetchPublishedScriptSnapshot(){
         hasLoadedInventory=true;inventoryLoadState='ready';pruneShortlist();prunePresentationSelection();const reportedInventory=data.report&&Object.keys(data.report).length?data.report:deriveInventoryReport(products),sourceIssues=products.filter(product=>sourceMismatchInfo(product).hasIssue),photoIssues=products.filter(product=>photoCheck(product).hasIssue),photoCoverageNotes=products.filter(product=>imageAudit(product).mismatch);inventoryReport={...reportedInventory,photoCheckIssues:photoIssues.length,photoCoverageNotes:photoCoverageNotes.length,sourceMismatches:sourceIssues.length,sourceMismatchFolders:sourceIssues.map(product=>product.folderName)};syncedAt=data.syncedAt;
         syncStatus.innerHTML=`<i></i> ${products.length} lots · ${new Date(syncedAt).toLocaleDateString()}`;
         setSyncFeedback({...data,count:products.length,report:inventoryReport},location.protocol==='file:'?inventorySource:isGithubPages?'Last published sync':'Last sync');
-        window.LucraInventoryStatistics?.(sharedCollectionActive?scopedStock():records);
         if(window.LucraProjects)window.LucraProjects.fresh=validStock && products.length>0;
       }catch(error){inventoryLoadState=hasLoadedInventory?'ready':'error';syncStatus.innerHTML='<i></i> Inventory unavailable';syncStatus.title='';syncFeedback.textContent='';syncHistory=[];syncState=null;}
       render();

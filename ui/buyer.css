@@ -18,7 +18,20 @@ body .advanced-filters .vein-option[hidden],.sales-mode .stock-summary {display:
 .stock-summary summary::after {content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 3px 0 0;flex:none}
 .stock-summary[open] summary::after {transform:rotate(225deg);margin-top:3px}
 .stock-summary .catalogue-overview {position:absolute;z-index:18;top:100%;right:0;box-shadow:0 8px 30px #1531471a;border:1px solid var(--buyer-line);border-radius:12px;padding:18px;background:white;width:min(450px,91vw)}
-#stockDay {color:#607586;font-size:13px}
+#stockSummaryLabel {min-width:0;line-height:1.4;font-variant-numeric:tabular-nums}
+.stock-figures {display:flex;flex-wrap:wrap;column-gap:13px;overflow:clip;font-size:13px}
+.stock-figures span {position:relative;text-wrap:balance}
+.stock-figures span+span::before {content:"";position:absolute;left:-8px;top:.6em;width:3px;height:3px;border-radius:50%;background:currentColor}
+#stockCoverage {flex-basis:100%;font-size:12px;color:var(--buyer-sub);margin:8px 0 0}
+#stockDay {color:#607586;font-size:13px;white-space:nowrap}
+@media(min-width:960px) and (max-width:1399px) {
+  .discovery-bar:has(:is(#shareResults,#savedSearches):not([hidden])) {column-gap:16px}
+  .catalog-head:has(:is(#shareResults,#savedSearches):not([hidden])) #stockDay {display:none}
+}
+@media(max-width:429px) {
+  .stock-figures {font-size:12px}
+  #catalog .catalog-head #savedSearches[data-save=yes]:lang(tr)::after {white-space:normal;max-width:4.6em;text-wrap:balance}
+}
 body.mobile-preview:not(.sales-mode):not(.search-keyboard-open) #catalog .controls {
   display:grid;grid-template-columns:minmax(0,1fr) auto;
   width:100%;gap:10px;align-items:center;padding:0;margin:0;background:none;box-shadow:none;border:0

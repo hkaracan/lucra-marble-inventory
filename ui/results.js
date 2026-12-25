@@ -142,8 +142,7 @@
     }
     const next=q===dismissed?null:criteria.interpret(q,catalogueSearch().protectedTerm);
     if(!next){
-      // The header already reserves room for two lines. Keep size and count
-      // visible there after using the drawer or returning to a saved search.
+      // Keep minimums visible after using the drawer or returning to a saved search.
       const {minSlabLength:l,minSlabWidth:w,minSlabs:n}=f.fields;
       if(!active && (+l||+w||+n)){
         const note=document.createElement('small');
@@ -159,12 +158,14 @@
     const old=Object.fromEntries(Object.keys(patch).map(id=>[id,f.fields[id]]));
     const replacing=Object.keys(old).some(id=>old[id]!=='' && old[id]!==patch[id]);
     const fields={...f.fields,...patch};
-    const n=filteredProducts(next.query,false,{...f,fields}).length;
+    const proposedLots=filteredProducts(next.query,false,{...f,fields});
+    const n=proposedLots.length;
     const previous=[minima(old),old.maxSlabs && say('Max. ','En fazla ')+old.maxSlabs+say(' slabs',' plaka')].filter(Boolean).join(' · ');
     const detail=[minima(patch),replacing && say('Replaces ','Önceki sınır · ')+previous].filter(Boolean).join(' · ');
     proposed={q,next:next.query,patch,old};
     const previewCount=say(lots(n)+' if applied','Uygulanırsa '+n+' lot');
     $('stockSummaryLabel').textContent=previewCount;
+    window.LucraInventoryStatistics?.(proposedLots,$('stockSummaryLabel'));
     count.textContent=previewCount;
     describe(suggestion,say('Apply minimum requirements?','Alt sınırlar uygulansın mı?'),detail);
     keep.hidden=false;

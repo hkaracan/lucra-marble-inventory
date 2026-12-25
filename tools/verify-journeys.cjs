@@ -82,12 +82,23 @@ async function dismiss(page, selector) {
   await page.locator(selector).waitFor({state:'hidden'});
   await settle(page);
 }
+async function checkStockFigures(page, lots) {
+  const totals = require('../ui/inventory-statistics.js')(lots);
+  const format = new Intl.NumberFormat('en', {maximumFractionDigits:2});
+  const figures = page.locator('.stock-summary:not([open]) .stock-figures');
+  assert.ok(await figures.isVisible());
+  assert.deepEqual(await figures.locator('span').allTextContents(), [
+    format.format(totals.photos) + (totals.photos===1?' slab photo':' slab photos'),
+    totals.area===null?'Area unavailable':format.format(totals.area)+' m²'+(totals.missingArea?' listed':''),
+  ]);
+}
 async function layout(browser, engine, width, height) {
   const {page:p,close} = await open(browser,width,height);
   const label = engine+'-'+width;
   await checkSize(p,label);
   assert.equal(await p.locator('.card').count(),customerLots.length);
   assert.equal(await p.locator('.card').filter({hasText:/bluetta\s+iceberg/i}).count(),0);
+  await checkStockFigures(p,customerLots);
   const layoutIssues=await p.locator('.card').evaluateAll(cards=>cards.flatMap(card=>{
     const product=cardProducts.get(card),title=card.querySelector('.card-product-link');
     const code=title.querySelector('.card-code'),line=card.querySelector('.lot-line');
@@ -518,6 +529,7 @@ async function statusChecks(browser,width) {
   await p.locator('#searchInput').blur();
   const gardens=customerLots.filter(lot=>/euromosa\s+garden/i.test(lot.name));
   assert.equal(await p.locator('.card').count(),gardens.length);
+  await checkStockFigures(p,gardens);
   assert.equal(await p.locator('.card .status-badge.reserved').count(),gardens.filter(lot=>lot.reserved).length);
   // Newer reservations can precede K5955 under "newest". Production stays last.
   assert.equal(await p.locator('.card').filter({hasText:'K5955'}).count(),1);
