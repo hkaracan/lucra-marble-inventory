@@ -69,8 +69,11 @@
     input.focus({preventScroll:true});
   };
   const header=document.querySelector('.site-header');
+  const desktopShortcut=matchMedia('(min-width:960px)');
   function observeSearch(){
-    shortcut.hidden=input.getBoundingClientRect().bottom>header.getBoundingClientRect().bottom;
+    // The desktop shortcut is hidden on phones. Avoid measuring layout on every swipe.
+    const hidden=!desktopShortcut.matches || input.getBoundingClientRect().bottom>header.getBoundingClientRect().bottom;
+    if(shortcut.hidden!==hidden)shortcut.hidden=hidden;
   }
   window.addEventListener('scroll',observeSearch,{passive:true});
   window.addEventListener('resize',observeSearch);

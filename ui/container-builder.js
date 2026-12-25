@@ -84,6 +84,42 @@
   let pickerSearchIndex, state, shipment;
   let active = 0, highlighted = null;
   let saveToLocalDraft = true, savedOnly = false, sharedPlan = false;
+  let savedDraft;
+  // The cart follows storage changes, but the open editor and quote are snapshots.
+  // Check the stored value again at action time in case the storage event is late.
+  const conflict = document.createElement('dialog');
+  conflict.id = 'cbDraftConflict';
+  conflict.className = 'container-builder';
+  conflict.setAttribute('aria-labelledby','cbConflictTitle');
+  conflict.innerHTML = `<h2 id="cbConflictTitle">${say('Plan changed in another tab','Plan başka bir sekmede değişti')}</h2>
+    <p>${say('Review the latest saved quantities before editing or requesting a quote.','Düzenlemeden veya teklif istemeden önce son kaydedilen miktarları kontrol edin.')}</p>
+    <button type="button" class="cb-action cb-dark">${say('Reload saved plan','Kayıtlı planı yeniden yükle')}</button>`;
+  document.body.append(conflict);
+  conflict.querySelector('button').onclick=()=>{
+    const url=new URL(location.href);
+    url.hash='container';
+    history.replaceState(history.state,'',url);
+    location.reload();
+  };
+  function draftCurrent(){
+    if(!saveToLocalDraft || savedDraft===undefined || readLocalDraft()===savedDraft)return true;
+    if(workspace.open && !conflict.open){
+      $('cbRequest')?.close();
+      conflict.showModal();
+    }
+    return false;
+  }
+  function protectDraft(event){
+    if(!workspace.open || event.target.closest('#cbBack') || draftCurrent())return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  for(const type of ['click','input','change'])workspace.addEventListener(type,protectDraft,true);
+  $('cbRequest').addEventListener('click',protectDraft,true);
+  window.addEventListener('storage',event=>{
+    if(workspace.open && (event.key===core.draftKey || event.key===null))draftCurrent();
+  });
+  window.addEventListener('pageshow',()=>{if(workspace.open)draftCurrent()});
   const quantity = id => core.quantity(state, id, products.get(id));
   const sum = (units, key) => units.reduce((n, unit) => n + (unit[key] || 0), 0);
 
@@ -98,6 +134,8 @@
     pickerSearchIndex = inventoryIndex([...products.values()].filter(p=>!sharedCollectionActive||sharedCollectionKeys.has(productKey(p))));
     sharedPlan = hash.startsWith('#plan=');
     saveToLocalDraft = !sharedPlan && !prepared?.separate;
+    if(saveToLocalDraft && !prepared)window.LucraContainerCart.reload();
+    savedDraft=readLocalDraft();
     workspace.toggleAttribute('data-temporary-plan',!saveToLocalDraft);
     if (prepared) state = prepared.state;
     else if (sharedPlan) state = window.LucraPlanQuote.read(hash.slice(6),products);
@@ -494,6 +532,7 @@
         const saved=window.LucraProjects||localStorage;
         if(storage.previous===null)saved.removeItem(core.draftKey);
         else saved.setItem(core.draftKey,storage.previous);
+        savedDraft=storage.previous;
       } catch {
         $('cbStatus').hidden=false;
         $('cbStatus').textContent=say('Could not restore the saved draft.','Kayıtlı taslak geri yüklenemedi.');
@@ -619,6 +658,13 @@
     if(accounting.placed!==accounting.unrestricted)
       $('cbPlan').insertAdjacentHTML('beforeend','<p class="cb-accounting">'+escape(totals(accounting))+'</p>');
     $('cbShipmentTotal').innerHTML = loaded.length ? `<b>${plural(loaded.length,'container')} · ${plural(loaded.reduce((n,p)=>n+p.units.length,0),'bundle')}</b><span>${format.format(sum(loaded,'area'))} m² · ${roundKg(sum(loaded,'kg'))} est.</span>` : '<b>No bundles loaded</b>';
+    if(accounting.alternatives){
+      const warning=document.createElement('strong');
+      warning.className='cb-shortfall';
+      warning.textContent=say(plural(accounting.alternatives,'slab')+(accounting.alternatives===1?' needs':' need')+' alternatives',
+        accounting.alternatives+' plaka için alternatif gerekli');
+      $('cbShipmentTotal').append(warning);
+    }
     highlightBundles();
   }
 
@@ -632,9 +678,11 @@
     if(saveToLocalDraft)try {return localStorage.getItem(core.draftKey);} catch {}
   }
   function saveDraft() {
-    if (!saveToLocalDraft) return false;
+    if (!saveToLocalDraft || !draftCurrent()) return false;
     try {
-      (window.LucraProjects||localStorage).setItem(core.draftKey, JSON.stringify(state));
+      const raw=JSON.stringify(state);
+      (window.LucraProjects||localStorage).setItem(core.draftKey, raw);
+      savedDraft=raw;
       return true;
     } catch { return false; }
   }

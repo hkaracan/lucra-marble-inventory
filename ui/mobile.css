@@ -513,6 +513,7 @@ body.mobile-preview.search-keyboard-open:not([data-preview-columns="1"]) .card-i
   dialog .preview-list-toast { bottom:max(12px,env(safe-area-inset-bottom)); }
   #productDialog .preview-list-toast,#productDialog > .list-undo { bottom:calc(62px + env(safe-area-inset-bottom)); }
   body.mobile-keyboard-open :is(.preview-list-toast,.list-undo) { visibility:hidden; }
+  #shortlistQuoteDialog :is(#shortlistQuoteClose,.needs-control) { min-width:44px; min-height:44px; }
   body.mobile-keyboard-open dialog[open]:not(.gallery-focus) {
     position:fixed; inset:var(--mobile-visual-top) 0 auto; margin:0 auto;
     max-height:var(--mobile-visual-height); max-width:100%;

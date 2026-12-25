@@ -244,17 +244,20 @@ async function floorJourney(browser, engine, width) {
 
 // Match the iPhone 16 Pro keyboard bounds. Headless engines have no
 // software keyboard and their normal viewport tests miss WebKit's pan.
+async function keyboardBounds(p,height,offsetTop){
+  await p.evaluate(([height,offsetTop])=>{
+    Object.defineProperties(visualViewport,{
+      height:{value:height,configurable:true},offsetTop:{value:offsetTop,configurable:true},
+    });
+    visualViewport.dispatchEvent(new Event('resize'));
+    visualViewport.dispatchEvent(new Event('scroll'));
+  },[height,offsetTop]);
+  await settle(p);
+}
 async function keyboardJourney(browser,engine) {
   const {page:p,close} = await open(browser,402,780);
   const viewport = async (height,offsetTop) => {
-    await p.evaluate(([height,offsetTop])=>{
-      Object.defineProperties(visualViewport,{
-        height:{value:height,configurable:true},offsetTop:{value:offsetTop,configurable:true},
-      });
-      visualViewport.dispatchEvent(new Event('resize'));
-      visualViewport.dispatchEvent(new Event('scroll'));
-    },[height,offsetTop]);
-    await settle(p);
+    await keyboardBounds(p,height,offsetTop);
     if (height < 780 && await p.locator('#cbWorkspace[data-entry]').count()) {
       const box = await p.locator('#cbWorkspace').boundingBox();
       assert.equal(box.y,offsetTop);
@@ -309,6 +312,33 @@ async function keyboardJourney(browser,engine) {
   await viewport(780,0);
   assert.equal(await p.locator('#cbPlan [data-shape]').count(),2);
   await close();
+}
+
+async function formKeyboard(browser,width,height,visible,top) {
+  const {page:p,close}=await open(browser,width,height);
+  async function checkField(selector,container){
+    await p.tap(selector);
+    await keyboardBounds(p,visible,top);
+    const field=await p.locator(selector).boundingBox(),box=await p.locator(container).boundingBox();
+    assert.ok(field.y>=Math.max(box.y,top)-1 && field.y+field.height<=Math.min(box.y+box.height,top+visible)+1,
+      selector+' clipped by mobile keyboard at '+width);
+    await p.locator(selector).blur();
+    await keyboardBounds(p,height,0);
+  }
+  try{
+    await p.fill('#searchInput','K5080');await p.locator('#searchInput').blur();
+    await p.tap('#advancedFiltersToggle');
+    await p.tap('.size-limits > summary');
+    await checkField('#minSlabLength','#previewFilterBody');
+    await p.tap('#previewApply');await p.waitForSelector('#previewFilters',{state:'hidden'});
+    await p.tap('.card-product-link');await p.tap('#requestQuote');
+    for(const selector of ['#shortlistQuoteClose','#shortlistQuoteDialog .needs-control']){
+      const box=await p.locator(selector).boundingBox();
+      assert.ok(Math.min(box.width,box.height)>=44,selector+' needs a larger touch target');
+    }
+    await checkField('#quoteEmail','#shortlistQuoteDialog');
+    await checkField('#quotePhone','#shortlistQuoteDialog');
+  }finally{await close()}
 }
 
 async function journey(browser,engine,width,height) {
@@ -572,6 +602,8 @@ if (require.main===module) (async()=>{
         for(const width of [320,390]) await compactPhotos(browser,engine,width);
       }
       await keyboardJourney(browser,engine);
+      await formKeyboard(browser,390,844,392,82);
+      await formKeyboard(browser,844,390,181,71);
       console.log('Keyboard bounds, input and dismissal');
       for (const width of [390,1440]) {
         await floorJourney(browser,engine,width);

@@ -2306,7 +2306,8 @@ function setGalleryLoading(active,label=t('imageLoading')){
   if(active){galleryLoadingLabel.textContent=label;galleryLoadingLabel.setAttribute('aria-label',label)}
 }
 function preloadGalleryNeighbors(){
-  if(navigator.connection?.saveData||/(^|-)2g$/.test(navigator.connection?.effectiveType||''))return;
+  if(!dialog.open || galleryImage.hidden || !galleryImage.complete || !galleryImage.naturalWidth)return;
+  if(navigator.connection?.saveData||/(^|-)[23]g$/.test(navigator.connection?.effectiveType||''))return;
   const images=currentProduct?.images||[];
   const indexes=galleryIndexes[images[imageIndex]?.type]||[];
   if(indexes.length<2)return;
@@ -2506,7 +2507,6 @@ function updateGallery(){
   img.decoding='async';
   setGalleryLoading(true);
   img.src=selected.src;
-  preloadGalleryNeighbors();
 }
 galleryPrevious.addEventListener('click',()=>moveGalleryImage(-1));
 galleryNext.addEventListener('click',()=>moveGalleryImage(1));
@@ -2516,7 +2516,7 @@ function retryGalleryImage(){
   const selected=currentProduct?.images?.[imageIndex];
   if(showingGalleryVideos||!selected?.src)return;
   galleryPreloadCache.delete(selected.src);galleryRetryButton.hidden=true;galleryHint.hidden=true;galleryImage.classList.remove('image-failed');setGalleryLoading(true,t('retryingImage'));galleryImage.removeAttribute('src');
-  requestAnimationFrame(()=>{if(!dialog.open||currentProduct?.images?.[imageIndex]!==selected)return;galleryImage.src=selected.src;preloadGalleryNeighbors()});
+  requestAnimationFrame(()=>{if(!dialog.open||currentProduct?.images?.[imageIndex]!==selected)return;galleryImage.src=selected.src});
 }
 galleryRetryButton.addEventListener('click',retryGalleryImage);
 galleryImage.addEventListener('error',()=>{if(galleryImage.hidden||!galleryImage.hasAttribute('src'))return;const image=currentProduct?.images?.[imageIndex];markPhotoBroken(currentProduct&&productKey(currentProduct),image?.fileId||image?.src);setGalleryLoading(false);galleryImage.classList.add('image-failed');galleryHint.hidden=false;galleryHint.textContent=t('imageUnavailable');galleryRetryButton.hidden=false});
@@ -2572,6 +2572,8 @@ galleryImage.addEventListener('pointermove',event=>{
   if(gallerySwipeStart&&Math.abs(event.clientX-gallerySwipeStart.x)>10)event.preventDefault();
 });
 galleryImage.addEventListener('load',()=>{markPhotoVerified(galleryImage.dataset.productId,galleryImage.dataset.photoFileId);setGalleryLoading(false);galleryImage.classList.remove('image-failed');galleryHint.hidden=true;galleryRetryButton.hidden=true;if(galleryImage.classList.contains('zoomed'))applyGalleryTransform()});
+// Let the requested photo finish first, including when buyers skip ahead or retry.
+galleryImage.addEventListener('load',preloadGalleryNeighbors);
 window.addEventListener('resize',()=>{if(galleryImage.classList.contains('zoomed'))applyGalleryTransform()});
 function stopGalleryPan(){galleryPanning=false;galleryPanStart=null;galleryImage.classList.remove('panning')}
 function finishGalleryPointer(event){

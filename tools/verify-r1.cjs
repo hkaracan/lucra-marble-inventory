@@ -244,7 +244,9 @@ async function selectionTests(browser,w){
     await p.click('#buildContainerFromList');
     await p.waitForSelector('#cbListReview input:visible');
     assert.match(await p.innerText('#cbListTotals'),/No bundles/);
-    await p.click('#cbListConfirm');assert(await p.isVisible('#cbListSelection'));
+    assert.ok(await p.isDisabled('#cbListConfirm'));
+    await p.check('#cbListReview input');
+    assert.ok(await p.isEnabled('#cbListConfirm'));
     await p.click('#cbListCancel');assert.equal(await draft(p),before);
     await dismiss(p,'#previewListDialog');
     await type(p,'K5080');await show(p);await size(p,190);await commit(p);

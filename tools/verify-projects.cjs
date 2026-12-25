@@ -4,6 +4,36 @@ const pw=require('playwright');
 const {open,settle,checkSize,dismiss}=require('./verify-journeys.cjs');
 const {fixture,type,show,commit,size}=require('./verify-fit.cjs');
 const panel='#projectPanel',manage='.project-bar .project-switch',save='#projectPanel .project-primary';
+async function changedPlan(browser,width){
+  const {page:a,close}=await open(browser,width,width>=960?900:844,'',fixture);
+  const add=async p=>{
+    await p.click(width>=960?'#desktopMyList':'#previewList');
+    await p.click('#buildContainerFromList');
+    await p.click('#cbListConfirm');
+    await p.waitForSelector('#cbWorkspace[open]');
+  };
+  try{
+    await type(a,'K6136');await a.click('.card-collection-toggle');await add(a);
+    assert.match(await a.innerText('#cbShipmentTotal'),/1 bundle\b/);
+    await a.reload();await a.waitForSelector('.card');await a.click('#cbCartButton');
+    await a.waitForSelector('#cbWorkspace[open]');
+    if(width<960){await a.click('#cbReviewQuote');await a.waitForSelector('#cbRequest[open]')}
+    const b=await a.context().newPage();
+    b.setDefaultTimeout(8000);
+    await b.goto(a.url().split('#')[0]);await b.waitForSelector('.card');await add(b);
+    assert.match(await b.innerText('#cbShipmentTotal'),/2 bundles/);
+    await a.bringToFront();
+    await a.waitForSelector('#cbDraftConflict[open]');
+    assert.equal(await a.isVisible('#cbRequest[open]'),false);
+    await checkSize(a,'plan-conflict-'+width);
+    await Promise.all([a.waitForNavigation(),a.click('#cbDraftConflict button')]);
+    await a.waitForSelector('#cbWorkspace[open]');
+    assert.match(await a.innerText('#cbShipmentTotal'),/2 bundles/);
+    await a.click('#cbReviewQuote');await a.click('#cbRequest [data-copy]');
+    assert.match(await a.evaluate(()=>window.copied),/2 bundles/);
+    console.log(width,'changed plan protected across tabs and reloaded before quote');
+  }finally{await close()}
+}
 async function journey(browser,width){
   const stock=structuredClone(fixture);
   const {page:p,close}=await open(browser,width,width>=960?900:844,'',stock);
@@ -33,7 +63,7 @@ async function journey(browser,width){
     await list();
     await p.click('#requestPresentationQuote');
     await p.selectOption('[data-quote-mode]','slabs');
-    await p.fill('[data-quote-quantity]','6');
+    await p.fill('[data-quote-quantity]','6.0');
     await p.fill('#quoteContactName','Never export this');
     await dismiss(p,'#shortlistQuoteDialog');
     await p.waitForFunction(()=>!history.state?.__lucraQuote);
@@ -166,7 +196,10 @@ async function journey(browser,width){
 (async()=>{
   for(const engine of process.argv.slice(2).length?process.argv.slice(2):['chromium']){
     const browser=await pw[engine].launch();
-    try{for(const width of [390,1440,320])await journey(browser,width)}
+    try{
+      for(const width of [390,1440])await changedPlan(browser,width);
+      for(const width of [390,1440,320])await journey(browser,width);
+    }
     finally{await browser.close()}
   }
 })().catch(error=>{console.error(error);process.exitCode=1});

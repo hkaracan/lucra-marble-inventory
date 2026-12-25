@@ -11,6 +11,7 @@ const node = {
 const context = {
  document:{querySelector(){return node},body:{dataset:{previewColumns:'2'}}},
  navigator:{connection:{saveData:false,effectiveType:'4g'}},
+ dialog:{open:true},galleryImage:{complete:false,naturalWidth:0,hidden:false},
  ResizeObserver:class{observe(){}}, MutationObserver:class{observe(){}}, render(){},
  currentProduct:{id:'first',images:[{src:'a',fileId:'a'},{src:'b',fileId:'b'},{src:'c',fileId:'c'}]},
  imageIndex:0,galleryIndexes:{slab:[0,1,2]}, galleryPreloadCache:new Map(), productKey:p=>p.id,
@@ -29,6 +30,16 @@ assert.deepEqual(photos.map(img=>img.loading),['eager','lazy','lazy']);
 const app=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
 vm.runInContext(app.slice(app.indexOf('function preloadGalleryNeighbors('),app.indexOf('function openProduct(id)')),context);
 context.currentProduct.images.forEach(photo=>photo.type='slab');
+context.preloadGalleryNeighbors(); assert.equal(requests.length,0);
+context.galleryImage.complete=true;
+context.preloadGalleryNeighbors(); assert.equal(requests.length,0);
+context.galleryImage.naturalWidth=1400;
+context.dialog.open=false;
+context.preloadGalleryNeighbors(); assert.equal(requests.length,0);
+context.dialog.open=true;
+context.navigator.connection.effectiveType='3g';
+context.preloadGalleryNeighbors(); assert.equal(requests.length,0);
+context.navigator.connection.effectiveType='4g';
 context.preloadGalleryNeighbors(); assert.equal(requests.length,2);
 context.currentProduct={id:'second',images:[{src:'d',type:'slab'},{src:'e',type:'slab'}]};
 requests[0].handlers.load(); requests[1].handlers.error();

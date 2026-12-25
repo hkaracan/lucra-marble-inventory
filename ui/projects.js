@@ -283,9 +283,9 @@
   store.resetAmount=id=>{if(amounts.delete(id))saveAmounts()};
   shortlistQuoteItems.addEventListener('input',event=>{
     if(!quoteContext.fromList || quoteContext.plan || !event.target.matches('[data-quote-mode],[data-quote-quantity]'))return;
-    for(const {product,mode,input} of quoteItemsFromForm()){
+    for(const {product,mode,quantity} of quoteItemsFromForm()){
       const id=productKey(product);
-      if(mode)amounts.set(id,[mode,/^\d{1,5}$/.test(input.value)?input.value:'']);
+      if(mode)amounts.set(id,[mode,Number.isInteger(quantity)&&quantity>0&&quantity<=99999?String(quantity):'']);
       else amounts.delete(id);
     }
     saveAmounts();

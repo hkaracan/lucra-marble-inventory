@@ -294,6 +294,19 @@
   const viewport = window.visualViewport;
   let focusHeight = window.innerHeight;
   let focusWidth = window.innerWidth;
+  let fieldFrame;
+  function revealFocusedField() {
+    fieldFrame = null;
+    const field = document.activeElement;
+    if (!document.body.classList.contains('mobile-keyboard-open') || !field.matches('input,textarea')) return;
+    const panel = field.closest('#previewFilterBody, #shortlistQuoteDialog');
+    if (!panel) return;
+    // After the keyboard resizes the sheet, scroll only its body, never the catalogue.
+    const box = panel.getBoundingClientRect(), rect = field.getBoundingClientRect();
+    const gap = Math.max(0, Math.min(10, (box.height - rect.height) / 2));
+    if (rect.bottom > box.bottom - gap) panel.scrollTop += rect.bottom - box.bottom + gap;
+    else if (rect.top < box.top + gap) panel.scrollTop += rect.top - box.top - gap;
+  }
   function updateKeyboardBounds() {
     if (!viewport) return;
     const body = document.body;
@@ -306,6 +319,7 @@
     if (keyboard) {
       body.style.setProperty('--mobile-visual-height', `${Math.round(viewport.height)}px`);
       body.style.setProperty('--mobile-visual-top', `${Math.round(Math.max(0, viewport.offsetTop))}px`);
+      if (editing && !fieldFrame) fieldFrame = requestAnimationFrame(revealFocusedField);
     }
   }
   document.addEventListener('focusin', () => {

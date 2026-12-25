@@ -121,8 +121,8 @@
 
   function updateConfirmation(){
     const hasSelection=prepared?.totals?.bundles || prepared?.blocked?.length;
-    $('cbListConfirm').disabled=!hasSelection ||
-      Boolean(prepared?.review?.length && !$('cbListReview').querySelector('input').checked);
+    const consent=$('cbListReview').querySelector('input');
+    $('cbListConfirm').disabled=!hasSelection || (!consent.disabled && !consent.checked);
   }
   $('cbListReview').addEventListener('change',updateConfirmation);
 

@@ -410,6 +410,10 @@ body.mobile-preview #productDialog .dialog-info { --lot-action-height: 56px; --l
 .cb-request{gap:20px;flex:none}
 #cbShipmentTotal{display:grid;font-size:13px;font-weight:550;line-height:1.55}
 #cbShipmentTotal span{color:var(--muted)}
+#cbShipmentTotal .cb-shortfall{color:#854417;line-height:1.25}
+#cbDraftConflict{width:min(400px,calc(100% - 32px));padding:22px;border:0;border-radius:18px;background:#fff;color:#172f45}
+#cbDraftConflict p{margin:12px 0 18px}
+#cbDraftConflict button{width:100%;min-height:44px}
 #cbReviewQuote{border-radius:28px;padding:12px 20px}
 
 #cbPhoto,#cbRequest {width:min(610px,calc(100vw - 28px));padding:0;margin:auto;max-height:92dvh;border-radius:24px;overscroll-behavior:contain}
