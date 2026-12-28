@@ -30,7 +30,7 @@
   function forget(){clearTimeout(expiry);pending=null;bar.hidden=true;}
   button.addEventListener('click',()=>{
     if(!pending||(pending.kind==='sales'&&!salesUnlocked))return;const action=pending;forget();const allowed=new Set(products.map(productKey));
-    if(action.kind==='customer'){presentationSelection=new Set(restore(action.before,action.after,[...presentationSelection],allowed));action.undoPicks?.();savePresentationSelection();}
+    if(action.kind==='customer'){presentationSelection=new Set(restore(action.before,action.after,[...presentationSelection],allowed));if(!savePresentationSelection())return;action.undoPicks?.();}
     else{
       if(!Object.hasOwn(shortlistLists,action.name))return;
       const current=activeShortlistName===action.name?[...shortlist]:shortlistLists[action.name];

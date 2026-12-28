@@ -38,6 +38,13 @@
   panel.addEventListener('input',({target})=>{
     if(!decimals.includes(target))return;
     target.pattern=target.dataset.inputPattern;
+    if([minFitArea,minArea,maxArea].includes(target)){
+      // Do not rewrite a comma before the third digit has been entered.
+      const parsed=LucraUnits.areaInput(target.value);
+      if(/^[\d., \u00a0\u202f]+$/.test(target.value)&&new RegExp('^(?:'+target.pattern+')$').test(parsed))
+        target.pattern+='|'+target.value.replaceAll('.','[.]');
+      return;
+    }
     if(!target.value.includes(','))return;
     const {selectionStart,selectionEnd}=target;
     target.value=target.value.replaceAll(',','.');

@@ -70,7 +70,7 @@
     const stockMm=verifiedThicknessMm(lot);
     // Only explicit edits can replace a more precise, saved measurement.
     const changed=new Set();
-    const values=()=>inputs.map((input,i)=>input.type==='number' ? (input.value===''?null:Number(input.value)) : LucraUnits.edit(LucraContainerDisplay.decimalInput(input),changed.has(input)?null:needs?.[i],i,stockMm));
+    const values=()=>inputs.map((input,i)=>input.type==='number' ? (input.value===''?null:Number(input.value)) : LucraUnits.edit(LucraContainerDisplay.decimalInput(input,0,Number.MAX_VALUE,[4,5,7].includes(i)),changed.has(input)?null:needs?.[i],i,stockMm));
     const read=()=>s.requirements(values());
     const preview=()=>{
       const numbers=values();

@@ -926,12 +926,12 @@ function selectedPresentationProducts(){return products.filter(product=>presenta
 function readSavedList(){
   return new Set(JSON.parse(localStorage.getItem(listStorageKey)||'[]'));
 }
-function adoptSavedList(latest){
+function adoptSavedList(latest,persistPruning=true){
   savedList=latest;
   presentationSelection=new Set(latest);
   unlistedSelection.clear();
   if(!hasLoadedInventory)return;
-  prunePresentationSelection();
+  prunePresentationSelection(persistPruning);
   refreshPresentationSelection();
 }
 function savePresentationSelection(){
@@ -957,7 +957,16 @@ function savePresentationSelection(){
     (window.LucraProjects||localStorage).setItem(listStorageKey,JSON.stringify([...next]));
     if(changed)adoptSavedList(next);
     else savedList=next;
-  }catch(error){}
+    return true;
+  }catch(error){
+    // The active project may have changed in a different tab. A rejected
+    // write must never leave a bookmark, count or Undo action behind.
+    let previous=savedList;
+    try{previous=readSavedList()}catch{}
+    adoptSavedList(previous,false);
+    window.dispatchEvent(new Event('list-save-failed'));
+    return false;
+  }
 }
 if(window.LucraProjects){
   const syncList=window.LucraProjects.syncList=()=>{
@@ -969,7 +978,7 @@ if(window.LucraProjects){
   window.addEventListener('storage',event=>{if(event.key===listStorageKey||event.key===null)syncList()});
   window.addEventListener('pageshow',event=>{if(event.persisted)syncList()});
 }
-function prunePresentationSelection(){
+function prunePresentationSelection(persist=true){
   const valid=new Set(products.map(productKey));
   // Keep temporarily missing IDs out of shares and counts, but remember them
   // across list edits until they return or the buyer dismisses the warning.
@@ -980,7 +989,7 @@ function prunePresentationSelection(){
     if(window.LucraProjects)unlistedSelection.add(id);
     changed=true;
   }
-  if(changed&&!window.LucraProjects)savePresentationSelection();
+  if(persist&&changed&&!window.LucraProjects)savePresentationSelection();
 }
 function refreshPresentationSelection(changedId){
   renderPresentationCollection();
@@ -1005,16 +1014,16 @@ function refreshPresentationSelection(changedId){
 }
 function togglePresentationSelection(id,selected){
   if(!hasLoadedInventory)return;
-  if(selected){
-    if(!presentationSelection.has(id)){
-      window.LucraProjects?.resetAmount?.(id);
-      LucraNeeds.remember(id,LucraNeeds.current(id));
-    }
-    presentationSelection.add(id);
-  }
+  const adding=selected && !presentationSelection.has(id);
+  if(selected)presentationSelection.add(id);
   else presentationSelection.delete(id);
-  savePresentationSelection();
+  if(!savePresentationSelection())return false;
+  if(adding){
+    window.LucraProjects?.resetAmount?.(id);
+    LucraNeeds.remember(id,LucraNeeds.current(id));
+  }
   refreshPresentationSelection(id);
+  return true;
 }
 function persistCustomerCollectionTitle(){
   customerCollectionTitle=customerCollectionTitle.trim();
@@ -1167,6 +1176,14 @@ function renderCollectionBanner(){
   }
 }
 function clearSharedCollection(){
+  // A shared view starts without the private project editors. Reopen the
+  // catalogue in its own context before permitting any private list edits.
+  if(!salesUnlocked && sharedCollectionActive){
+    const home=new URL(location.href);home.search='';home.hash='';
+    if(new URL(location.href).searchParams.has('lang'))home.searchParams.set('lang',language);
+    location.replace(home.href);
+    return;
+  }
   facetInventory=null;
   sharedCollectionActive=false;sharedCollectionTitle='';sharedCollectionKeys.clear();document.body.classList.remove('shared-collection-mode');
   if(sortSelect.value==='shared-order')sortSelect.value=defaultCatalogSort;

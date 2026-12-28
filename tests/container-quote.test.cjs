@@ -166,7 +166,7 @@ test('the normal six-bundle request shows each block once with a compact visual 
   assert.equal(data.body,data.message+'\n\nVisual container plan\n'+data.visual);
   assert.ok(data.attached);
   assert.match(data.visual,/\/beta\/#plan=q2\./);
-  assert.ok(data.visual.length<=80);
+  assert.ok(data.visual.length<=89); // At most two separators and seven stock-stamp digits beyond the original 80.
   assert.ok(!data.visual.includes('drive-'));
   const reordered = new Map([...fixture].reverse());
   assert.deepEqual(openLink(api,data.visual,reordered),core.restoreDraft(JSON.stringify(state)));
@@ -174,6 +174,55 @@ test('the normal six-bundle request shows each block once with a compact visual 
   const local = quote('file:///local/index.html').describe(input);
   assert.equal(local.body,local.message);
   assert.ok(!local.attached);
+});
+
+test('shared plans detect selected stock edits, ignore unrelated changes and identify older links',()=>{
+  const api=quote();
+  const [id,other]=fixture.keys();
+  for(const enquiries of [[],[{id:other,slabs:2,needs:[300,170]}]]){
+    const state={containers:[core.standard()],lots:[{id,qty:1}],enquiries};
+    loadPlan(state,fixture);
+    const raw=new URL(api.link(state,true,fixture)).hash.slice(6);
+    const stock=structuredClone(fixture);
+    const status=()=>api.stockReview(raw,api.read(raw,stock),stock);
+    assert.equal(status(),'');
+    stock.get(id).images=['new photo'];
+    stock.get([...fixture.keys()][2]).pcs=1;
+    assert.equal(status(),'');
+    stock.get(id).lines[0].widthCm=135;
+    assert.equal(status(),'changed');
+    stock.get(id).lines[0].widthCm=175;
+    stock.get(id).reserved=true;
+    assert.equal(status(),'changed');
+    const old=new URL(api.link(state,true)).hash.slice(6);
+    assert.equal(api.stockReview(old,api.read(old,stock),stock),'legacy');
+  }
+});
+
+test('one project area is shared across matching lots and only eligible placed bundles contribute',()=>{
+  const api=quote();
+  const needs=[null,null,null,null,null,null,null,100];
+  const stock=structuredClone(fixture);
+  const [a,b]=[...stock.keys()];
+  for(const lot of stock.values())lot.sqm=108.5;
+  const state={containers:[core.standard()],lots:[{id:a,qty:1,needs},{id:b,qty:1,needs}]};
+  const describe=()=>api.describe(loadPlan(state,stock));
+  assert.match(describe().message,/108.5 of 100 m² planned/);
+  assert.doesNotMatch(describe().body,/m² short/);
+  core.setOtherUse(state.lots[1],[[1,1]]);
+  assert.match(describe().body,/54.25 of 100 m² planned · 45.75 m² short/);
+  core.setOtherUse(state.lots[1],[]);
+  stock.get(b).reserved=true;
+  state.lots[1].includeReserved=true;
+  assert.match(describe().message,/45.75 m² short/);
+  stock.get(b).reserved=false;
+  state.lots[1].needs=needs.slice(0,7).concat(90);
+  assert.equal(describe().progress.length,2);
+  assert.match(describe().message,/54.25 of 90 m² planned · 35.75 m² short/);
+  assert.match(describe().message,/54.25 of 100 m² planned · 45.75 m² short/);
+  const goal=core.areaProgress(state,[])[0];
+  assert.equal(goal.planned,0);
+  assert.equal(goal.shortfall,100);
 });
 
 test('a split block is counted once and its original container assignments survive',()=>{

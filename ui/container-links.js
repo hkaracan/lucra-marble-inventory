@@ -36,6 +36,28 @@
     return rows;
   }
 
+  // Compare just the selected stock and packing inputs. A catalogue refresh
+  // or a new photo elsewhere should never invalidate a buyer's plan.
+  function stockStamp(state,products) {
+    const ids=new Set([...state.lots,...(state.enquiries||[])].map(item=>item.id));
+    const records=[...ids].sort().map(id=>{
+      const lot=products.get(id);
+      if(!lot)return [id];
+      return [id,lot.code,lot.name,!!lot.sold,!!lot.reserved,!!lot.inProduction,!!lot.upcoming,
+        lot.pcs,lot.sqm,lot.thicknessMm,lot.lines?.map(row=>[row?.bundleId,row?.bundle,row?.block,
+          row?.widthCm,row?.heightCm,row?.pcs,row?.sqm])];
+    });
+    return checksum(JSON.stringify(records),[]);
+  }
+
+  function stockReview(raw,state,products) {
+    if(!state.lots.length&&!state.enquiries?.length)return '';
+    const stamp=raw.startsWith('b1.')?decode(raw.slice(3))[5]
+      :/^[bq]2\./.test(raw)?raw.slice(0,raw.lastIndexOf('.')).split('~')[2]:null;
+    if(!stamp)return 'legacy';
+    return stamp===stockStamp(state,products)?'':'changed';
+  }
+
   function link(state, preview = false, products) {
     const url = new URL(basePageUrl());
     url.search = '';
@@ -52,7 +74,7 @@
       // Unknown or colliding references must keep their complete IDs.
       if (preview) url.searchParams.set('view','quote');
       const selection = lots.map(item=>[item.id,item.qty,item.includeReserved?1:0,item.adjustments||[],item.needs,...use(item)]);
-      url.hash = 'plan=b1.'+encode([equipment,selection,coords,state.enquiries,...(splits?[splits]:[])]);
+      url.hash = 'plan=b1.'+encode([equipment,selection,coords,state.enquiries,...(products?[splits,stockStamp(state,products)]:splits?[splits]:[])]);
       return url.href;
     }
 
@@ -72,7 +94,7 @@
     const needs = lots.flatMap((item,i)=>item.needs || item.otherUse || item.packingSize?[[i,item.needs,...use(item)]]:[]);
     const extra = standard && positions===null && !cuts.length && !needs.length && !splits ? ''
       : '~'+encode([standard?null:equipment,positions,cuts,needs,...(splits?[splits]:[])]);
-    const text = (preview?'q2.':'b2.')+keys.join('.')+extra;
+    const text = (preview?'q2.':'b2.')+keys.join('.')+(extra||'~')+'~'+stockStamp(state,products);
     url.hash = 'plan='+text+'.'+checksum(text,lots);
     return url.href;
   }
@@ -117,5 +139,5 @@
     } catch { return core.restoreDraft(); }
   }
 
-  window.LucraContainerLinks = {link,read};
+  window.LucraContainerLinks = {link,read,stockReview};
 })();

@@ -84,7 +84,7 @@
   let products = new Map();
   let pickerSearchIndex, state, shipment;
   let active = 0, highlighted = null;
-  let saveToLocalDraft = true, savedOnly = false, sharedPlan = false;
+  let saveToLocalDraft = true, savedOnly = false, sharedPlan = false, stockNotice = '';
   let savedDraft, requirementEditor;
   // The cart follows storage changes, but the open editor and quote are snapshots.
   // Check the stored value again at action time in case the storage event is late.
@@ -142,6 +142,12 @@
     if (prepared) state = prepared.state;
     else if (sharedPlan) state = window.LucraPlanQuote.read(hash.slice(6),products);
     else state = structuredClone(window.LucraContainerCart.snapshot().state);
+    const review=sharedPlan && window.LucraContainerLinks.stockReview(hash.slice(6),state,products);
+    stockNotice=review==='changed'
+      ? say('Stock or packing changed since this plan was shared. Check the updated quantities and totals.',
+        'Plan paylaşıldıktan sonra stok veya paketleme değişti. Güncel adet ve toplamları kontrol edin.')
+      : review==='legacy'?say('This older link has no stock snapshot. Check the quantities and totals against the original.',
+        'Bu eski bağlantıda stok kaydı yok. Adet ve toplamları ilk planla karşılaştırın.'):'';
     active = container;
     highlighted = null;
     savedOnly = false;
@@ -164,6 +170,7 @@
     $('cbStatus').textContent = [
       sharedPlan && !state.lots.length && !state.enquiries?.length ? say('This link is incomplete or a lot is unavailable. Ask the sender for a new link or PDF.','Bağlantı eksik veya bir lot artık mevcut değil. Gönderenden yeni bağlantı veya PDF isteyin.') :
         sharedPlan ? say('Shared plan · Changes here won’t replace your saved plan.','Paylaşılan plan · Buradaki değişiklikler kayıtlı planınızı etkilemez.') : '',
+      stockNotice,
       prepared?.separate ? say('Separate plan. Copy the link to keep it.','Ayrı plan. Saklamak için bağlantıyı kopyalayın.') : '',
       !saved ? say('Could not save this plan on this device. Copy the link to keep it.','Plan bu cihaza kaydedilemedi. Saklamak için bağlantıyı kopyalayın.') : '',
       skipped ? say(`${plural(skipped, 'unavailable lot')} skipped.`,`Mevcut olmayan ${skipped} lot atlandı.`) : '',
@@ -181,7 +188,7 @@
     if(combine)previewProposal(true,combine);
     $('cbRail').scrollLeft = 0;
     if (sharedPlan && (state.lots.length || state.enquiries?.length) && (hash.startsWith('#plan=q2.') || new URLSearchParams(location.search).get('view') === 'quote')) {
-      window.LucraPlanQuote.open({state, shipment, products, sharedPlan, draftCurrent});
+      window.LucraPlanQuote.open({state, shipment, products, sharedPlan, stockNotice, draftCurrent});
     } else if (quote) openQuote();
   }
 
@@ -284,12 +291,17 @@
   // Ask the same placement engine that commits the next bundle. The first
   // eligible source in the pool is the one planShipment will actually use.
   const candidates = new Map();
+  function suggestedMaterial(lot) {
+    return (salesUnlocked || !window.lucraMatchesMaterialCategory || window.lucraMatchesMaterialCategory(lot)) &&
+      (salesUnlocked || currentFilter!=='available' || lotStatus(lot)==='available');
+  }
   function buildCandidates() {
     candidates.clear();
     const checks = shipment.plans.map(plan => core.suggestionCheck(plan));
     const empty = core.planShipment({containers:[core.nextContainerConfig(state)], lots:[]},products).plans[0];
     const fitsNew = core.suggestionCheck(empty);
     for (const [id, lot] of products) {
+      if(!suggestedMaterial(lot))continue;
       const sources=core.sources(lot,needsFor(id),state.lots.find(item=>item.id===id)?.packingSize);
       if (core.enquiryOnly(lot) || !sources.length || quantity(id) >= sources.length) continue;
       const pool = shipment.available.get(id) ?? sources.slice(quantity(id));
@@ -330,13 +342,15 @@
     const common=alternativeNeeds || (!savedOnly && LucraNeeds.applied());
     const exact=items.length===1 && items[0].facts.suitability==='incompatible' &&
       query && query.replace(/\s/g,'').toUpperCase()===items[0].lot.code;
+    const category=window.LucraMaterialCategory?.get();
     $('cbFitCaption').textContent = [
+      !salesUnlocked && category && category!=='all' && $('materialFilter')?.selectedOptions[0]?.textContent,
       exact ? items[0].lot.code+say(' found · Doesn’t meet ',' bulundu · Koşullara uymuyor · ')+LucraSizing.describe(items[0].facts.needs,language==='tr')
         : count ? say(plural(count,'lot')+' '+(count===1?'fits':'fit')+' Container '+(active+1),count+' lot uygun')
         : say('No confirmed matches','Teyitli eşleşme yok'),
       !exact && common && LucraSizing.describe(common,language==='tr'),
       result?.nameMatches && say('Name matches only. Colors unverified.','Yalnızca ad eşleşiyor. Renkler teyit edilmedi.'),
-      count>0 && count<items.length && say('Other materials follow','Diğer malzemeler aşağıda'),
+      count>0 && count<items.length && say('Other options follow','Diğer seçenekler aşağıda'),
       !items.length && say('No matching bundles.','Uygun bandıl yok.')
     ].filter(Boolean).join(' · ');
     $('cbExitAlternatives').hidden=!alternativeNeeds;
@@ -497,7 +511,7 @@
   function previewProposal(split,origin) {
     if(!window.LucraContainerPreview || salesUnlocked)return;
     if(!settingsValid())return;
-    const allowed=[...products.keys()].filter(id=>!sharedCollectionActive || sharedCollectionKeys.has(id));
+    const allowed=[...products.keys()].filter(id=>suggestedMaterial(products.get(id)) && (!sharedCollectionActive || sharedCollectionKeys.has(id)));
     const saved=new Set(selectedPresentationProducts().map(productKey));
     const start=JSON.stringify(state);
     const previous=readLocalDraft();
@@ -674,6 +688,15 @@
     if(accounting.placed!==accounting.unrestricted)
       $('cbPlan').insertAdjacentHTML('beforeend','<p class="cb-accounting">'+escape(totals(accounting))+'</p>');
     $('cbShipmentTotal').innerHTML = loaded.length ? `<b>${plural(loaded.length,'container')} · ${plural(loaded.reduce((n,p)=>n+p.units.length,0),'bundle')}</b><span>${areaLabel(sum(loaded,'area'))} · ${roundKg(sum(loaded,'kg'))} ${say('est.','tahmini')}</span>` : `<b>${say('No bundles loaded','Bandıl yüklenmedi')}</b>`;
+    const progress=window.LucraPlanQuote.areaProgress(state,accounting,products);
+    if(progress.length){
+      const notice=document.createElement('strong');
+      if(progress[0].short)notice.className='cb-shortfall';
+      notice.textContent=progress.length===1?progress[0].label:
+        say('Area targets met','Ulaşılan alan hedefi')+' · '+progress.filter(goal=>!goal.short).length+'/'+progress.length+
+        say(' · See quote for details',' · Detaylar teklifte');
+      $('cbShipmentTotal').append(notice);
+    }
     if(accounting.alternatives){
       const warning=document.createElement('strong');
       warning.className='cb-shortfall';
@@ -966,6 +989,7 @@
   const shareUrl = () => window.LucraPlanQuote.link(state,false,products);
   $('cbShare').addEventListener('click', async () => {
     if (!settingsValid()) return;
+    if (stockNotice && !window.confirm(stockNotice+' '+say('Share these current estimates?','Güncel tahminler paylaşılsın mı?')))return;
     const url = shareUrl();
     const feedback = $('cbShareFeedback');
     try {
@@ -980,7 +1004,7 @@
 
 
   function openQuote() {
-    if (!$('cbReviewQuote').disabled && settingsValid()) window.LucraPlanQuote.open({state, shipment, products, sharedPlan, draftCurrent});
+    if (!$('cbReviewQuote').disabled && settingsValid()) window.LucraPlanQuote.open({state, shipment, products, sharedPlan, stockNotice, draftCurrent});
   }
   $('cbReviewQuote').addEventListener('click', openQuote);
   $('cbBack').addEventListener('click', () => workspace.close());

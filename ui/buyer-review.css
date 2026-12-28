@@ -106,6 +106,7 @@ body.mobile-preview #previewListDialog .list-footer #requestPresentationQuote{ma
 #productDialog #weightModel:not([hidden]){display:block}
 #cbRequest .cq-warning{background:#fff5e5;color:#694318;padding:12px;border-radius:12px}
 #cbRequest .cq-warning button{min-height:44px}
+#cbRequest footer button:disabled{opacity:.5;cursor:not-allowed}
 #cbRequest .plan-requirements{overflow-wrap:anywhere;line-height:1.5;margin-bottom:8px}
 body #productGrid .card .card-image .stone-placeholder,body #productDialog .stone-placeholder{background:#edf1f3!important;background-image:none!important}
 body #productGrid .card .stone-placeholder::before,body #productGrid .card .stone-placeholder::after{content:none!important}

@@ -33,6 +33,22 @@
       text('Included in load where placed. Confirm tone and packing.','Yerleşenler toplam yüke dahildir. Ton ve paketlemeyi teyit edin.')
     ]));
   }
+  function areaProgress(state,facts,products) {
+    const goals=core.areaProgress(state,facts.rows);
+    return goals.map(({target,planned,shortfall,ids})=>{
+      const short=shortfall>1e-7;
+      // Subtract the same rounded values the buyer sees in the load total.
+      const hundredths=n=>Math.round(LucraUnits.areaValue(n)*100+1e-8);
+      const format=n=>(n/100).toLocaleString(tr()?'tr-TR':'en-GB',{maximumFractionDigits:2});
+      const amount=format(hundredths(planned));
+      const remaining=hundredths(target)-hundredths(planned);
+      const gap=(remaining>0?format(remaining):text('Under 0.01','0,01’den az'))+' '+LucraUnits.area;
+      const label=join([goals.length>1 && ids.map(id=>block(products.get(id))).join(', '),
+        text(amount+' of '+area(target)+' planned',area(target)+' hedefin '+amount+' '+LucraUnits.area+' kadarı planlandı'),
+        short && text(gap+' short',gap+' eksik')]);
+      return {label,short};
+    }).sort((a,b)=>Number(b.short)-Number(a.short));
+  }
   function describe({shipment,products,state,sharedPlan=false,includePicks=true}) {
     const facts=core.loadFacts(state,shipment,products);
     const notes=state.enquiries||[];
@@ -125,7 +141,9 @@
     const pendingTitle=text('Pending review (excluded from load totals)','Bekleyenler (yüke dahil değil)');
     const altTitle=text('Please suggest alternatives (excluded from load totals)','Alternatif rica ediyorum (yüke dahil değil)');
     const allocations=splitNotes(state,shipment,products);
-    const message=[intro,totals,groups,...allocations,...requirements,...(includePicks?picks.map(p=>p.note):[]),review.length && pendingTitle,...review,
+    const progress=areaProgress(state,facts,products);
+    const areas=progress.map(goal=>goal.label);
+    const message=[intro,totals,...areas,groups,...allocations,...requirements,...(includePicks?picks.map(p=>p.note):[]),review.length && pendingTitle,...review,
       alternatives.length && altTitle,...alternatives].filter(Boolean).join('\n');
     const details=message;
     const withPlan=visual ? message+'\n\n'+text('Visual container plan','Konteyner planı')+'\n'+visual : message;
@@ -134,11 +152,12 @@
     const handoff=text('I will share the full breakdown and plan separately. Please check them before quoting.',
       'Koşulları ve planı ayrıca ileteceğim. Lütfen teklif öncesinde inceleyin.');
     const short=message+'\n'+handoff;
-    const summary=[intro,totals,...allocations,handoff].filter(Boolean).join('\n');
+    const summary=[intro,totals,...areas,...allocations,handoff].filter(Boolean).join('\n');
     const body=!long?withPlan:encodeURIComponent(short).length<=1750?short:
       encodeURIComponent(summary).length<=1750?summary:[intro,totals,
+        progress.some(goal=>goal.short) && text('Area shortfall. See the full plan.','Alan eksik. Planın tamamına bakın.'),
         text('Mixed lots. See the full allocation before quoting.','Karışık lotlar. Tekliften önce lot dağılımını inceleyin.'),handoff].filter(Boolean).join('\n');
-    return {loads,review,total,message,details,allocations,requirements,picks,visual,area:sqm,weight,frameNote,body,attached,full:withPlan,
+    return {loads,review,total,message,details,progress,allocations,requirements,picks,visual,area:sqm,weight,frameNote,body,attached,full:withPlan,
       long,facts,groups,alternatives,pendingTitle,altTitle};
   }
 
@@ -177,7 +196,10 @@
     dialog.innerHTML = `<header><div><img src="public/lucra-logo.png" alt="Lucra Marble"><h2 id="cbRequestTitle">${text('Quote request','Teklif isteği')}</h2></div>
       <button data-close aria-label="${text('Back to plan','Plana dön')}">×</button></header>
       <div class="cq-body">
+        ${input.stockNotice?`<aside class="cq-warning"><b>${escape(input.stockNotice)}</b>
+          <label class="cq-picks"><input type="checkbox" data-cq-confirm><span>${text('I reviewed the current estimates','Güncel tahminleri kontrol ettim')}</span></label></aside>`:''}
         ${loads.length?`<div class="cq-total"><b>${total}</b><p>${data.area} · ${text("Est. shipping weight","Tahmini sevkiyat ağırlığı")} ${data.weight}</p><small>${escape(data.frameNote)}</small></div>`:''}
+        ${data.progress.map(goal=>`<p class="${goal.short?'cq-warning':'plan-requirements'}">${escape(goal.label)}</p>`).join('')}
         ${data.facts.review?`<aside class="cq-warning"><b>${text('Provisional plan','Geçici plan')}</b>
           <p>${escape(LucraReview.totals(data.facts))}</p><button data-close class="cb-link">${text('Edit plan','Planı düzenle')}</button></aside>`:''}
         ${data.groups?`<p class="plan-requirements">${escape(data.groups)}</p>`:''}
@@ -193,6 +215,14 @@
         <div class="cq-buttons"><button data-whatsapp class="cb-action cb-dark">${t('quoteWhatsAppDraft')} ↗</button><button class="cb-action" data-email>${t('quoteEmailDraft')} ↗</button></div>
         <div class="cq-extras"><button data-copy>${text('Copy details','Detayları kopyala')}</button><button data-print>${text('Print / PDF','Yazdır / PDF')}</button></div>
       </footer>`;
+    const confirm=dialog.querySelector('[data-cq-confirm]');
+    if(confirm){
+      confirm.onchange=()=>{
+        for(const button of dialog.querySelectorAll('footer button'))button.disabled=!confirm.checked;
+      };
+      confirm.onchange();
+    }
+    dialog.querySelector('.cq-body').scrollTop=0;
     const toggle=dialog.querySelector('[data-cq-picks]');
     if(toggle)toggle.onchange=()=>{
       const next=toggle.checked?data:describe({...input,includePicks:false});
@@ -215,7 +245,7 @@
   }
   dialog.addEventListener('click',async event=>{
     const b=event.target.closest('button');
-    if (!b) return;
+    if (!b || b.disabled) return;
     if ('close' in b.dataset) dialog.close();
     if ('print' in b.dataset){
       const {input,data}=active;
@@ -257,5 +287,5 @@
       mail.click();
     }});
   });
-  window.LucraPlanQuote={open,read,link,describe,splitNotes};
+  window.LucraPlanQuote={open,read,link,describe,splitNotes,areaProgress,stockReview:window.LucraContainerLinks.stockReview};
 })();

@@ -14,8 +14,8 @@
   const session=Date.now();
   const indexState=()=>history.state?.__lucraPhotoIndex?.session===session?history.state.__lucraPhotoIndex:null;
   try{saved=restore(localStorage.getItem(key))}catch{}
-  function persist(){
-    try{(window.LucraProjects||localStorage).setItem(key,JSON.stringify([...saved]));return true}catch{return false}
+  function persist(next=saved){
+    try{(window.LucraProjects||localStorage).setItem(key,JSON.stringify([...next]));return true}catch{return false}
   }
   // Explicit list removals clear preferences. Keep them only for the existing Undo.
   function removeLots(ids){
@@ -135,18 +135,22 @@
     if(!ref || !local() || (!remove && !canPick(lot)))return;
     const {valid}=choices(lot);
     const add=!remove && !valid.some(r=>r.id===ref.id);
+    // Only offer a preference in the next quote after its project accepted it.
+    const pending=new Map(saved);
     const refs=(saved.get(id)?.refs||[]).filter(r=>r.id!==ref.id);
     if(add)refs.push(ref);
-    if(refs.length)saved.set(id,{name:lot.name+' '+lot.code,refs});
-    else saved.delete(id);
-    const written=persist();
-    if(add && !presentationSelection.has(id))saveLot(id,true);
-    else renderPresentationCollection();
-    update(showingGalleryVideos?'video':lot.images[imageIndex]?.type);
-    const notice=!written?say('Saved for this session only.','Yalnızca bu oturum için kaydedildi.'):
-      add?say('Saved to My List · No reservation','Listeme kaydedildi · Rezervasyon değildir'):
-      say('Preference removed. The lot stays in My List.','Tercih kaldırıldı. Lot listede kaldı.');
+    if(refs.length)pending.set(id,{name:lot.name+' '+lot.code,refs});
+    else pending.delete(id);
     const target=indexDialog.open?feedback:$('pickStatus');
+    if((add && !presentationSelection.has(id) && saveLot(id,true)===false) || !persist(pending)){
+      target.textContent=say('Not saved. Reload and check your project.','Kaydedilemedi. Sayfayı yenileyip projenizi kontrol edin.');
+      target.hidden=false;return;
+    }
+    saved=pending;
+    renderPresentationCollection();
+    update(showingGalleryVideos?'video':lot.images[imageIndex]?.type);
+    const notice=add?say('Saved to My List · No reservation','Listeme kaydedildi · Rezervasyon değildir'):
+      say('Preference removed. The lot stays in My List.','Tercih kaldırıldı. Lot listede kaldı.');
     target.textContent=notice;target.hidden=false;
     if(!indexDialog.open)return;
     if(group==='saved'){

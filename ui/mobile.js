@@ -429,13 +429,25 @@
   }
   toast.onpointerenter=e=>{if(e.pointerType==='mouse')clearTimeout(toastTimer)};
   toast.onpointerleave=toast.onfocusout=expireToast;
+  window.addEventListener('list-save-failed',()=>{
+    undoSelection=null;
+    toast.querySelector('button').hidden=true;
+    setText(toast.querySelector('span'),language==='tr'?
+      'Liste kaydedilemedi. Sayfayı yenileyip projenizi kontrol edin.':
+      'List change not saved. Reload and check your project.');
+    showToast();
+  });
   function notifySelection(key) {
+    toast.querySelector('button').hidden=false;
     const selected = presentationSelection.has(key);
     undoSelection = {key, selected:!selected};
     const product = products.find(item => productKey(item) === key);
     const name = product?.name || 'Lot';
     const message=language==='tr' ? name+(selected?' listeme eklendi':' listemden kaldırıldı') : `${name} ${selected ? 'added to' : 'removed from'} My List`;
     setText(toast.querySelector('span'),[message,window.LucraProjects?.destination].filter(Boolean).join(' · '));
+    showToast();
+  }
+  function showToast(){
     const host = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
     if (toast.parentElement !== host) {
       if (toast.matches(':popover-open')) toast.hidePopover();
@@ -447,7 +459,7 @@
   }
   toast.querySelector('button').addEventListener('click', () => {
     if (!undoSelection) return;
-    originalToggleSelection(undoSelection.key, undoSelection.selected);
+    if(originalToggleSelection(undoSelection.key, undoSelection.selected)===false)return;
     update();
     clearTimeout(toastTimer);
     toast.hidePopover();
@@ -462,7 +474,7 @@
   const originalToggleSelection = togglePresentationSelection;
   togglePresentationSelection = (key, selected) => {
     const changed = presentationSelection.has(key) !== selected;
-    originalToggleSelection(key, selected);
+    if(originalToggleSelection(key, selected)===false)return false;
     // Shared list Undo handles removals/clearing; retain the existing add notification.
     if (changed && selected && !window.LucraListUndoHasPending?.()) notifySelection(key);
     else if (changed) {clearTimeout(toastTimer);if(toast.matches(':popover-open'))toast.hidePopover();undoSelection=null;}

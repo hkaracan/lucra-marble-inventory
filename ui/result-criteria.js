@@ -1,10 +1,12 @@
 /* A suggestion is a patch, never an implicit change to the catalogue. */
 (function(root){
+  const parseArea=typeof module!=='undefined'&&module.exports?require('./measurements.js').parseArea:value=>root.LucraUnits.areaInput(value);
+  const groupedArea='[1-9]\\d{0,2}(?:[., \\u00a0\\u202f]\\d{3}){1,2}(?:[.,]\\d{1,4})?(?=\\s*(?:m[²2]|sq\\.?\\s*(?:m|ft)|metrekare|ft[²2]))';
   const number=String.raw`\d{1,6}(?:[.,]\d{1,4})?`;
   const unit='(?:mm|cm|m|inches|inch|inç|in|″|")';
   const left=String.raw`(?<![\p{L}\p{N}.,+\-/])`;
   const right=String.raw`(?![\p{L}\p{N}]|[.,]\d)`;
-  const expression=new RegExp(left+'('+number+')'+
+  const expression=new RegExp(left+'('+groupedArea+'|'+number+')'+
     '(?:\\s*('+unit+')?\\s*[x×]\\s*('+number+')(?:\\s*('+unit+'))?'+
     '|\\s*('+unit+')|\\s*(slabs?|(?:adet\\s+)?plaka(?:lar)?)|\\s*(m[²2]|sq\\.?\\s*m|metrekare|ft[²2]|sq\\.?\\s*ft))'+right,'giu');
   const cm=(raw,u)=>Number((Number(raw.replace(',','.'))*({mm:0.1,m:100,cm:1}[u.toLowerCase()]||2.54)).toFixed(6));
@@ -20,7 +22,7 @@
       if(/(?:\d\s*(?:[-–×x/]|to)|[<>≤≥]|\b(?:max(?:imum)?|under|at most|en fazla|up to))\s*$/iu.test(query.slice(0,start)) ||
           /^\s*(?:[x×][\s\d]|[-–/]\s*\d)/iu.test(query.slice(end)))return null;
       if(areaUnit){
-        const n=Number(a.replace(',','.'));
+        const n=Number(parseArea(a));
         if(area || !(n>0))return null;
         area=/ft/i.test(areaUnit)?Number((n*0.09290304).toFixed(10)):n;
       }else if(quantity){

@@ -30,7 +30,7 @@ async function check(browser,width,height){
     await p.fill('#minSlabLength','100');
     await p.fill('#minSlabWidth','60,0');
     await tap('.size-limits details summary');
-    await p.fill('#minArea','1000');
+    await p.locator('#minArea').pressSequentially('1,000');
     await tap('#previewApply');
     await settle(p);
     await same();

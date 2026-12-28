@@ -33,6 +33,16 @@ test('explicit project areas work alongside size and quantity suggestions',()=>{
     minSlabLength:'300',minSlabWidth:'180',minSlabs:'5',minFitArea:'92.90304'}});
   assert.equal(parse('Grey 1000 ft²').fields.minFitArea,'92.90304');
 });
+test('area groups do not shrink large requests or change linear decimals',()=>{
+  for(const q of ['3,000 sq ft','3 000 ft²','3,000.00 sq ft'])assert.equal(parse(q).fields.minFitArea,'278.70912');
+  assert.equal(parse('1,000 m²').fields.minFitArea,'1000');
+  assert.equal(parse('300,5 m²').fields.minFitArea,'300.5');
+  assert.equal(parse('3,000 m').fields.minSlabLength,'300');
+  const tr=require('../ui/measurements.js')(false,true);
+  assert.equal(tr.areaInput('3.000'),'3000');
+  assert.equal(tr.areaInput('3.200,50'),'3200.50');
+  assert.equal(tr.areaInput('3,500'),'3.500');
+});
 test('codes, numeric names, ambiguous numbers and ranges remain text',()=>{
   for(const q of ['K 6136','K6136','6136','M 993 slabs','Onyx 5508','Onyx 5508 slabs','Stone 3M',
     'Stone 200x110','Grey 50','300x','0 sqm','10-50 sqm','50 m² 60 m²','max 200 ft²','3x2','0 cm','1.5 slabs','2 slabs 3 slabs',

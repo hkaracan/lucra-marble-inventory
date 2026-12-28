@@ -219,6 +219,28 @@
       review:rows.some(r=>r.review)||!!shipment.unplaced.length||!!state.enquiries?.length};
   }
 
+  // A lot can qualify for a project while the selected bundles cover only a
+  // fraction of it. Count each placed, known match once per set of criteria.
+  function areaProgress(state,rows) {
+    const goals=new Map();
+    for(const item of state.lots){
+      if(!item.needs?.[7])continue;
+      const key=JSON.stringify(item.needs);
+      if(!goals.has(key))goals.set(key,{target:item.needs[7],planned:0,ids:[]});
+      goals.get(key).ids.push(item.id);
+    }
+    for(const {item,units,facts} of rows){
+      const goal=goals.get(JSON.stringify(item.needs));
+      if(!goal)continue;
+      for(const [i,f] of facts.entries()){
+        const area=units[i].sqm;
+        if(!f.otherUse && f.stock==='available' && f.matching===f.quantity && Number.isFinite(area))
+          goal.planned+=area;
+      }
+    }
+    return [...goals.values()].map(goal=>({...goal,shortfall:Math.max(0,goal.target-goal.planned)}));
+  }
+
   function addEnquiry(state,id,slabs,needs) {
     if (!Number.isInteger(slabs) || slabs<=0 || !needs) return;
     state.enquiries ??= [];
@@ -1043,7 +1065,7 @@
     return { shipment: removeEmptyContainers(state, products, planShipment(state, products)), changed };
   }
 
-  const api = { decision, bundleDecision, bundleFacts, setOtherUse, isOtherUse, candidate, splitFacts, resizeBundle, loadFacts, addEnquiry, describeNeeds:sizing.describe, sources, packing, equipment, enquiryOnly, bundlePlan, arrange, zipperGeometry, draftKey, standard, positive, securingKg, restoreDraft, indexLots, quantity, setQuantity, needsReservedConfirmation, fits, suggestionCheck, planShipment, planSavedShipment, planAfterBundleChange, rememberPlacements, findBundleMove, moveBundles, optimizeShipment, nextContainerConfig, applyFitAlternative, spaceUsage };
+  const api = { decision, bundleDecision, bundleFacts, setOtherUse, isOtherUse, candidate, splitFacts, resizeBundle, loadFacts, areaProgress, addEnquiry, describeNeeds:sizing.describe, sources, packing, equipment, enquiryOnly, bundlePlan, arrange, zipperGeometry, draftKey, standard, positive, securingKg, restoreDraft, indexLots, quantity, setQuantity, needsReservedConfirmation, fits, suggestionCheck, planShipment, planSavedShipment, planAfterBundleChange, rememberPlacements, findBundleMove, moveBundles, optimizeShipment, nextContainerConfig, applyFitAlternative, spaceUsage };
   if (typeof module === 'object') module.exports = api;
   else root.LucraContainerCore = api;
 })(globalThis);

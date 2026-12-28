@@ -4,6 +4,15 @@
   const factors={length:2.54,area:0.09290304,thickness:25.4};
   const filters={minSlabLength:'length',minSlabWidth:'length',minArea:'area',maxArea:'area',minFitArea:'area'};
   const requirementTypes=['length','length',null,null,'area','area','thickness','area'];
+  // Area alone accepts digit groups. Keep decimal commas for measurements
+  // and use the buyer's language to resolve a single ambiguous separator.
+  function parseArea(value,turkish=false){
+    const raw=value.trim();
+    if(/^[1-9]\d{0,2}(?:,\d{3}){1,2}(?:\.\d+)?$/.test(raw)&&(!turkish||raw.includes('.')||raw.split(',').length>2))return raw.replaceAll(',','');
+    if(/^[1-9]\d{0,2}(?:\.\d{3}){1,2}(?:,\d+)?$/.test(raw)&&(turkish||raw.includes(',')||raw.split('.').length>2))return raw.replaceAll('.','').replace(',','.');
+    if(/^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3}){1,2}(?:[.,]\d+)?$/.test(raw))return raw.replace(/\s/g,'').replace(',','.');
+    return raw.replace(',','.');
+  }
   function measurements(imperial=false,tr=false){
     const stored=new WeakMap();
     const length=imperial?'in':'cm',area=imperial?'ft²':'m²',thickness=imperial?'in':'mm';
@@ -38,10 +47,12 @@
       return String(text).replace(/^([\d.,\s×xX–-]+)\s*cm$/i,(_,size)=>
         size.trim().replace(/\d+(?:[.,]\d+)?/g,n=>localized(rounded(Number(n.replace(',','.'))/2.54,2)))+' in');
     }
+    const areaInput=value=>parseArea(value,typeof tr==='function'?tr():tr);
     function read(el){
       if(!el)return '';
-      const text=(el.value||'').trim(),original=stored.get(el);
-      if(original&&original.text===text)return original.metric;
+      const raw=(el.value||'').trim(),original=stored.get(el);
+      if(original&&original.text===raw)return original.metric;
+      const text=filters[el.id]==='area'?areaInput(raw):raw;
       if(el.id==='dimensionFilter'&&imperial&&text&&!/(?:cm|in)$/i.test(text))return text+' in';
       const kind=filters[el.id];
       if(!imperial||!kind||!text||!Number.isFinite(+text))return text;
@@ -71,11 +82,11 @@
     }
     const initial=(value,i)=>display(value,requirementTypes[i]);
     const units=text=>text.replace(/\bcm\b/g,length).replace(/m²/g,area).replace(/\bmm\b/g,thickness);
-    return {imperial,length,area,thickness,display,areaLimit,distance,gauge,average,listed,read,write,edit,initial,units,
+    return {imperial,areaInput,length,area,thickness,display,areaLimit,distance,gauge,average,listed,read,write,edit,initial,units,
       forget:el=>stored.delete(el),
       areaValue:v=>fromMetric(v,'area'),lengthValue:v=>fromMetric(v,'length')};
   }
-  if(typeof module!=='undefined'&&module.exports){module.exports=measurements;return}
+  if(typeof module!=='undefined'&&module.exports){measurements.parseArea=parseArea;module.exports=measurements;return}
   const key='lucraBuyerUnits.v1:'+location.pathname.replace(/(?:index|classic)\.html$/,'');
   let imperial=false;
   try{imperial=!salesUnlocked&&localStorage.getItem(key)==='imperial'}catch{}

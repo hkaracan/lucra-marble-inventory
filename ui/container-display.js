@@ -10,8 +10,8 @@
   const isTurkish=()=>typeof language!=='undefined' && language==='tr';
   const say=(en,tr)=>isTurkish()?tr:en;
   // Native number inputs can silently drop a pasted decimal comma.
-  function decimalInput(input,min=0,max=Number.MAX_VALUE){
-    const raw=input.value.trim();
+  function decimalInput(input,min=0,max=Number.MAX_VALUE,area=false){
+    const raw=area?LucraUnits.areaInput(input.value):input.value.trim();
     const value=raw===''?null:/^(?:\d+|\d*[.,]\d+)$/.test(raw)?Number(raw.replace(',','.')):NaN;
     const valid=value===null || (value>=min && value<=max);
     input.setCustomValidity(valid?'':say('Enter a number in range without thousands separators.','Belirtilen aralıkta, binlik ayırıcı kullanmadan bir sayı girin.'));

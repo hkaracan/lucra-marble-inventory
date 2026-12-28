@@ -19,10 +19,17 @@
   let activeToken = null, serial = 0, replaying = false;
   const drafts = new Map();
   const ownState = () => history.state?.__lucraQuote?.session === session ? history.state.__lucraQuote : null;
+  // Keep buyer details in this tab's memory for this one history entry.
+  // Contact fields must never enter history.state, URLs or project storage.
+  const contactFields=['quoteContactName','quoteEmail','quotePhone','quoteDelivery',
+    'quoteCompany','quoteAddress','quoteProject','quoteNotes'].map(id=>document.getElementById(id));
   function rememberQuantities(token) {
     const draft = drafts.get(token);
-    if (draft) draft.options={...draft.options,requirements:new Map(quoteLots.map(item=>[productKey(item.product),item.needs]))};
-    if (draft) draft.quantities = quoteItemsFromForm().map(({product,mode,input,row}) => ({
+    if(!draft)return;
+    draft.details=contactFields.map(field=>field.value);
+    draft.expanded=document.getElementById('quoteOptional').open;
+    draft.options={...draft.options,requirements:new Map(quoteLots.map(item=>[productKey(item.product),item.needs]))};
+    draft.quantities = quoteItemsFromForm().map(({product,mode,input,row}) => ({
       key:productKey(product),mode,value:input?.value,includePicks:row.querySelector('[data-include-picks]')?.checked
     }));
   }
@@ -32,6 +39,7 @@
     originalOpen(records, options);
     if (!quote.open || replaying || wasOpen) return;
     activeToken = ++serial;
+    drafts.clear();
     drafts.set(activeToken, {options});
     history.pushState({...history.state, __lucraQuote:{session, token:activeToken, keys:records.map(productKey)}}, '', location.href);
   };
@@ -63,6 +71,10 @@
     replaying = false;
     if (!quote.open) return;
     activeToken = state.token;
+    if(draft?.details){
+      contactFields.forEach((field,index)=>{field.value=draft.details[index]});
+      document.getElementById('quoteOptional').open=draft.expanded;
+    }
     const rows = new Map(quoteItemsFromForm().map(item => [productKey(item.product), item]));
     for (const {key,mode,value,includePicks} of draft?.quantities || []) {
       const row = rows.get(key);

@@ -8,7 +8,7 @@
     const label={
       zero:['No slabs meet the minimum size','Minimum ölçüye uygun plaka yok'],
       unit:['No matching slabs in this bundle','Bu bandılda uygun plaka yok'],
-      fitArea:['Too little area meets the minimum size','Ölçüye uygun alan yetersiz'],
+      fitArea:['Below the minimum matching area','Uygun alan, alt sınırın altında'],
       unknownFitArea:['Confirm the area of fitting slabs','Uygun plaka alanını teyit edin'],
       area:['Lot area outside your range','Lot alanı aralık dışında'],
       count:['Slab count outside your range','Plaka adedi aralık dışında'],
