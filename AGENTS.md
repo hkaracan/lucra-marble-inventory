@@ -19,6 +19,12 @@
 - Keep one specialist by default. When a buyer milestone already calls for `buyer_reviewer`, run the functional checks yourself unless the owner requests both. Skip routine delegation and duplicate checks.
 - Confirm reported defects before acting on them. For implementation tasks, fix regressions in scope and retest the failing steps. For testing-only requests, report findings without changing the app.
 
+## UI/UX design review
+
+- Use `ui_ux_reviewer` when the owner requests a visual design audit or a check of interface consistency, responsive layout or accessibility. Use `buyer_reviewer` for purchasing decisions and `qa_tester` for functional bugs. Choose the specialist that fits the request.
+- Start with a fresh context, the target, revision and scope. If named agents are unavailable, give one fresh reviewer the instructions in `.codex/agents/ui_ux_reviewer.toml`. Reproduce significant issues before reporting them.
+- Default to an isolated beta preview. An explicit request to test the live site permits this reviewer to inspect public pages read-only for that task only. It grants no release, fix or production write permission.
+
 ## Keep production separate
 
 - Treat `main` and the live catalogue at `https://inventory.lucramarble.com/` as production. Beta approval never authorizes a production release. Require explicit owner approval for the exact release before taking any production action. Leave the final merge to the owner unless specifically directed otherwise.
