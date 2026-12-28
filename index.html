@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="ui/my-list.css?v=90b717cbfd66">
   <link rel="stylesheet" href="ui/lot-tags.css?v=36d97bcb8576">
   <link rel="stylesheet" href="ui/container-summary.css?v=4925d3cd077b">
-  <link rel="stylesheet" href="ui/buyer.css?v=8312dc4e6934">
+  <link rel="stylesheet" href="ui/buyer.css?v=840922c5f6b9">
   <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
   <link rel="stylesheet" href="ui/filter-drawer.css?v=3ae0025d0558">
   <link rel="stylesheet" href="ui/buyer-review.css?v=6c04fcaec8e0">
@@ -47,7 +47,7 @@
   <link rel="stylesheet" href="ui/container-preview.css?v=51e81ed22e0d">
   <link rel="stylesheet" href="ui/buyer-documents.css?v=ec56eccbb15d">
   <link rel="stylesheet" href="ui/area-offers.css?v=12140a77d90c">
-  <link rel="stylesheet" href="ui/measurements.css?v=86599c7f9e16">
+  <link rel="stylesheet" href="ui/measurements.css?v=99f99504103f">
 </head>
 <body class="mobile-preview inventory-loading">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -101,7 +101,13 @@
           <div id="materialStrip" role="group" aria-label="Material" hidden></div>
           <div id="buyerTools">
             <button type="button" id="quickAvailable" aria-pressed="false" data-i18n="availableOnly">Available only</button>
-            <select id="buyerUnits" aria-label="Measurement units" hidden><option value="metric">Metric · cm / m²</option><option value="imperial">Imperial · in / ft²</option></select>
+            <span class="unit-picker" hidden>
+              <select id="buyerUnits" aria-label="Measurement units">
+                <option value="metric">Metric (cm, m²)</option>
+                <option value="imperial">Imperial (in, ft²)</option>
+              </select>
+              <span id="buyerUnitLabel" aria-hidden="true"></span>
+            </span>
           </div>
         </div>
         <div id="activeFilterChips" class="active-filter-chips" aria-label="Active filters" aria-live="polite" hidden></div>
@@ -484,7 +490,7 @@
   <script src="ui/catalogue-photos.js?v=03d6e35dbe07"></script>
   <script src="ui/inventory-statistics.js?v=db9423f4c0d8"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
-  <script src="ui/measurements.js?v=a366b0048254"></script>
+  <script src="ui/measurements.js?v=286e8a5995da"></script>
   <script src="ui/project-store.js?v=3bc1eab7ef96"></script>
   <script src="ui/container-core.js?v=36d97fcec336"></script>
   <script src="ui/container-display.js?v=a75a0af4fcc5"></script>

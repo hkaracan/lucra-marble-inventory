@@ -20,11 +20,17 @@ async function check(browser,width,height){
     return p.locator('.card-image').first().evaluate(el=>el.getBoundingClientRect().top+scrollY);
   };
   const tap=selector=>width<500?p.tap(selector):p.click(selector);
-  const unit=async u=>{await p.selectOption('#buyerUnits',u);await settle(p)};
+  const checkUnit=async u=>{
+    assert.equal(await p.inputValue('#buyerUnits'),u);
+    assert.equal(await p.innerText('#buyerUnitLabel'),u==='metric'?'Metric':'Imperial');
+  };
+  const unit=async u=>{await p.selectOption('#buyerUnits',u);await settle(p);await checkUnit(u)};
   const same=async()=>assert.deepEqual(await codes(),['K8101','K8102']);
   try{
     await p.route('**/api/media?*',r=>r.fulfill({path:require.resolve('../public/karmania-0.jpg')}));
-    assert.equal(await p.inputValue('#buyerUnits'),'metric');
+    await checkUnit('metric');
+    assert.deepEqual(await p.locator('#buyerUnits option').allTextContents(),['Metric (cm, m²)','Imperial (in, ft²)']);
+    assert.deepEqual(await p.locator('#buyerUnits').boundingBox(),await p.locator('#buyerUnitLabel').boundingBox());
     const top=await firstPhotoTop();
     await tap('#quickAvailable');
     assert.equal(await p.getAttribute('#quickAvailable','aria-pressed'),'true');
@@ -58,7 +64,7 @@ async function check(browser,width,height){
     await unit('imperial');
     await p.reload();
     await p.waitForSelector('.card');
-    assert.equal(await p.inputValue('#buyerUnits'),'imperial');
+    await checkUnit('imperial');
     assert.equal(await p.inputValue('#minArea'),'1000');
     await same();
     await tap('#shareResults');
@@ -72,7 +78,7 @@ async function check(browser,width,height){
     await p.goto(new URL(url.search,p.url()).href);
     await p.waitForSelector('.card');
     await same();
-    assert.equal(await p.inputValue('#buyerUnits'),'metric');
+    await checkUnit('metric');
     await unit('imperial');
     await same();
     const card=p.locator('.card').filter({hasText:'K8101'});

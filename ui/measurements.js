@@ -95,13 +95,16 @@
     const select=document.getElementById('buyerUnits');
     if(!select||salesUnlocked)return;
     const tr=language==='tr';
-    select.hidden=false;
+    const names=tr?{metric:'Metrik',imperial:'İnç'}:{metric:'Metric',imperial:'Imperial'};
+    const unitLabel=document.getElementById('buyerUnitLabel');
     select.value=imperial?'imperial':'metric';
     select.setAttribute('aria-label',tr?'Ölçü birimleri':'Measurement units');
-    select.options[0].textContent=tr?'Metrik · cm / m²':'Metric · cm / m²';
-    select.options[1].textContent=tr?'İnç · in / ft²':'Imperial · in / ft²';
+    select.options[0].textContent=names.metric+' (cm, m²)';
+    select.options[1].textContent=names.imperial+' (in, ft²)';
+    select.closest('.unit-picker').hidden=false;
     function labels(){
       const u=root.LucraUnits;
+      unitLabel.textContent=names[select.value];
       for(const el of [minArea,maxArea,minFitArea]){
         el.closest('label').querySelector('span').textContent=u.units(t(el.id));
       }

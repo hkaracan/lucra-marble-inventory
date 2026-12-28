@@ -72,10 +72,11 @@ body.mobile-preview:not(.sales-mode):not(.search-keyboard-open) #catalog .contro
 }
 #materialTools {display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;gap:14px;min-width:0}
 #materialTools:has(#materialStrip[hidden]),body.search-keyboard-open #materialTools {display:none}
-#catalog :is(#quickAvailable,#sortShortcut) {font:600 14px/1.2 'DM Sans',Arial,sans-serif;letter-spacing:0;white-space:nowrap;cursor:pointer;min-height:44px;border-radius:22px}
-#quickAvailable {flex:none;display:inline-flex;align-items:center;gap:8px;color:#214056;background:white;border:1px solid var(--buyer-line);padding:0 15px}
+#catalog :is(#quickAvailable,#buyerUnitLabel,#sortShortcut) {font:600 14px/1.2 'DM Sans',Arial,sans-serif;letter-spacing:0;white-space:nowrap;cursor:pointer;min-height:44px;border-radius:22px}
+#quickAvailable,#buyerUnitLabel {flex:none;display:inline-flex;align-items:center;gap:8px;color:#214056;background:white;border:1px solid var(--buyer-line);padding:0 15px}
 #quickAvailable::before {content:'';width:7px;height:7px;border-radius:100%;background:var(--buyer-teal)}
 #quickAvailable:hover {background:#eff8f7}
+@media (hover:hover) {.unit-picker:hover #buyerUnitLabel {background:#eff8f7}}
 #quickAvailable[aria-pressed=true] {color:white;background:#006965;border-color:#006965}
 #quickAvailable[aria-pressed=true]::before {content:'✓';height:auto;width:auto;background:none}
 #catalog #sortShortcut {font-size:13px;color:#006565;background:#eaf6f4;border:none;padding:0 12px}
