@@ -7,6 +7,16 @@
 #quoteStockCheck h2,.sheet-options h2 {font-size:21px;line-height:1.3;margin:0;outline:none}
 #quoteStockCheck p,.sheet-options p,.sheet-options label {font-size:15px;line-height:1.5;overflow-wrap:anywhere;margin:12px 0}
 #quoteStockCheck div p {padding:12px 14px;background:#fff3e3;color:#704515;border-radius:8px}
+.available-matches {display:block;width:fit-content;padding:10px 0;line-height:24px;font-weight:600;color:#006965;text-decoration:underline;text-underline-offset:3px}
+.stock-replacements {min-width:0;margin:0 0 18px;padding:0;border:none}
+.stock-replacements legend {font-size:15px;font-weight:650;padding:0 0 4px}
+.stock-replacements label {display:flex;align-items:center;min-height:44px;gap:12px;font-size:14px;line-height:1.4;cursor:pointer;padding:8px;border:1px solid #d9e3e9;border-radius:9px;margin:5px 0}
+.stock-replacements label:has(:checked) {background:#eefaf8;border-color:#13756d}
+.stock-replacements label:has(:disabled) {opacity:.58}
+.stock-replacements input {flex:none;width:18px;height:18px;margin:0;accent-color:#006965}
+.stock-replacements span {min-width:0;overflow-wrap:anywhere}
+.stock-replacements small {display:block;font-size:13px;color:#445e6c}
+@media(max-width:480px){#quoteStockCheck {padding:18px}}
 .stock-options {display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 .stock-options button {flex:1 0 auto;max-width:100%;min-height:44px;white-space:normal}
 .sheet-options label {display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}

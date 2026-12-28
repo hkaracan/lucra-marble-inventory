@@ -40,9 +40,9 @@
     const {rows,complete}=LucraSizing.sizeMatch(lot,...(hasMinimum?needs:[1,1]));
     const entries=rows.length?rows.map(row=>[row.size,row.unknown?null:row.count,hasMinimum&&row.fits]):
       (lot.dimensions||[]).map(size=>[size,null]);
-    if(!entries.length)return '<p>'+esc(t('sizeDetailsNotListed'))+'</p>';
+    const criteria=hasMinimum||needs?.[7]?'<p class="sheet-fit">'+esc(LucraNeeds.report(lot,needs))+'</p>':'';
+    if(!entries.length)return criteria+'<p>'+esc(t('sizeDetailsNotListed'))+'</p>';
     const label=complete?t('sizeBreakdown'):say('Listed sizes · Confirm quantities','Listelenen ölçüler · Adetleri teyit edin');
-    const criteria=hasMinimum?'<p class="sheet-fit">'+esc(LucraNeeds.report(lot,needs))+'</p>':'';
     return criteria+'<h3>'+esc(label)+'</h3><div class="sheet-sizes">'+entries.map(([size,n,fits])=>
       '<div'+(fits?' class="sheet-match"':'')+'><span>'+(fits?'✓ ':'')+esc(LucraUnits.listed(size))+'</span>'+
       (n==null?'':'<b>'+esc(countLabel(n,'slab','slabs'))+'</b>')+'</div>').join('')+'</div>';

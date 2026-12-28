@@ -44,7 +44,7 @@
 
   // Only public buyer fields have a URL representation. No stored objects,
   // selection IDs or other parameters are copied from the current address.
-  const numbers={length:'minSlabLength',width:'minSlabWidth',min:'minSlabs',max:'maxSlabs',area:'minArea',limit:'maxArea'};
+  const numbers={length:'minSlabLength',width:'minSlabWidth',min:'minSlabs',max:'maxSlabs',area:'minArea',limit:'maxArea',matching:'minFitArea'};
   const facets={sort:'sortSelect',finish:'surfaceFilter',thickness:'thicknessFilter',
     pattern:'patternFilter',intensity:'intensityFilter',packing:'packingFilter',media:'mediaFilter'};
   const keys=['results','q','material','stock','colors','veins','size',...Object.keys(numbers),...Object.keys(facets)];
@@ -61,7 +61,7 @@
     set('colors',colours.choices.join(','));
     if(colours.veins)set('veins','1');
     for(const [k,id] of Object.entries(numbers)){
-      if(f[id]!=='')set(k,String(Number(f[id])));
+      if(f[id]!=null&&f[id]!=='')set(k,String(Number(f[id])));
     }
     for(const [k,id] of Object.entries(facets))if(f[id]!== (id==='sortSelect'?'recommended':'all'))set(k,f[id]);
     return u;

@@ -16,7 +16,7 @@
     const facts=core.decision(lot,needs);
     return facts.stock!=='available' || facts.lotCount===0 || Boolean(needs &&
       (!facts.complete || facts.suitability==='incompatible' ||
-       ['unknownArea','unknownThickness'].includes(facts.reason)));
+       ['unknownArea','unknownFitArea','unknownThickness'].includes(facts.reason)));
   }
 
   function rank(source,pool,needs,describe) {
@@ -40,7 +40,36 @@
     return choices.sort((a,b)=>b.score-a.score || a.lot.code.localeCompare(b.lot.code)).slice(0,3);
   }
 
-  const api={exact,needsOptions,rank};
+  // A quote replacement must cover the requested quantity from one available
+  // lot. Ranking alone is too permissive for a buyer who has already chosen.
+  function replacements({lot:source,needs,requested,bundleCount},pool,describe){
+    const origin=describe(source);
+    const mm=needs?.[6] || source.thicknessMm;
+    const eligible=pool.filter(lot=>{
+      if(!lot.code || lot.code==='—' || lot.code===source.code || !Number.isInteger(lot.pcs) ||
+         !lot.thicknessMm || mm && lot.thicknessMm!==mm || needsOptions(lot,needs))return false;
+      const info=describe(lot);
+      const family=origin.family && origin.family===info.family;
+      const similar=source.materialCategory && source.materialCategory!=='other' &&
+        source.materialCategory===lot.materialCategory && source.baseColour && source.baseColour===lot.baseColour;
+      if(!family && !similar)return false;
+      if(origin.finishes.length && !info.finishes.some(f=>origin.finishes.includes(f)))return false;
+      const fit=sizing.sizeMatch(lot,...(needs||[]));
+      if(!fit.full || !fit.count || requested && fit.count<requested)return false;
+      if(bundleCount){
+        // Assess the actual proposed groups in the planner's order. Enough
+        // slabs in the whole lot says nothing about the first N bundles.
+        const units=core.sources(lot,needs).slice(0,bundleCount);
+        if(units.length<bundleCount || units.some(unit=>unit.tooSmall || unit.repack ||
+          fit.active && unit.matching!==unit.slabs))return false;
+        if(requested && units.reduce((n,u)=>n+u.slabs,0)<requested)return false;
+      }
+      return true;
+    });
+    return rank(source,eligible,needs,describe);
+  }
+
+  const api={exact,needsOptions,rank,replacements};
   if(node)module.exports=api;
   else root.LucraLotChoices=api;
 })(globalThis);

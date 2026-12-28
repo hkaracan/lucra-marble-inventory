@@ -18,7 +18,7 @@
     if(needs)incoming.set(id,needs);
   }
   const applied=()=>s.requirements([...slabRequirements(),numberFilterValue(minArea),
-    numberFilterValue(maxArea),thicknessFilter.value]);
+    numberFilterValue(maxArea),thicknessFilter.value,numberFilterValue(minFitArea)]);
   const list=id=>s.requirements(saved.get(id));
   function current(id) {
     if(sharedCollectionActive && incoming.has(id) && !document.querySelector('#previewListDialog[open],.preview-comparison[open]'))return incoming.get(id);
@@ -54,8 +54,8 @@
     return parts.filter(Boolean).join(' · ');
   }
   function editor(lot,needs,onChange,plan=false){
-    const labels=tr()?['Min. uzunluk (cm)','Min. genişlik (cm)','Lot başına min. plaka','Lot başına maks. plaka','Min. lot (m²)','Maks. lot (m²)','Kalınlık (mm)']:
-      ['Min. length (cm)','Min. width (cm)','Min. slabs per lot','Max. slabs per lot','Min. lot (m²)','Max. lot (m²)','Thickness (mm)'];
+    const labels=tr()?['Min. uzunluk (cm)','Min. genişlik (cm)','Lot başına min. plaka','Lot başına maks. plaka','Min. lot (m²)','Maks. lot (m²)','Kalınlık (mm)','Min. uygun alan (m²)']:
+      ['Min. length (cm)','Min. width (cm)','Min. slabs per lot','Max. slabs per lot','Min. lot (m²)','Max. lot (m²)','Thickness (mm)','Min. matching area (m²)'];
     const panel=document.createElement('dialog');
     panel.className='requirements-editor';
     panel.setAttribute('aria-labelledby','needsHeading');
@@ -93,8 +93,8 @@
     const button=document.createElement('button');
     button.type='button';button.className='needs-control';
     const label=()=>{
-      button.textContent=report(lot,needs)||
-        (tr()?'Ölçü ekle':'Add requirements');
+      const facts=report(lot,needs);
+      button.textContent=facts?(tr()?'Düzenle · ':'Edit · ')+facts:(tr()?'Ölçü ekle':'Add requirements');
       button.setAttribute('aria-label',(tr()?'Ölçüleri düzenle':'Edit requirements')+' · '+lot.name+' '+lot.code+' · '+button.textContent);
     };
     label();

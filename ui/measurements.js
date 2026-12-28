@@ -2,8 +2,8 @@
 // A rounded display value must never replace the original filter threshold.
 (function(root){
   const factors={length:2.54,area:0.09290304,thickness:25.4};
-  const filters={minSlabLength:'length',minSlabWidth:'length',minArea:'area',maxArea:'area'};
-  const requirementTypes=['length','length',null,null,'area','area','thickness'];
+  const filters={minSlabLength:'length',minSlabWidth:'length',minArea:'area',maxArea:'area',minFitArea:'area'};
+  const requirementTypes=['length','length',null,null,'area','area','thickness','area'];
   function measurements(imperial=false,tr=false){
     const stored=new WeakMap();
     const length=imperial?'in':'cm',area=imperial?'ft²':'m²',thickness=imperial?'in':'mm';
@@ -91,7 +91,7 @@
     select.options[1].textContent=tr?'İnç · in / ft²':'Imperial · in / ft²';
     function labels(){
       const u=root.LucraUnits;
-      for(const el of [minArea,maxArea]){
+      for(const el of [minArea,maxArea,minFitArea]){
         el.closest('label').querySelector('span').textContent=u.units(t(el.id));
       }
       for(const option of thicknessFilter.options)if(option.value!=='all')option.textContent=u.gauge(option.value);

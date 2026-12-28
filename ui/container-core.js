@@ -100,7 +100,7 @@
   // require packing confirmation (for instance when a group was split).
   function decision(lot, request, unit, placement = 'active', target = 0) {
     const needs = sizing.requirements(request);
-    const [l,w,min,max,low,high,mm] = needs || [];
+    const [l,w,min,max,low,high,mm,minFit] = needs || [];
     const size = Boolean(l || w);
     const stock = !lot || lot.sold ? 'unavailable' : enquiryOnly(lot) ? 'enquiry' : lot.reserved ? 'reserved' : 'available';
     const fit = sizing.sizeMatch(lot || {},l,w,min,max);
@@ -113,10 +113,12 @@
     const areaTooSmall = size && l && w && unit?.sqm!=null && unit.sqm+1e-7 < l*w*quantity/10000;
     const conflict = size && complete && fit.count===0 ? 'zero'
       : min && (complete && fit.count<min || total!=null && total<min) || max!=null && fit.count!=null && fit.count>max ? 'count'
+      : minFit && fit.areaComplete && fit.area<minFit ? 'fitArea'
       : area!=null && (low && area<low || high!=null && area>high) ? 'area'
       : mm && thickness && mm!==thickness ? 'thickness'
       : size && unit?.matching===0 ? 'unit' : '';
-    const missing = (low || high!=null) && area==null ? 'unknownArea'
+    const missing = minFit && (fit.area==null || fit.area<minFit) ? 'unknownFitArea'
+      : (low || high!=null) && area==null ? 'unknownArea'
       : mm && !thickness ? 'unknownThickness'
       : (min || max!=null || size) && !complete ? 'measurements' : '';
     const known = size ? unit?.matching ?? null : quantity;

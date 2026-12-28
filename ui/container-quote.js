@@ -233,9 +233,13 @@
       const lot=products.get(id);
       if(!lot)return [];
       const row=data.facts.rows.find(r=>r.item.id===id);
-      const n=row?.slabs || state.enquiries?.find(item=>item.id===id)?.slabs;
+      const pending=state.enquiries?.filter(item=>item.id===id)||[];
+      const n=(row?.slabs||0)+count(pending,'slabs');
+      const needs=row?.item.needs||pending[0]?.needs;
+      // A single replacement cannot safely stand in for different purposes.
+      const mixed=Boolean(row?.otherUse || pending.some(e=>JSON.stringify(e.needs)!==JSON.stringify(needs)));
       const photos=include && window.LucraGallery?LucraGallery.choices(lot).valid.map(ref=>lot.images[ref.index]):[];
-      return [{lot,photos,request:n?slabs(n):''}];
+      return [{lot,photos,requested:n,needs,mixed,request:join([n&&slabs(n),!mixed&&core.describeNeeds(needs,tr())])}];
     });
     const original=full;
     const current=()=>dialog.open && active.input===input && full===original && (!input.draftCurrent || input.draftCurrent());

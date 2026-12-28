@@ -38,7 +38,7 @@ const allowed={category:['all','marble'],status:['all','available'],colours:['Wh
   sortSelect:['name','recommended'],surfaceFilter:['all','Honed'],thicknessFilter:['all'],
   patternFilter:['all','Linear'],intensityFilter:['all','Subtle'],packingFilter:['all','public'],mediaFilter:['all','video']};
 const state={category:'marble',status:'available',colours:{choices:['White','Grey'],veins:true},
-  fields:{minArea:'13.05',maxArea:'500',minSlabs:'4',maxSlabs:'56',dimensionFilter:'190 × 290',
+  fields:{minFitArea:'11.741',minArea:'13.05',maxArea:'500',minSlabs:'4',maxSlabs:'56',dimensionFilter:'190 × 290',
     sortSelect:'name',surfaceFilter:'Honed',thicknessFilter:'20',colourFilter:'all',patternFilter:'Linear',
     intensityFilter:'Subtle',packingFilter:'public',mediaFilter:'video',minSlabLength:'300',minSlabWidth:'175.5'}};
 test('a results URL round trips the applied public criteria only, retaining the beta path',()=>{

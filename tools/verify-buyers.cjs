@@ -212,7 +212,7 @@ async function sizesAndSharing(browser,engine,width) {
   await applyFilters(p);
   assert.deepEqual(await codes(p),[]);
   assert.equal(await p.getAttribute('#resultCount','data-lot-count'),'0 lots');
-  assert.equal(await p.innerText('.partial-match .fit-label'),'4 of 24 slabs fit');
+  assert.equal(await p.innerText('.partial-match .fit-label'),'4 of 24 slabs fit · 22.80 m²');
   await p.click('.card-product-link');
   assert.ok(await p.isVisible('#gallerySave'));
   await p.click('#gallerySave');
@@ -400,7 +400,7 @@ async function realStock(browser,engine) {
   await classic.page.click('.size-limits summary');
   await classic.page.fill('#minSlabLength','300');
   await classic.page.fill('#minSlabs','10');
-  assert.equal(await classic.page.innerText('.partial-match .fit-label'),'4 of 24 slabs fit');
+  assert.equal(await classic.page.innerText('.partial-match .fit-label'),'4 of 24 slabs fit · 22.80 m²');
   await classic.page.click('#clearFilters');
   assert.equal((await codes(classic.page)).length,fixture.products.length);
   await classic.close();

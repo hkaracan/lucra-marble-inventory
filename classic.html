@@ -33,8 +33,8 @@
   <link rel="stylesheet" href="ui/buyer.css?v=8312dc4e6934">
   <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
   <link rel="stylesheet" href="ui/buyer-review.css?v=645c37ad9bb0">
-  <link rel="stylesheet" href="ui/buyer-documents.css?v=158f42694f3e">
-  <link rel="stylesheet" href="ui/measurements.css?v=726c3c307191">
+  <link rel="stylesheet" href="ui/buyer-documents.css?v=ec56eccbb15d">
+  <link rel="stylesheet" href="ui/measurements.css?v=86599c7f9e16">
 </head>
 <body data-layout="classic">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -112,6 +112,7 @@
       <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
       <div class="advanced-filters" id="advancedFilters" aria-label="More inventory filters">
         <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="recommended" data-i18n="recommendedSort">Recommended</option><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
+        <label class="fit-area-field"><span data-i18n="minFitArea">Min matching area (m²)</span><input id="minFitArea" inputmode="decimal" type="number" min="0" step="0.01" placeholder="0" aria-describedby="fitAreaHint" /></label>
         <label><span data-i18n="minArea">Min m²</span> <input id="minArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" /></label>
         <label><span data-i18n="maxArea">Max m²</span> <input id="maxArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" /></label>
         <label><span data-i18n="minSlabs">Min slabs</span> <input id="minSlabs" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /></label>
@@ -420,29 +421,30 @@
 
   <script src="ui/material-categories.js?v=974b1bba41c9"></script>
   <script src="ui/material-resolution.js?v=76bc8fde7be0"></script>
-  <script src="ui/sizing.js?v=a007c0c09088"></script>
+  <script src="ui/sizing.js?v=a4a35e46ea1b"></script>
   <script src="ui/lot-metadata.js?v=eb51e3208cf7"></script>
   <script src="ui/lot-tags.js?v=7443e465c791"></script>
   <script src="ui/catalogue-photos.js?v=dbec2db064a8"></script>
-  <script src="ui/inventory-statistics.js?v=5b31949471de"></script>
-  <script src="ui/container-core.js?v=7a305ad84346"></script>
+  <script src="ui/inventory-statistics.js?v=1058a0ee61eb"></script>
+  <script src="ui/container-core.js?v=16946f4f9820"></script>
   <script src="ui/container-display.js?v=07f588a039e1"></script>
   <script src="ui/container-summary.js?v=8bef0596be11"></script>
   <script src="ui/container-cart.js?v=b9b3d8c36251"></script>
   <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
   <script src="ui/inventory-search.js?v=0e86a0fbfd3a"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
-  <script src="ui/measurements.js?v=3ddbb1eef9d0"></script>
-  <script src="ui/buyer-needs.js?v=567e19d0d8f0"></script>
-  <script src="ui/bundle-review.js?v=b8ca290363f6"></script>
-  <script src="app.js?v=c772ff5a190b"></script>
-  <script src="ui/quote-stock.js?v=56cb85f98731"></script>
-  <script src="ui/customer-sheets.js?v=e2ab7c5aad05"></script>
+  <script src="ui/measurements.js?v=17b227e6ebbc"></script>
+  <script src="ui/buyer-needs.js?v=e05bb074a1b9"></script>
+  <script src="ui/bundle-review.js?v=54af60cf4d9e"></script>
+  <script src="app.js?v=a91381eec2c3"></script>
+  <script src="ui/lot-choices.js?v=36eb90257d47"></script>
+  <script src="ui/quote-stock.js?v=e70faf452acc"></script>
+  <script src="ui/customer-sheets.js?v=08b334ef9354"></script>
   <script src="ui/categories.js?v=d7bf31f6aae2"></script>
-  <script src="ui/slab-filters.js?v=2d7be380113c"></script>
+  <script src="ui/slab-filters.js?v=62abd3074676"></script>
   <script src="ui/container-selection.js?v=43a295fbee49"></script>
   <script src="ui/container-links.js?v=b8554744886c"></script>
-  <script src="ui/container-quote.js?v=70cc207dd965"></script>
+  <script src="ui/container-quote.js?v=9c697bce1858"></script>
   <script src="ui/container-builder.js?v=28e829ce3eb6"></script>
   <script src="ui/container-list.js?v=83e138a3bc08"></script>
 </body>

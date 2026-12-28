@@ -25,7 +25,7 @@
   }
   const count=({fields:f,status,colours}=before||catalogueChoices())=>[
     status!=='all',colours.choices.length, +f.minSlabLength||+f.minSlabWidth,
-    f.minSlabs||f.maxSlabs, f.minArea||f.maxArea,f.dimensionFilter,
+    f.minSlabs||f.maxSlabs, f.minFitArea, f.minArea||f.maxArea,f.dimensionFilter,
     ...[...Object.keys(catalogueFacetFields),'packingFilter','mediaFilter'].map(k=>f[k]!=='all')
   ].filter(Boolean).length;
   const finish=surfaceFilter.closest('label');
@@ -57,7 +57,7 @@
     for(const el of [menu,dimensionFilter,thicknessFilter,patternFilter,intensityFilter,packingFilter,mediaFilter])move(el.closest('label'),others);
     others.open=!!dimensionFilter.value||[thicknessFilter,patternFilter,intensityFilter,packingFilter,mediaFilter].some(el=>el.value!=='all');
     move(sort,panel);
-    const hint=create(panel,'p','drawer-hint',label('Slabs may be rotated. Quantity filters count matching slabs per lot. Area covers the whole lot.','Plakalar döndürülebilir. Adet filtresi her lottaki uygun plakaları sayar. Alan lotun tamamına aittir.'));
+    const hint=create(panel,'p','drawer-hint',label('Slabs may be rotated. Quantity filters count matching slabs per lot. Lot area limits cover all slabs.','Plakalar döndürülebilir. Adet filtresi her lottaki uygun plakaları sayar. Lot alanı tüm plakaları kapsar.'));
     hint.hidden=true;
     sizeBody.append(hint);
     size.ontoggle=()=>{hint.hidden=!extra.open;};
@@ -119,7 +119,7 @@
     before=catalogueChoices();
     draft=structuredClone(before);
     scroll=[scrollX,scrollY];moreColours=false;
-    if(slabRequirements().some(n=>n>0)||minArea.value||maxArea.value)size.open=true;
+    if(slabRequirements().some(n=>n>0)||minFitArea.value||minArea.value||maxArea.value)size.open=true;
     layout();
     // Include accent-only swatches on demand without changing applied swatches.
     renderColours(true);

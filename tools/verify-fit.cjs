@@ -182,7 +182,7 @@ async function fitPlan(b,engine,w){
     assert.match(await p.getAttribute('.card .photo-add','title'),/Whole-lot estimate/);
     await show(p);await size(p);await commit(p);
     assert.deepEqual(await codes(p),['K6136']);
-    assert.equal(await p.innerText('.fit-label'),'37 of 57 slabs fit');
+    assert.equal(await p.innerText('.fit-label'),'37 of 57 slabs fit · 207.98 m²');
     assert.match(await p.innerText('.card-meta'),/57 slabs/);
     const estimate=await p.getAttribute('.card .photo-add','title');
     assert.match(estimate,/Size-based estimate · Packing group K6136/);
@@ -241,7 +241,7 @@ async function fitPlan(b,engine,w){
     if(!await p.isVisible('#minSlabs'))await p.click('.size-limits .drawer-more summary');
     await p.fill('#minSlabs','10');await commit(p);
     assert.equal(await nCards(p),0);
-    assert.equal(await p.innerText('.partial-match .fit-label'),'4 of 24 slabs fit');
+    assert.equal(await p.innerText('.partial-match .fit-label'),'4 of 24 slabs fit · 22.80 m²');
     await show(p);await p.fill('#minSlabs','4');await commit(p);
     assert.deepEqual(await codes(p),['K5080']);
     await p.click('.card-collection-toggle');

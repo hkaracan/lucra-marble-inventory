@@ -5,13 +5,18 @@
   if(document.body.classList.contains('mobile-preview')) originalSize.closest('label').querySelector('span').textContent=language==='tr'?'Listelenen ölçü':'Listed size';
   const group = document.createElement('fieldset');
   group.className = 'preview-dimension-fields';
-  group.innerHTML = '<legend>Minimum slab dimensions (cm)</legend><div><label for="minSlabLength">Minimum length<input id="minSlabLength" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 290" aria-describedby="slabDimensionHint"></label><label for="minSlabWidth">Minimum width<input id="minSlabWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 190" aria-describedby="slabDimensionHint"></label></div><p id="slabDimensionHint">Rotation allowed. Slab limits apply to fitting slabs. Area applies to the whole lot.</p>';
+  group.innerHTML = '<legend>Minimum slab dimensions (cm)</legend><div><label for="minSlabLength">Minimum length<input id="minSlabLength" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 290" aria-describedby="slabDimensionHint"></label><label for="minSlabWidth">Minimum width<input id="minSlabWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 190" aria-describedby="slabDimensionHint"></label></div><p id="slabDimensionHint">Rotation allowed. Slab limits apply to fitting slabs. Lot area limits apply to the whole lot.</p>';
   if(language==='tr'){
     group.querySelector('legend').textContent='Minimum plaka ölçüleri (cm)';
     group.querySelector('label').firstChild.textContent='Minimum uzunluk';
     group.querySelector('label:last-child').firstChild.textContent='Minimum genişlik';
-    group.querySelector('p').textContent='Döndürülebilir. Adet sınırları uygun plakalara, alan sınırları lotun tamamına uygulanır.';
+    group.querySelector('p').textContent='Döndürülebilir. Adet sınırları uygun plakalara, lot alanı sınırları lotun tamamına uygulanır.';
   }
+  const areaHint=document.createElement('small');
+  areaHint.id='fitAreaHint';
+  areaHint.textContent=language==='tr'?'Her lotta yalnızca ölçüye uyan plakalar sayılır. Ölçü girmezseniz tüm lot sayılır.':
+    'Per lot, only slabs that fit count. Leave dimensions blank to count the whole lot.';
+  group.append(minFitArea.closest('label'),areaHint);
   const limits = document.createElement('details');
   limits.className='size-limits';
   limits.innerHTML='<summary>'+(language==='tr'?'Ölçü ve adet':'Size and quantity')+'</summary><div></div>';
@@ -19,12 +24,12 @@
   panel.insertBefore(limits,document.querySelector('#clearFilters'));
   limits.lastElementChild.append(group,...[minSlabs,maxSlabs,minArea,maxArea].map(input=>input.closest('label')));
   grid.addEventListener('catalogue-ready',()=>{
-    if(slabRequirements().some(n=>n>0)||minArea.value||maxArea.value)limits.open=true;
+    if(slabRequirements().some(n=>n>0)||minFitArea.value||minArea.value||maxArea.value)limits.open=true;
   },{once:true});
   const length = group.querySelector('#minSlabLength'), width = group.querySelector('#minSlabWidth');
   // Some number inputs discard a typed comma before the input event. Keep the
   // decimal keyboard and normalize the separator before the drawer reads it.
-  const decimals = [length,width,minArea,maxArea];
+  const decimals = [length,width,minArea,maxArea,minFitArea];
   for(const field of decimals){
     field.type='text';
     field.dataset.inputPattern=field.pattern=field.step==='0.01'?'[0-9]+|[0-9]*[.][0-9]{1,2}0*':'[0-9]+|[0-9]*[.][0-9]{1,6}0*';

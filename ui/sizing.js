@@ -44,8 +44,11 @@
     const active = length>0 || width>0;
     const within = (n,complete) => (minimum==null || n!=null && n>=minimum) &&
       (maximum==null || complete && n!=null && n<=maximum);
-    if (!active) return {active,full:within(total,total!=null),partial:false,count:total};
+    if (!active) return {active,full:within(total,total!=null),partial:false,count:total,area:knownNumber(product.sqm),areaComplete:knownNumber(product.sqm)!=null};
     let measured=0, count=0, uncertain=false, listed=false;
+    // Sum only the individual packing rows that fit, including rotated slabs.
+    // A missing row can establish a lower bound but never a whole-lot estimate.
+    let matchingArea=0,areaUnknown=false;
     const rows = new Map();
     const matches = (a,b) => a>=length && b>=width || b>=length && a>=width;
     for (const row of product.lines || []) {
@@ -61,27 +64,39 @@
       if (!Number.isInteger(pcs)) { group.unknown=uncertain=true; continue; }
       measured+=pcs;
       group.count+=pcs;
-      if (group.fits) count+=pcs;
+      if (group.fits) {
+        count+=pcs;
+        const recorded=knownNumber(row.sqm);
+        const measuredArea=pcs*a*b/10000;
+        if(recorded!=null && (!(recorded>0) || Math.abs(recorded-measuredArea)>0.010001))areaUnknown=true;
+        else matchingArea+=recorded??measuredArea;
+      }
     }
     if (!rows.size && !product.lines?.length) listed=sizes(product).some(([a,b])=>matches(a,b));
     const inconsistent=total!=null && measured>total;
     const complete=!uncertain && total!=null && measured===total;
     if (inconsistent || !count && !complete) count=null;
     const full=count>0 && within(count,complete);
-    return {active,full,partial:listed && !full && total!==0,count,complete,rows:[...rows.values()]};
+    // Remove only floating-point noise. Do not compare rounded display areas.
+    const areaTotal=knownNumber(product.sqm);
+    const area=count==null || areaUnknown || areaTotal!=null && matchingArea>areaTotal+0.010001
+      ? null:Number(matchingArea.toFixed(10));
+    return {active,full,partial:listed && !full && total!==0,count,complete,area,areaComplete:complete&&area!=null,rows:[...rows.values()]};
   }
   // A compact, version-tolerant snapshot. A null snapshot means unrestricted.
-  // Length, width, minimum/maximum slabs, minimum/maximum whole lot m², thickness.
+  // Length, width, minimum/maximum slabs, minimum/maximum whole lot m², thickness, optional minimum matching m².
   function requirements(input) {
     if (!Array.isArray(input)) return null;
     const values=Array.from({length:7},(_,i)=>{
       const n=knownNumber(input[i]);
       return n!=null && (n>0 || i===3 || i===5) ? n : null;
     });
+    const matching=knownNumber(input[7]);
+    if(matching>0)values.push(matching);
     return values.some(n=>n!=null) ? values : null;
   }
   function describe(input,tr=false) {
-    const [l,w,min,max,low,high,mm]=requirements(input)||[];
+    const [l,w,min,max,low,high,mm,matching]=requirements(input)||[];
     const u=root.LucraUnits;
     const length=v=>u?u.distance(v):v;
     const area=v=>u?u.areaLimit(v)+' '+u.area:v+' m²';
@@ -89,6 +104,7 @@
       l||w ? [l,w].filter(Boolean).map(length).join(' × ')+' '+(u?.length||'cm')+(l&&w?'':tr?' tek kenar':' on one side'):'',
       min||max!=null ? (tr?'Lot başına uygun stok ':'Matching stock per lot ')+
         (min && max!=null ? min+'–'+max : min ? '≥ '+min : '≤ '+max)+(tr?' plaka':' slabs'):'',
+      matching ? (tr?'uygun alan':'matching area')+' ≥ '+area(matching):'',
       low ? (tr?'lot':'whole lot')+' ≥ '+area(low):'',
       high!=null ? (tr?'lot':'whole lot')+' ≤ '+area(high):'',
       mm ? (u?u.gauge(mm):mm+' mm'):''

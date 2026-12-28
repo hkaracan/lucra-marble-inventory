@@ -37,7 +37,17 @@
       if(seen.has(base))ambiguous.add(base);
       seen.add(base);
     }
-    return items.flatMap(({lot,photos=[]})=>{
+    const selected=new Set(items.map(item=>bundleBase(item.lot)));
+    const codes=new Set(),duplicates=new Set();
+    for(const lot of records){
+      if(codes.has(lot.code))duplicates.add(lot.code);
+      codes.add(lot.code);
+    }
+    const pool=records.filter(p=>availableLot(p) && !ambiguous.has(bundleBase(p)) &&
+      !selected.has(bundleBase(p)) && !duplicates.has(p.code));
+    const describe=lot=>({family:LucraMaterials.family(lot),finishes:catalogueFacets(lot).surfaceFilter});
+    return items.flatMap(item=>{
+      const {lot,photos=[]}=item;
       const current=byKey.get(productKey(lot));
       const changes=[];
       if(!current)changes.push(say('No longer listed','Artık listelenmiyor'));
@@ -53,29 +63,81 @@
         if(photos.some(im=>!current.images.some(next=>next.fileId===im.fileId && next.slabNumber===im.slabNumber)))
           changes.push(say('Selected photos changed','Seçilen fotoğraflar değişti'));
       }
-      return changes.length?[{lot,name:identity(lot),detail:changes.join(' · ')}]:[];
+      // Reloading a saved list can make the reservation part of the new baseline.
+      const alreadyReserved=!changes.length && item.quote && current?.reserved && !salesUnlocked;
+      if(alreadyReserved)changes.push(statusLabel(current));
+      if(!changes.length)return [];
+      const changedStock=!current || !availableLot(current) || current.pcs!==lot.pcs ||
+        current.sqm!==lot.sqm || packing(current)!==packing(lot) || current.thicknessMm!==lot.thicknessMm;
+      const options=changedStock && !item.mixed && !salesUnlocked ?
+        LucraLotChoices.replacements(item,pool,describe):null;
+      return [{lot,name:identity(lot),detail:changes.join(' · '),options,alreadyReserved}];
     });
   }
 
   // A changed lot must not leave the browser as a current offer or an outdated load.
-  function enquiry(items,contact,changes){
+  function enquiry(items,contact,changes,chosen=new Map()){
     return [say('Hello Lucra, please check current availability and suggest alternatives if needed.',
       'Merhaba Lucra, güncel stok durumunu kontrol edip gerekirse alternatif önerebilir misiniz?'),
       ...items.map(({lot,request})=>{
         const change=changes?.find(row=>row.lot===lot);
         return [identity(lot),request && t('quoteRequested')+' · '+request,
-          change && say('Catalogue update','Katalog güncellemesi')+' · '+change.detail].filter(Boolean).join(' · ');
+          change && say('Catalogue update','Katalog güncellemesi')+' · '+change.detail,
+          change?.alreadyReserved && say('If unavailable, please suggest alternatives for the full request.',
+            'Mevcut değilse talebin tamamı için alternatif önerir misiniz?'),
+          chosen.has(lot) && say('Please check this replacement instead: ','Lütfen bunun yerine bu alternatifi kontrol edin: ')+identity(chosen.get(lot))
+        ].filter(Boolean).join(' · ');
       }),contact].filter(Boolean).join('\n');
   }
-  function show(title,note,changes,actions){
+  function replacementField(change,index,chosen){
+    const group=document.createElement('fieldset');
+    group.className='stock-replacements';
+    const legend=document.createElement('legend');
+    legend.textContent=change.options.length?say('Available alternatives','Stoktaki alternatifler'):
+      say('No close match in stock. Ask Lucra for options.','Stokta yakın eşleşme yok. Lucra’ya danışın.');
+    group.append(legend);
+    if(!change.options.length)return group;
+    function choice(option){
+      const lot=option?.lot;
+      const label=document.createElement('label'),radio=document.createElement('input');
+      radio.type='radio';radio.name='replacement-'+index;
+      radio.checked=!lot;
+      const description=document.createElement('span');
+      description.textContent=say('Let Lucra suggest an alternative','Alternatifi Lucra önersin');
+      if(lot){
+        radio.value=productKey(lot);
+        const name=document.createElement('strong'),detail=document.createElement('small');
+        name.textContent=identity(lot);
+        detail.textContent=[option.family?say('Same stone','Aynı taş'):say('Similar color','Benzer renk'),
+          ...finishLabels(lot),LucraUnits.gauge(lot.thicknessMm),
+          option.fit.active?fitLabel(lot,option.fit):productStock(lot)].filter(Boolean).join(' · ');
+        description.replaceChildren(name,detail);
+      }
+      radio.onchange=()=>{
+        if(lot)chosen.set(change.lot,lot);else chosen.delete(change.lot);
+        // A lot cannot be offered twice for separate quantities.
+        const used=new Set([...chosen.values()].map(productKey));
+        for(const other of panel.querySelectorAll('.stock-replacements input')){
+          other.disabled=!other.checked && used.has(other.value);
+        }
+      };
+      label.append(radio,description);group.append(label);
+    }
+    for(const option of change.options)choice(option);
+    choice(null);
+    return group;
+  }
+  function show(title,note,changes,actions,chosen){
     panel.innerHTML='<h2 id="stockCheckTitle" tabindex="-1"></h2><p id="stockCheckNote"></p><div></div><div class="stock-options"></div>';
     panel.querySelector('h2').textContent=title;
     panel.querySelector('p').textContent=note;
-    for(const {name,detail} of changes){
+    for(const [i,change] of changes.entries()){
+      const {name,detail,options}=change;
       const row=document.createElement('p'),label=document.createElement('strong');
       label.textContent=name;
       row.append(label,document.createElement('br'),detail);
       panel.querySelector('div').append(row);
+      if(options)panel.querySelector('div').append(replacementField(change,i,chosen));
     }
     for(const [label,action] of actions){
       const button=document.createElement('button');
@@ -87,8 +149,9 @@
     }
     if(!panel.open)panel.showModal();
     panel.querySelector('h2').focus();
+    panel.scrollTop=0;
   }
-  async function check({items,channel,contact='',current,deliver}){
+  async function check({items,channel,contact='',current,deliver},review=null){
     if(checking || panel.open || !items.length)return;
     checking=true;
     const controller=new AbortController();
@@ -116,6 +179,26 @@
     }
     if((controller.signal.aborted && !expired) || !current())return;
     const proceed=message=>{if(current())deliver(message)};
+    // Revalidate the chosen block and the original changes immediately before
+    // handoff. A different snapshot never silently swaps in a different lot.
+    if(review && changes){
+      const same=changes.length===review.changes.length && changes.every((change,i)=>{
+        const prior=review.changes[i],selected=review.chosen.get(change.lot);
+        return change.lot===prior.lot && change.detail===prior.detail && (!selected ||
+          change.options?.some(({lot})=>productKey(lot)===productKey(selected) &&
+            identity(lot)===identity(selected) && lot.pcs===selected.pcs && lot.sqm===selected.sqm &&
+            lot.thicknessMm===selected.thicknessMm && packing(lot)===packing(selected)));
+      });
+      if(same){
+        const send=()=>proceed(enquiry(items,contact,changes,review.chosen));
+        if(!prompted && navigator.userActivation?.isActive!==false)return send();
+        return show(say('Stock checked','Stok kontrol edildi'),
+          [...review.chosen.values()].map(identity).join(' · '),[],
+          [[channel==='copy'?say('Copy request','Talebi kopyala'):t(channel==='email'?'quoteEmailDraft':'quoteWhatsAppDraft'),send],back]);
+      }
+      if(!changes.length)return show(say('Stock changed again','Stok tekrar değişti'),
+        say('Review your original selection before continuing.','Devam etmeden önce ilk seçiminizi kontrol edin.'),[],[back]);
+    }
     if(changes && !changes.length){
       // Restore a user gesture after a slow request for mobile browsers and clipboard access.
       if(!prompted && navigator.userActivation?.isActive!==false)return deliver();
@@ -128,8 +211,33 @@
     const retry=()=>{if(current())check({items,channel,contact,current,deliver})};
     const note=say('Your selections are unchanged. You can ask about availability and alternatives without sending the original quote or plan.',
       'Seçimleriniz korundu. İlk teklifi veya planı göndermeden stok ve alternatif sorabilirsiniz.');
-    show(changes?say('Stock has changed','Stok değişti'):say('Couldn’t check stock','Stok kontrol edilemedi'),note,changes||[],
-      [...(changes?[]:[[say('Try again','Tekrar dene'),retry]]),[action,()=>proceed(enquiry(items,contact,changes))],back]);
+    const chosen=new Map();
+    const ask=()=>chosen.size?check({items,channel,contact,current,deliver},{chosen,changes}):proceed(enquiry(items,contact,changes));
+    const info=review && changes?say('Stock changed again. Please review the options. ','Stok tekrar değişti. Seçenekleri kontrol edin. '):'';
+    const help=changes?.some(c=>c.options?.length)?say('Choose a replacement to ask about. Your list and plan stay unchanged.',
+      'Sormak istediğiniz alternatifi seçin. Listeniz ve planınız değişmez.'):note;
+    const heading=changes?.every(c=>c.alreadyReserved)?say('Check reserved stock','Rezerve stoku kontrol edin'):
+      changes?say('Stock has changed','Stok değişti'):say('Couldn’t check stock','Stok kontrol edilemedi');
+    show(heading,info+help,changes||[],
+      [...(changes?[]:[[say('Try again','Tekrar dene'),retry]]),[action,ask],back],chosen);
   }
-  window.LucraQuoteStock={check};
+  function availableLink(parent,lot,needs){
+    if(!window.LucraCriteria || salesUnlocked)return;
+    parent.querySelector('.available-matches')?.remove();
+    // Build a new, public filter URL. Never carry the current query, project,
+    // selection, or contact information into the buyer's new tab.
+    const fields={dimensionFilter:'',sortSelect:'recommended'};
+    const keys=['minSlabLength','minSlabWidth','minSlabs','maxSlabs','minArea','maxArea','thicknessFilter','minFitArea'];
+    keys.forEach((key,i)=>{fields[key]=needs?.[i]??''});
+    const category=lot.materialCategory||'all';
+    const url=LucraCriteria.link(location.href,{fields,status:'available',category,colours:{choices:[]}},'');
+    if(language==='tr')url.searchParams.set('lang','tr');
+    const link=document.createElement('a');
+    link.className='available-matches';
+    link.target='_blank';link.rel='noopener noreferrer';
+    link.href=url.href;
+    link.textContent=say('See available matches ↗','Uygun stokları gör ↗');
+    parent.append(link);
+  }
+  window.LucraQuoteStock={check,availableLink};
 })();

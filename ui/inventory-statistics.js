@@ -64,6 +64,17 @@
     const areaLabel = document.createElement('span');
     areaLabel.textContent = area === null ? t('areaUnavailable') :
       areaText + (missingArea ? ' ' + t('areaListedSuffix') : '');
+    const [length,width]=slabRequirements();
+    if(length || width){
+      const matches=products.map(p=>LucraSizing.sizeMatch(p,length,width));
+      const known=matches.filter(m=>m.area!=null);
+      const sum=known.reduce((n,m)=>n+m.area,0);
+      if(known.length){
+        const atLeast=matches.every(m=>m.areaComplete)?'':'≥ ';
+        areaLabel.textContent=atLeast+numberFormat.format(LucraUnits.areaValue(sum))+' '+LucraUnits.area+
+          (language==='tr'?' uygun':' matching');
+      }else areaLabel.textContent=t('areaUnavailable');
+    }
     figures.append(photosLabel, ' ', areaLabel);
     summary.append(' ', figures);
   };

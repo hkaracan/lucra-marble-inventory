@@ -105,7 +105,9 @@
       row.querySelector('.collection-review-copy').append(stock,LucraNeeds.control(product,savedNeeds,needs=>{
         LucraNeeds.remember(id,needs);
         stock.textContent=productStock(product,!!needs);
+        if(product.reserved || product.sold)LucraQuoteStock.availableLink(stock,product,needs);
       }));
+      if(product.reserved || product.sold)LucraQuoteStock.availableLink(stock,product,savedNeeds);
       window.LucraGallery?.listAction(row.querySelector('.collection-review-copy'),product);
       const reorder = document.createElement('div');
       reorder.className = 'preview-review-order';
@@ -155,7 +157,7 @@
   // The drawer owns removals. Keep the shared staff and Classic helpers intact.
   renderActiveFilterChips=()=>{ $('#activeFilterChips').hidden=true; };
 
-  const controlIds = ['searchInput', 'sortSelect', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', 'packingFilter', 'mediaFilter', ...Object.keys(catalogueFacetFields)];
+  const controlIds = ['searchInput', 'sortSelect', 'minFitArea', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', 'packingFilter', 'mediaFilter', ...Object.keys(catalogueFacetFields)];
   const browsingKey=window.LucraProjects?.keys.browsing||'lucraResponsiveBrowsing';
   const saved = read(browsingKey, {});
   let restored = false;

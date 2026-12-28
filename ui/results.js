@@ -143,12 +143,13 @@
     const next=q===dismissed?null:criteria.interpret(q,catalogueSearch().protectedTerm,LucraUnits.length);
     if(!next){
       // Keep minimums visible after using the drawer or returning to a saved search.
-      const {minSlabLength:l,minSlabWidth:w,minSlabs:n}=f.fields;
-      if(!active && (+l||+w||+n)){
+      const {minSlabLength:l,minSlabWidth:w,minSlabs:n,minFitArea:a}=f.fields;
+      if(!active && (+l||+w||+n||+a)){
         const note=document.createElement('small');
         note.className='result-minimums';
         note.textContent=[(+l||+w) && '≥ '+[l,w].filter(Number).map(value).join('×')+' '+LucraUnits.length,
-          +n && n+'+ '+say(+n===1?'slab':'slabs','plaka')].filter(Boolean).join(' · ');
+          +n && n+'+ '+say(+n===1?'slab':'slabs','plaka'),
+          +a && say('Matching ≥ ','Uygun ≥ ')+LucraUnits.areaLimit(a)+' '+LucraUnits.area].filter(Boolean).join(' · ');
         $('stockSummaryLabel').append(note);
       }
       return;
