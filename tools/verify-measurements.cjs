@@ -15,12 +15,17 @@ stock.products[0].sqm=92.90304; // Exactly 1,000 ft².
 async function check(browser,width,height){
   const {page:p,close}=await open(browser,width,height,'',stock);
   const codes=async()=> (await p.locator('.card:not(.partial-match) .card-code').allTextContents()).sort();
+  const firstPhotoTop=async()=>{
+    await settle(p);
+    return p.locator('.card-image').first().evaluate(el=>el.getBoundingClientRect().top+scrollY);
+  };
   const tap=selector=>width<500?p.tap(selector):p.click(selector);
   const unit=async u=>{await p.selectOption('#buyerUnits',u);await settle(p)};
   const same=async()=>assert.deepEqual(await codes(),['K8101','K8102']);
   try{
     await p.route('**/api/media?*',r=>r.fulfill({path:require.resolve('../public/karmania-0.jpg')}));
     assert.equal(await p.inputValue('#buyerUnits'),'metric');
+    const top=await firstPhotoTop();
     await tap('#quickAvailable');
     assert.equal(await p.getAttribute('#quickAvailable','aria-pressed'),'true');
     assert.equal((await codes()).length,3);
@@ -35,6 +40,7 @@ async function check(browser,width,height){
     await settle(p);
     await same();
     assert.match(await p.innerText('#stockSummaryLabel'),/100×60 in/);
+    assert.ok(Math.abs(await firstPhotoTop()-top)<=2,'Size filters moved the first photo at '+width);
     await checkSize(p,'available-inches-'+width);
     await tap('#savedSearches');
     await p.waitForSelector('#projectPanel .search-row');

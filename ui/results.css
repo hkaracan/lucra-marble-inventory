@@ -52,6 +52,25 @@
   #catalog .catalog-head:has(#shareResults:not([hidden])) .stock-summary summary{font-size:12px;gap:4px}
 }
 @media print{#catalog .result-note,#catalog #shareResults{display:none}}
-#catalog .result-minimums{display:block;font:600 12px/1.3 "DM Sans",Arial,sans-serif;
-  color:var(--buyer-teal);margin-top:2px;max-width:190px;overflow-wrap:anywhere}
-@media(max-width:440px){#catalog .result-minimums{font-size:11px;max-width:145px}}
+/* Reserve the normal size summary before filtering. Longer criteria and
+   larger text can still grow the row instead of covering the first photo. */
+#catalog .stock-summary summary{min-height:50px}
+#catalog #stockSummaryLabel:has(.result-minimums){line-height:1.2}
+#catalog .result-minimums{display:block;font:600 12px/1.2 "DM Sans",Arial,sans-serif;
+  color:var(--buyer-teal);margin-top:1px;max-width:190px;overflow-wrap:anywhere}
+@media(max-width:800px){
+  #catalog .catalog-head:has(#savedSearches:not([hidden])) #shareResults span{display:none}
+  #catalog .stock-summary summary{min-height:60px}
+  #catalog #stockSummaryLabel{font-size:12px;line-height:1.25}
+  #catalog .stock-figures{font-size:inherit}
+  #catalog .result-minimums{font-size:11px;max-width:145px}
+}
+@media(max-width:465px){
+  #catalog .discovery-bar .catalog-head{gap:2px}
+  #catalog #savedSearches[data-save=yes]::after{white-space:normal;max-width:4.6em;text-wrap:balance}
+}
+@media(max-width:359px){
+  #catalog .discovery-bar .catalog-head{gap:0}
+  #catalog .stock-summary summary::after{margin-right:0}
+  #catalog .stock-figures{font-size:11px}
+}
