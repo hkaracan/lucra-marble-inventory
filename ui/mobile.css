@@ -503,6 +503,7 @@ body.mobile-preview.search-keyboard-open:not([data-preview-columns="1"]) .card-i
     border-radius:var(--action-radius); padding:6px; white-space:normal; overflow-wrap:anywhere; cursor:pointer;
   }
   #productDialog .preview-product-save > #requestQuote { background:var(--navy); color:white; border-color:var(--navy); }
+  #productDialog .preview-product-save > #whatsappProduct { min-width:min-content; overflow-wrap:normal; }
   #productDialog .preview-product-save > #gallerySave { flex:1; padding:6px; }
   #productDialog .preview-product-save > button[hidden] { display:none; }
   .preview-list-toast { bottom:var(--mobile-nav-clearance); }
