@@ -1,23 +1,26 @@
-/* Keep the two controls reachable without scrolling the material shortcuts. */
-#buyerUnits {
-  min-width:0;max-width:100%;min-height:44px;border:1px solid var(--buyer-line,#dae3e9);
-  border-radius:22px;padding:0 10px;background-color:white;color:#214056;
-  font:600 14px/1.25 'DM Sans',Arial,sans-serif;cursor:pointer;letter-spacing:0
+/* Keep the native picker and its full options over the compact visible label. */
+.unit-picker {position:relative;display:inline-flex;flex:none}
+#buyerUnits {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+#buyerUnitLabel {pointer-events:none}
+#buyerUnitLabel::after {
+  content:'';width:7px;height:7px;transform:rotate(45deg);margin:-3px 2px 0;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0
 }
+#buyerUnits:focus-visible + #buyerUnitLabel {outline:3px solid var(--buyer-teal);outline-offset:2px}
 #buyerTools {display:flex;align-items:center;gap:10px;flex:none}
 #buyerTools #quickAvailable[aria-pressed=true]::before {color:currentColor}
 body.mobile-preview #catalog #buyerTools #quickAvailable {display:inline-flex}
 #catalog #materialStrip {min-width:0}
-#buyerUnits[hidden],.sales-mode #buyerTools,.sales-mode #buyerUnits {display:none!important}
-html[data-theme=dark] body.mobile-preview #buyerUnits {background-color:#182b3e;color:#ecf6ff;border-color:#44596b;color-scheme:dark}
+.unit-picker[hidden],.sales-mode #buyerTools,.sales-mode .unit-picker {display:none!important}
+html[data-theme=dark] body.mobile-preview .unit-picker {color-scheme:dark}
+html[data-theme=dark] body.mobile-preview #buyerUnitLabel {background:var(--sheet);color:var(--buyer-ink)}
 @media(max-width:720px){
   #catalog #buyerTools {justify-content:space-between;gap:4px;margin:0 0 2px}
-  #catalog #buyerTools :is(#quickAvailable,#buyerUnits) {font-size:13px;padding-inline:10px}
-  #catalog #buyerTools #quickAvailable {gap:6px}
+  #catalog #buyerTools :is(#quickAvailable,#buyerUnitLabel) {font-size:13px;padding-inline:10px;gap:6px}
 }
 @media(max-width:359px){
-  #catalog #buyerTools :is(#quickAvailable,#buyerUnits) {font-size:12px;padding-inline:7px}
+  #catalog #buyerTools :is(#quickAvailable,#buyerUnitLabel) {font-size:12px;padding-inline:7px}
 }
 #advancedFilters .preview-dimension-fields .fit-area-field {display:flex;flex-direction:column;margin-top:10px;gap:5px}
 #advancedFilters #fitAreaHint {display:block;font-size:13px;line-height:1.45;margin-top:5px;color:var(--buyer-sub,#516371)}
-@media print {#buyerUnits,#buyerTools {display:none!important}}
+@media print {.unit-picker,#buyerTools {display:none!important}}

@@ -30,12 +30,12 @@
   <link rel="stylesheet" href="ui/product-gallery.css?v=67acddaa6527">
   <link rel="stylesheet" href="ui/lot-tags.css?v=36d97bcb8576">
   <link rel="stylesheet" href="ui/container-summary.css?v=4925d3cd077b">
-  <link rel="stylesheet" href="ui/buyer.css?v=8312dc4e6934">
+  <link rel="stylesheet" href="ui/buyer.css?v=840922c5f6b9">
   <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
   <link rel="stylesheet" href="ui/buyer-review.css?v=6c04fcaec8e0">
   <link rel="stylesheet" href="ui/buyer-documents.css?v=ec56eccbb15d">
   <link rel="stylesheet" href="ui/area-offers.css?v=12140a77d90c">
-  <link rel="stylesheet" href="ui/measurements.css?v=86599c7f9e16">
+  <link rel="stylesheet" href="ui/measurements.css?v=99f99504103f">
 </head>
 <body data-layout="classic">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -70,7 +70,13 @@
           <h2 id="catalogTitle" data-i18n="slabInventory">Slab inventory</h2>
         </div>
         <div class="catalog-head-tools">
-          <select id="buyerUnits" aria-label="Measurement units" hidden><option value="metric">Metric · cm / m²</option><option value="imperial">Imperial · in / ft²</option></select>
+          <span class="unit-picker" hidden>
+            <select id="buyerUnits" aria-label="Measurement units">
+              <option value="metric">Metric (cm, m²)</option>
+              <option value="imperial">Imperial (in, ft²)</option>
+            </select>
+            <span id="buyerUnitLabel" aria-hidden="true"></span>
+          </span>
           <p class="result-count" id="resultCount"></p>
           <div class="catalog-view" id="catalogView" role="group" aria-labelledby="catalogViewLabel">
             <span id="catalogViewLabel" data-i18n="catalogView">Cards per row</span>
@@ -434,7 +440,7 @@
   <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
   <script src="ui/inventory-search.js?v=0e86a0fbfd3a"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
-  <script src="ui/measurements.js?v=a366b0048254"></script>
+  <script src="ui/measurements.js?v=286e8a5995da"></script>
   <script src="ui/buyer-needs.js?v=ab585e538fae"></script>
   <script src="ui/bundle-review.js?v=45212a4d2921"></script>
   <script src="app.js?v=e81b45a0c3bc"></script>
