@@ -127,6 +127,8 @@ Manual browser regression: enter length and width character by character in one 
 
 ## Slab cover orientation
 
-The sync keeps the normal cover selection (named cover or preferred slab near number 5) unless a small Drive preview confirms it is portrait. It checks nearby slabs in the same lot, preferring the next slab number on a tie. The first confirmed landscape slab becomes the cover across the catalogue, sales and print views. Detail photos never replace the cover. If all alternatives are vertical or unavailable, the original stays in place.
+The sync keeps the normal cover selection (named cover or preferred slab near number 5) unless a small Drive preview confirms it is portrait. It checks nearby slabs in the same lot, preferring the next slab number on a tie. The first confirmed landscape slab becomes the cover across the catalogue, sales and print views. The importer limits its search to slab photos. If all alternatives are vertical or unavailable, it keeps the original.
+
+The beta catalogue also checks portrait covers when the card loads. It tries the lot’s remaining slab photos first, then looks for a landscape extra view. If no landscape photo is available, the original stays in place. Browsing a card manually takes priority. Euromosa Garden Production starts with the approved extra view `20261216_214754.jpg` while the original lot still lists that file. An extra cover stays an extra view and does not increase the slab count.
 
 The importer uses Pillow from the project requirements to read preview dimensions and EXIF rotation. It reuses measurements by Drive file ID for seven days, with a 90-second budget for new checks per sync. A different file ID gets a new check. Only the selected cover ID, label and source can change on a lot. Gallery order, direct photo links, individually browsed photos and Drive files are untouched.

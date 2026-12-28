@@ -24,7 +24,7 @@ async function check(browser,width,height){
     },size);
   };
   const requests=[];
-  let fault='',release;
+  let fault='',allowedId=null,release;
   try{
     await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{
       value:{saveData:false,effectiveType:innerWidth<500?'3g':'4g'},configurable:true
@@ -33,7 +33,7 @@ async function check(browser,width,height){
       const params=new URL(route.request().url()).searchParams;
       const size=params.get('size'),id=params.get('id');
       requests.push({id,size});
-      if(fault==='all'||(fault==='full'&&size==='1400'))return route.fulfill({status:503});
+      if(id!==allowedId && (fault==='all'||(fault==='full'&&size==='1400')))return route.fulfill({status:503});
       if(fault==='hold')await new Promise(resolve=>{release=resolve});
       return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"/>'});
     });
@@ -48,11 +48,15 @@ async function check(browser,width,height){
     await last.locator('img.loaded').waitFor();
     await first.scrollIntoViewIfNeeded();
     await settle(page);
+    // Arm failures before opening: a desktop browser may already have the
+    // next full image in its preload cache by the time we click Next.
+    allowedId=await first.locator('img[data-catalog-image]').getAttribute('data-photo-file-id');
+    fault='full';
     await press('.card-product-link');
     await ready(width<500?'700':'1400');
 
     // The smaller fallback must show the selected slab, with its label visible.
-    fault='full';
+    allowedId=null;
     if(width<500)await press('#galleryZoom');
     else await press('#nextImage');
     const id=await selected();
@@ -61,12 +65,14 @@ async function check(browser,width,height){
     const retry=await page.locator('#galleryRetry').boundingBox();
     const count=await page.locator('#galleryCount').boundingBox();
     assert.ok(retry.y+retry.height<=count.y||count.y+count.height<=retry.y);
-    fault='';
+    // Let this retry through, while failing any preload of the next photo.
+    allowedId=id;
+    fault='all';
     await press('#galleryRetry');
     await ready('1400');
     assert.equal(await selected(),id);
     assert.equal(await page.isVisible('#galleryRetry'),false);
-    fault='all';
+    allowedId=null;
     await press('#nextImage');
     await page.locator('#galleryRetry:not(.retry-detail)').waitFor();
     assert.ok(await page.isDisabled('#preferPhoto'));

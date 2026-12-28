@@ -88,6 +88,43 @@ async function middleCover(browser,width,height){
     console.log('Portrait middle cover and missing neighbour',width);
   }finally{await close()}
 }
+// A portrait slab 5 must yield to a more distant horizontal slab before
+// trying extras. Once extras are necessary, skip broken and vertical views.
+async function extraCover(browser,width,height){
+  const images=Array.from({length:10},(_,i)=>({fileId:'s'+(i+1),name:(i+1)+'.jpg',number:i+1}));
+  const extraImages=['missing','vertical','wide'].map(fileId=>({fileId,name:fileId+'.jpg',label:fileId}));
+  const item={...lot('K9922',[[1,10,300,180]]),name:'White marble',images,extraImages,
+    thumbnailFileId:'s5',thumbnailSource:'nearest-slab-5',dimensions:[],videos:[],packingList:'test'};
+  const {page:p,close}=await open(browser,width,height,'',{products:[item]});
+  try{
+    const seen=[];
+    let wideSlab=true;
+    await p.route('**/api/media?*',r=>{
+      const id=new URL(r.request().url()).searchParams.get('id');
+      seen.push(id);
+      if(id==='missing')return r.fulfill({status:404});
+      const w=id==='wide'||(id==='s10'&&wideSlab)?160:60;
+      return r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="100"/>'});
+    });
+    await p.reload();
+    await p.waitForSelector('.card img.loaded[data-photo-file-id="s10"]');
+    assert.equal(seen[0],'s5');
+    assert.ok(!seen.includes('missing'));
+    wideSlab=false;
+    seen.length=0;
+    await p.reload();
+    await p.waitForSelector('.card img.loaded[data-photo-file-id="wide"]');
+    assert.equal(new Set(seen.slice(0,seen.indexOf('missing'))).size,10);
+    assert.ok(seen.indexOf('vertical')>seen.indexOf('missing'));
+    assert.match(await p.innerText('#stockSummaryLabel'),/10 slab photos/);
+    const act=selector=>width<500?p.tap(selector):p.click(selector);
+    await act('.card-product-link');
+    await p.waitForSelector('#productDialog[open] #dialogImage[data-photo-file-id="wide"]');
+    assert.equal(await p.innerText('#preferPhoto'),'Prefer photo');
+    console.log('Distant slab and landscape extra fallback passed',width);
+  }finally{await close()}
+}
+
 async function run(browser,width,height){
   const stock=fixture();
   const {page:p,close}=await open(browser,width,height,'',stock);
@@ -219,6 +256,7 @@ async function run(browser,width,height){
     await swipeThenTap(browser);
     for(const [w,h] of [[390,844],[1440,900]]){
       await middleCover(browser,w,h);
+      await extraCover(browser,w,h);
       await run(browser,w,h);
     }
   }

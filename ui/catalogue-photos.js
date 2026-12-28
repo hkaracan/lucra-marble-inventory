@@ -31,7 +31,12 @@
   function cardImages(product) {
     const images = product.images || [];
     const slabs = images.filter(image => image.type === 'slab');
-    return slabs.length > 1 ? slabs : images;
+    if (slabs.length <= 1) return images;
+    // Returning from the first slab must reach the cover again, without
+    // changing any existing slab index or the order in the full gallery.
+    const cover = product.thumbnailSource==='landscape-extra' &&
+      images.find(image=>image.type==='extra' && image.fileId===product.thumbnailFileId);
+    return cover ? [...slabs,cover] : slabs;
   }
 
   const api = {groups, cardImages};

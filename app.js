@@ -197,10 +197,19 @@ function coverSequence(images,code){
   if(!byNumber.size)return slabs;
   return [...byNumber.keys()].sort((a,b)=>a-b).map(n=>byNumber.get(n));
 }
+// Euromosa Garden Production. Use the approved view only while the same
+// folder still lists it. Other lots can share this material's display name.
+function initialThumbnail(product){
+  if(product.folderId==='1xSkpUxv6-D2yx5tPaiSqXB7UHrDIREqA'){
+    const image=product.images.find(photo=>photo.type==='extra' && photo.fileId==='1vEK09B8C3jIoz27fN_9V-KzHVXHz4XmB');
+    if(image)return {image,source:'landscape-extra'};
+  }
+  return chooseThumbnail(product);
+}
 function chooseThumbnail(product){
   const images=product?.images||[];
   const synced=product?.thumbnailFileId && images.find(image=>image.fileId===product.thumbnailFileId);
-  if(synced && product.thumbnailSource==='landscape-slab')return {image:synced,source:product.thumbnailSource};
+  if(synced && ['landscape-slab','landscape-extra'].includes(product.thumbnailSource))return {image:synced,source:product.thumbnailSource};
   const named=images.find(image=>['kapak','cover','thumbnail'].includes(thumbnailNameStem(image.name)));
   if(named)return {image:named,source:'named'};
   // Only replace automatic edge choices from the shared inventory feed.
@@ -1894,29 +1903,62 @@ function showCardPhoto(card,product,image,images){
   grid.dispatchEvent(new CustomEvent('catalogue-photo',{detail:card}));
 }
 
-// The sync checks the original cover. Only probe neighbours if a new middle
-// photo actually fails or loads vertically. Never replace a buyer's selection.
-const checkedMiddleCovers=new WeakSet();
-async function tryMiddleNeighbours(element){
+// Only inspect alternatives when a default cover actually needs replacing.
+// Keep the numbered sequence first, including any remaining views of a slab.
+function coverAlternatives(lot){
+  const group=coverSequence(lot.images,lot.code);
+  const index=group.findIndex(photo=>photo.fileId===lot.thumbnailFileId);
+  const center=index<0?Math.floor(group.length/2):index;
+  const ordered=[];
+  for(let step=0;step<group.length;step++){
+    if(group[center-step])ordered.push(group[center-step]);
+    if(step && group[center+step])ordered.push(group[center+step]);
+  }
+  const seen=new Set([lot.thumbnailFileId]);
+  return [...ordered,...lot.images.filter(photo=>photo.type==='slab'),...lot.images].filter(photo=>{
+    if(!photo.fileId || !photo.thumbSrc || seen.has(photo.fileId))return false;
+    seen.add(photo.fileId);
+    return true;
+  });
+}
+
+async function landscapeCoverAvailable(photo,element){
+  // Only download a card-sized alternative after its small preview passes.
+  // Drive may serve the preview even when the requested rendition is missing.
+  const preview=new URL(photo.thumbSrc,document.baseURI);
+  const current=new URL(element.currentSrc||element.src,document.baseURI);
+  const full=current.searchParams.get('sz')==='w1400';
+  const display=new URL(full?photo.src:photo.thumbSrc,document.baseURI);
+  if(preview.hostname==='drive.google.com')preview.searchParams.set('sz','w160');
+  const probe=new Image();
+  probe.fetchPriority='low';
+  for(const src of new Set([preview.href,display.href])){
+    probe.src=src;
+    try{await probe.decode()}catch{return false}
+    if(probe.naturalWidth<=probe.naturalHeight)return false;
+  }
+  return true;
+}
+
+const checkedCovers=new WeakSet();
+async function tryLandscapeCover(element,failed){
   const card=element.closest('.card'),lot=cardProducts.get(card);
-  if(lot?.thumbnailSource!=='middle' || checkedMiddleCovers.has(lot))return;
-  const untouched=()=>element.isConnected && !catalogImageIndexes.has(productKey(lot)) &&
-    element.dataset.photoFileId===lot.thumbnailFileId;
+  if(!lot || checkedCovers.has(lot))return;
+  // Leave ordinary network failures to Retry. Middle and extra covers can
+  // have been selected locally, independently of the feed's verified photo.
+  if(failed && !['middle','landscape-extra'].includes(lot.thumbnailSource))return;
+  const original=lot.thumbnailFileId;
+  const untouched=()=>element.isConnected && cardProducts.get(card)===lot &&
+    !catalogImageIndexes.has(productKey(lot)) && element.dataset.photoFileId===original;
   if(!untouched())return;
-  checkedMiddleCovers.add(lot);
-  const group=coverSequence(lot.images,lot.code),mid=Math.floor(group.length/2);
-  for(const step of [-1,1,-2,2]){
-    const photo=group[mid+step];
-    if(!photo?.thumbSrc)continue;
-    if(!untouched())return;
-    const probe=new Image();
-    probe.src=photo.thumbSrc;
-    try{await probe.decode()}catch{continue}
-    if(probe.naturalWidth<=probe.naturalHeight)continue;
-    if(!untouched())return;
+  checkedCovers.add(lot);
+  for(const photo of coverAlternatives(lot)){
+    if(!untouched()){checkedCovers.delete(lot);return}
+    if(!await landscapeCoverAvailable(photo,element))continue;
+    if(!untouched()){checkedCovers.delete(lot);return}
     lot.thumbnailFileId=photo.fileId;
     lot.thumbnailLabel=photo.label;
-    lot.thumbnailSource='landscape-slab';
+    lot.thumbnailSource=photo.type==='extra'?'landscape-extra':'landscape-slab';
     showCardPhoto(card,lot,photo,catalogCardImages(lot));
     return;
   }
@@ -2304,7 +2346,7 @@ for(const type of ['load','error']){
     }else showCardRetry(image);
     const mark=type==='load'?markPhotoVerified:markPhotoBroken;
     mark(image.dataset.productId,image.dataset.photoFileId);
-    if(type==='error'||image.naturalHeight>image.naturalWidth)tryMiddleNeighbours(image);
+    if(type==='error'||image.naturalHeight>image.naturalWidth)tryLandscapeCover(image,type==='error');
   },true);
 }
 grid.addEventListener('click',event=>{
@@ -2936,7 +2978,7 @@ function normalizeLiveProduct(p,i){
     return {...imageSources(image.fileId),fileId:image.fileId,name:image.name,label,type:'extra'};
   });
   const images=[...slabImages,...extras],normalizedProduct={...p,...catalogueThickness(p.thicknessMm),materialCategory:window.LucraMaterials.category(p),pcs:listedSlabCount(p),name:displayName,code:displayCode,size:p.dimensions?.length?(p.dimensions.length===1?p.dimensions[0]:`${p.dimensions[0]} + ${p.dimensions.length-1} sizes`):'See packing list',images,slabImageCount:slabImages.length,extraImageCount:extras.length,stone:stones[i%stones.length],media:[slabImages.length?countLabel(slabImages.length,'slabPhoto','slabPhotos'):null,extras.length?countLabel(extras.length,'extraView','extraViews'):null,p.videos?.length?countLabel(p.videos.length,'video','videos'):null].filter(Boolean).join(' · ')};
-  const {image,source}=chooseThumbnail(normalizedProduct);
+  const {image,source}=initialThumbnail(normalizedProduct);
   return {...normalizedProduct,thumbnailFileId:image?.fileId||null,thumbnailLabel:image?.label||null,thumbnailSource:source};
 }
 
