@@ -33,7 +33,8 @@
   <link rel="stylesheet" href="ui/buyer.css?v=8312dc4e6934">
   <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
   <link rel="stylesheet" href="ui/buyer-review.css?v=645c37ad9bb0">
-  <link rel="stylesheet" href="ui/buyer-documents.css?v=a48e88be91de">
+  <link rel="stylesheet" href="ui/buyer-documents.css?v=158f42694f3e">
+  <link rel="stylesheet" href="ui/measurements.css?v=726c3c307191">
 </head>
 <body data-layout="classic">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -68,6 +69,7 @@
           <h2 id="catalogTitle" data-i18n="slabInventory">Slab inventory</h2>
         </div>
         <div class="catalog-head-tools">
+          <select id="buyerUnits" aria-label="Measurement units" hidden><option value="metric">Metric · cm / m²</option><option value="imperial">Imperial · in / ft²</option></select>
           <p class="result-count" id="resultCount"></p>
           <div class="catalog-view" id="catalogView" role="group" aria-labelledby="catalogViewLabel">
             <span id="catalogViewLabel" data-i18n="catalogView">Cards per row</span>
@@ -418,29 +420,30 @@
 
   <script src="ui/material-categories.js?v=974b1bba41c9"></script>
   <script src="ui/material-resolution.js?v=76bc8fde7be0"></script>
-  <script src="ui/sizing.js?v=86f2baa922f8"></script>
+  <script src="ui/sizing.js?v=a007c0c09088"></script>
   <script src="ui/lot-metadata.js?v=eb51e3208cf7"></script>
   <script src="ui/lot-tags.js?v=7443e465c791"></script>
   <script src="ui/catalogue-photos.js?v=dbec2db064a8"></script>
-  <script src="ui/inventory-statistics.js?v=d57188a4e479"></script>
+  <script src="ui/inventory-statistics.js?v=5b31949471de"></script>
   <script src="ui/container-core.js?v=7a305ad84346"></script>
   <script src="ui/container-display.js?v=07f588a039e1"></script>
   <script src="ui/container-summary.js?v=8bef0596be11"></script>
-  <script src="ui/container-cart.js?v=68123f978de0"></script>
+  <script src="ui/container-cart.js?v=b9b3d8c36251"></script>
   <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
   <script src="ui/inventory-search.js?v=0e86a0fbfd3a"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
-  <script src="ui/buyer-needs.js?v=76b1c9ed921f"></script>
-  <script src="ui/bundle-review.js?v=e122de4360fb"></script>
-  <script src="app.js?v=fc9ef1379b26"></script>
-  <script src="ui/quote-stock.js?v=1ca77e1eebcb"></script>
-  <script src="ui/customer-sheets.js?v=d02f12534c0b"></script>
-  <script src="ui/categories.js?v=2ffb03416b1b"></script>
-  <script src="ui/slab-filters.js?v=d07ed538d46e"></script>
+  <script src="ui/measurements.js?v=3ddbb1eef9d0"></script>
+  <script src="ui/buyer-needs.js?v=567e19d0d8f0"></script>
+  <script src="ui/bundle-review.js?v=b8ca290363f6"></script>
+  <script src="app.js?v=c772ff5a190b"></script>
+  <script src="ui/quote-stock.js?v=56cb85f98731"></script>
+  <script src="ui/customer-sheets.js?v=e2ab7c5aad05"></script>
+  <script src="ui/categories.js?v=d7bf31f6aae2"></script>
+  <script src="ui/slab-filters.js?v=2d7be380113c"></script>
   <script src="ui/container-selection.js?v=43a295fbee49"></script>
   <script src="ui/container-links.js?v=b8554744886c"></script>
-  <script src="ui/container-quote.js?v=85ca39734490"></script>
-  <script src="ui/container-builder.js?v=539696189afd"></script>
-  <script src="ui/container-list.js?v=ff8777f512de"></script>
+  <script src="ui/container-quote.js?v=70cc207dd965"></script>
+  <script src="ui/container-builder.js?v=28e829ce3eb6"></script>
+  <script src="ui/container-list.js?v=83e138a3bc08"></script>
 </body>
 </html>

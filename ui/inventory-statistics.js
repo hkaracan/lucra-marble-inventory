@@ -45,7 +45,7 @@
       t(photos === 1 ? 'slabPhoto' : 'slabPhotos');
     photoValue.previousElementSibling.textContent = photoUnit;
     const areaValue = snapshot.querySelector('[data-stock="area"]');
-    const areaText = area === null ? '—' : `${numberFormat.format(area)} m²`;
+    const areaText = area === null ? '—' : `${numberFormat.format(LucraUnits.areaValue(area))} ${LucraUnits.area}`;
     areaValue.textContent = areaText;
     areaValue.previousElementSibling.textContent = t(missingArea && area !== null ? 'knownArea' : 'listedArea');
     snapshot.hidden = false;

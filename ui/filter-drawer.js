@@ -72,7 +72,7 @@
     for(const [id,en,tu] of [['minSlabLength','Min. length','Min. uzunluk'],['minSlabWidth','Min. width','Min. genişlik']]){
       const input=$(id);
       input.parentElement.firstChild.textContent=label(en,tu);
-      create(input.parentElement,'span','cm-unit','cm');
+      create(input.parentElement,'span','cm-unit',LucraUnits.length);
     }
   }
   function refresh(){
@@ -110,7 +110,7 @@
     apply.textContent=tr?n+' lot göster':'Show '+n+' '+(n===1?'lot':'lots');
   }
   function write(model){
-    for(const [id,value] of Object.entries(model.fields))$(id).value=value;
+    for(const [id,value] of Object.entries(model.fields))LucraUnits.write($(id),value);
     menu.value=model.category;
     veinToggle.checked=model.colours.veins;
   }
@@ -221,10 +221,10 @@
       params.delete(id);
       if(field.tagName==='SELECT'){
         if([...field.options].some(option=>option.value===value))field.value=value;
-      }else if(field===dimensionFilter)field.value=value;
+      }else if(field===dimensionFilter)LucraUnits.write(field,value);
       else if(field.inputMode==='decimal'){
         const decimal=value.replace(',','.');
-        if(/^(?:\d+|\d*\.\d+)$/.test(decimal)&&Number.isFinite(+decimal))field.value=decimal;
+        if(/^(?:\d+|\d*\.\d+)$/.test(decimal)&&Number.isFinite(+decimal))LucraUnits.write(field,decimal);
       }else if(field.type==='number'&&Number.isFinite(+value)&&+value>=0)field.value=value;
     }
     if(params.has('status')){

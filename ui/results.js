@@ -17,12 +17,12 @@
   window.LucraResults={active,get suggesting(){return Boolean(proposed)}};
 
   // Give the syntax an example without adding another row on small phones.
-  const example=say('Grey 300×180 10 slabs','Gri 300×180 10 plaka');
-  const hint=say('Search by stone, color, block, size or quantity. Try ','Taş, renk, blok, ölçü veya adet ile ara. Örnek ')+example;
-  $('searchLabel').textContent=hint;
-  search.setAttribute('aria-label',hint);
   function updateHint(){
     if(sharedCollectionActive)return;
+    const example=LucraUnits.imperial?say('Grey 118×70 in 10 slabs','Gri 118×70 in 10 plaka'):say('Grey 300×180 10 slabs','Gri 300×180 10 plaka');
+    const hint=say('Search by stone, color, block, size or quantity. Try ','Taş, renk, blok, ölçü veya adet ile ara. Örnek ')+example;
+    $('searchLabel').textContent=hint;
+    search.setAttribute('aria-label',hint);
     const width=search.clientWidth;
     const short=say('Stone, block or size','Taş, blok veya ölçü');
     const full=say('Stone, color, block or size','Taş, renk, blok veya ölçü');
@@ -52,22 +52,22 @@
   manual.setAttribute('aria-label',say('Results link','Sonuç bağlantısı'));
   const copyLabel=say('Copy link','Bağlantıyı kopyala');
   const lots=n=>n+say(n===1?' lot':' lots',' lot');
-  const value=n=>tr?n.replace('.',','):n;
+  const value=n=>LucraUnits.distance(n);
   function minima({minSlabLength:l,minSlabWidth:w,minSlabs:n}){
     return [
-      l && w ? value(l)+' × '+value(w)+' cm' : l||w ?
-        say('One side at least '+(l||w)+' cm','Bir kenarı en az '+value(l||w)+' cm'):'',
+      l && w ? value(l)+' × '+value(w)+' '+LucraUnits.length : l||w ?
+        say('One side at least '+value(l||w)+' '+LucraUnits.length,'Bir kenarı en az '+value(l||w)+' '+LucraUnits.length):'',
       n && n+say(n==='1'?' slab':' slabs',' plaka')
     ].filter(Boolean).join(' · ');
   }
-  function summary(){
-    const f=catalogueChoices().fields;
-    const tags=activeFilterEntries().filter(e=>!e.key.startsWith('term-') &&
+  function summary(model=catalogueChoices()){
+    const f=model.fields;
+    const tags=activeFilterEntries(model).filter(e=>!e.key.startsWith('term-') &&
       !['search','minSlabLength','minSlabWidth','minSlabs'].includes(e.key))
-      .map(e=>e.key==='material-category'?$('materialFilter').selectedOptions[0].textContent:e.label);
+      .map(e=>e.key==='material-category'?[...$('materialFilter').options].find(o=>o.value===model.category)?.textContent:e.label);
     if(+f.minSlabs)tags.unshift(f.minSlabs+'+ '+say(+f.minSlabs===1?'slab':'slabs','plaka'));
     if(+f.minSlabLength || +f.minSlabWidth)tags.unshift(
-      +f.minSlabLength && +f.minSlabWidth?'Min. '+value(f.minSlabLength)+' × '+value(f.minSlabWidth)+' cm':
+      +f.minSlabLength && +f.minSlabWidth?'Min. '+value(f.minSlabLength)+' × '+value(f.minSlabWidth)+' '+LucraUnits.length:
         minima({minSlabLength:f.minSlabLength,minSlabWidth:f.minSlabWidth}));
     return tags;
   }
@@ -94,7 +94,7 @@
     for(const [id,v] of Object.entries(model.fields)){
       const field=$(id);
       if(field.tagName!=='SELECT' || [...field.options].some(o=>o.value===v))continue;
-      const name=id==='thicknessFilter'?v+' mm':id==='packingFilter'?say('Packing list available','Paketleme listesi var'):
+      const name=id==='thicknessFilter'?LucraUnits.gauge(v):id==='packingFilter'?say('Packing list available','Paketleme listesi var'):
         id==='mediaFilter'?say('Video available','Videolu'):visualTagLabel(v);
       field.add(new Option(name,v));
       field.closest('label').hidden=false;
@@ -140,14 +140,14 @@
       apply.textContent=say('Undo','Geri al');
       return;
     }
-    const next=q===dismissed?null:criteria.interpret(q,catalogueSearch().protectedTerm);
+    const next=q===dismissed?null:criteria.interpret(q,catalogueSearch().protectedTerm,LucraUnits.length);
     if(!next){
       // Keep minimums visible after using the drawer or returning to a saved search.
       const {minSlabLength:l,minSlabWidth:w,minSlabs:n}=f.fields;
       if(!active && (+l||+w||+n)){
         const note=document.createElement('small');
         note.className='result-minimums';
-        note.textContent=[(+l||+w) && '≥ '+[l,w].filter(Number).map(value).join('×')+' cm',
+        note.textContent=[(+l||+w) && '≥ '+[l,w].filter(Number).map(value).join('×')+' '+LucraUnits.length,
           +n && n+'+ '+say(+n===1?'slab':'slabs','plaka')].filter(Boolean).join(' · ');
         $('stockSummaryLabel').append(note);
       }
@@ -179,7 +179,7 @@
   }
   grid.addEventListener('catalogue-rendered',update);
   function change(q,fields){
-    for(const [id,v] of Object.entries(fields))$(id).value=v;
+    for(const [id,v] of Object.entries(fields))LucraUnits.write($(id),v);
     persistSlabDimensions();
     search.value=q;
     render();

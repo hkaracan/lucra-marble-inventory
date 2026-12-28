@@ -52,6 +52,9 @@
   .sheet-request {font-weight:bold;font-size:11pt;color:#076174}
   .sheet-measures h3,.sheet-measures p {margin:0 0 2mm}
   .sheet-sizes {display:grid;grid-template-columns:repeat(3,1fr);column-gap:6mm;font-size:9pt}
+  .sheet-fit,.sheet-match {font-weight:bold;color:#076174}
+  .sheet-page:has(.sheet-fit) .sheet-sizes {grid-template-columns:repeat(2,1fr)}
+  .sheet-page:has(.sheet-fit) .sheet-photos[data-count="1"] :is(img,span) {height:82mm}
   .sheet-sizes div {display:flex;justify-content:space-between;gap:1mm;padding:1mm 0;border-bottom:.4pt solid #dce6e8}
   .sheet-bottom {margin-top:auto;padding-top:3mm;border-top:1.2pt solid #126f81;font-size:9pt}
   .sheet-bottom b {display:block;font-size:10pt;margin-bottom:1mm}

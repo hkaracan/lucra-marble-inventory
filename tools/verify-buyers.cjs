@@ -146,14 +146,12 @@ async function compactHeader(browser,engine,width) {
   await input.focus();
   assert.match(await input.getAttribute('placeholder'),/300×180 10 slabs/);
   await input.blur();
-  assert.equal(await p.isVisible('#quickAvailable'),!phone);
-  if(!phone){
-    await p.click('#quickAvailable');
-    assert.equal(await p.getAttribute('[data-filter=available]','aria-pressed'),'true');
-    assert.equal(await p.locator('.card').count(),await p.evaluate(()=>products.filter(l=>availableLot(l)).length));
-    await p.click('#quickAvailable');
-    assert.equal(await p.locator('.card').count(),customerLots.length);
-  }
+  assert.equal(await p.isVisible('#quickAvailable'),true);
+  await p.click('#quickAvailable');
+  assert.equal(await p.getAttribute('[data-filter=available]','aria-pressed'),'true');
+  assert.equal(await p.locator('.card').count(),await p.evaluate(()=>products.filter(l=>availableLot(l)).length));
+  await p.click('#quickAvailable');
+  assert.equal(await p.locator('.card').count(),customerLots.length);
   const active='[data-material="travertine"]';
   await p.click(active);
   const visible=await codes(p);

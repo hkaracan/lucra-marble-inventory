@@ -1,0 +1,21 @@
+/* Keep the two controls reachable without scrolling the material shortcuts. */
+#buyerUnits {
+  min-width:0;max-width:100%;min-height:44px;border:1px solid var(--buyer-line,#dae3e9);
+  border-radius:22px;padding:0 10px;background-color:white;color:#214056;
+  font:600 14px/1.25 'DM Sans',Arial,sans-serif;cursor:pointer;letter-spacing:0
+}
+#buyerTools {display:flex;align-items:center;gap:10px;flex:none}
+#buyerTools #quickAvailable[aria-pressed=true]::before {color:currentColor}
+body.mobile-preview #catalog #buyerTools #quickAvailable {display:inline-flex}
+#catalog #materialStrip {min-width:0}
+#buyerUnits[hidden],.sales-mode #buyerTools,.sales-mode #buyerUnits {display:none!important}
+html[data-theme=dark] body.mobile-preview #buyerUnits {background-color:#182b3e;color:#ecf6ff;border-color:#44596b;color-scheme:dark}
+@media(max-width:720px){
+  #catalog #buyerTools {justify-content:space-between;gap:4px;margin:0 0 2px}
+  #catalog #buyerTools :is(#quickAvailable,#buyerUnits) {font-size:13px;padding-inline:10px}
+  #catalog #buyerTools #quickAvailable {gap:6px}
+}
+@media(max-width:359px){
+  #catalog #buyerTools :is(#quickAvailable,#buyerUnits) {font-size:12px;padding-inline:7px}
+}
+@media print {#buyerUnits,#buyerTools {display:none!important}}

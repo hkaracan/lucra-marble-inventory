@@ -69,8 +69,8 @@
   function weight(lot){
     const mm=core.packing.slabThicknessMm, actual=lot?.thicknessMm;
     const verified=Number.isFinite(actual) && actual>0;
-    return [verified?actual+' mm':say('Thickness to confirm','Kalınlık teyit edilmeli'),
-      say('Weight estimated at '+mm+' mm','Ağırlık '+mm+' mm ile hesaplandı'),
+    return [verified?LucraUnits.gauge(actual):say('Thickness to confirm','Kalınlık teyit edilmeli'),
+      say('Weight estimated at '+LucraUnits.gauge(mm),'Ağırlık '+LucraUnits.gauge(mm)+' ile hesaplandı'),
       verified && actual!==mm && say('Verify before loading','Yüklemeden önce doğrulayın')].filter(Boolean).join(' · ');
   }
   // Evaluate the same allocation that will be committed. New containers are
@@ -116,7 +116,7 @@
       provisional?say('Add provisionally','Teyit için ekle'):say('Confirm placement','Yerleşimi onayla');
     d.innerHTML='<form method="dialog"><h2 id="bundleReviewHeading">'+heading+'</h2><strong>'+escape(lotLabel(lot))+'</strong>'+
       '<p class="bundle-condition'+(conflict?' bundle-conflict':'')+'">'+escape([size(f.needs),summary(f)].filter(Boolean).join(' · '))+'</p>'+
-      '<p>'+escape([unit.slabs+say(' slabs',' plaka'),unit.sqm!=null && unit.sqm.toLocaleString(say('en-GB','tr-TR'),{minimumFractionDigits:2,maximumFractionDigits:2})+' m²',unit.kg!=null && Math.round(unit.kg).toLocaleString(say('en-GB','tr-TR'))+' kg',target].filter(Boolean).join(' · '))+'</p>'+
+      '<p>'+escape([unit.slabs+say(' slabs',' plaka'),unit.sqm!=null && LucraUnits.areaValue(unit.sqm).toLocaleString(say('en-GB','tr-TR'),{minimumFractionDigits:2,maximumFractionDigits:2})+' '+LucraUnits.area,unit.kg!=null && Math.round(unit.kg).toLocaleString(say('en-GB','tr-TR'))+' kg',target].filter(Boolean).join(' · '))+'</p>'+
       '<small>'+escape(basis([unit])+' · '+weight(lot))+'</small>'+
       (separate?'<button value="other" aria-describedby="otherUseHint">'+say('Add for another use','Başka bir kullanım için ekle')+'</button>'+
         '<small id="otherUseHint">'+say('Includes this bundle in the load and quote. Your requirements stay the same. It won’t count as a match.',

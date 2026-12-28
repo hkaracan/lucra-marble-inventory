@@ -12,7 +12,7 @@ function quote(href = 'https://example.test/beta/?add=drive-unrelated&title=othe
   };
   for (const module of ['container-display','container-links','container-quote']) {
     vm.runInNewContext(fs.readFileSync(require.resolve('../ui/'+module+'.js'),'utf8'), {
-      window, document, URL, atob, btoa, basePageUrl:()=>href, location:new URL(href),
+      window, document, LucraUnits:require('../ui/measurements.js')(), URL, atob, btoa, basePageUrl:()=>href, location:new URL(href),
     });
   }
   return window.LucraPlanQuote;

@@ -141,7 +141,8 @@
       const change=comparisons[i], {model,now,diff}=change;
       const row=node('section','search-row');
       const view=button('',()=>open(entry,change),'project-row');
-      view.append(node('strong','',entry.label),node('span',count(diff)?'search-delta':'',describe(diff)));
+      const label=model?[model.query,...LucraResults.summary(model)].filter(Boolean).join(' · '):entry.label;
+      view.append(node('strong','',label),node('span',count(diff)?'search-delta':'',describe(diff)));
       if(!model)view.disabled=true;
       if(diff){
         for(const [ids,kind] of [[diff.added,say('New','Yeni')],[diff.updated,say('Changed','Değişti')]]){
@@ -160,7 +161,7 @@
         body.prepend(undo);
         undo.focus();
       },'project-danger');
-      remove.setAttribute('aria-label',remove.textContent+' · '+entry.label);
+      remove.setAttribute('aria-label',remove.textContent+' · '+label);
       row.append(view,remove);
       body.append(row);
     });

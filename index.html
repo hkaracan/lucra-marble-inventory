@@ -45,7 +45,8 @@
   <link rel="stylesheet" href="ui/gallery-browser.css?v=c2d9f2458191">
   <link rel="stylesheet" href="ui/lot-discovery.css?v=9e340ca61f36">
   <link rel="stylesheet" href="ui/container-preview.css?v=51e81ed22e0d">
-  <link rel="stylesheet" href="ui/buyer-documents.css?v=a48e88be91de">
+  <link rel="stylesheet" href="ui/buyer-documents.css?v=158f42694f3e">
+  <link rel="stylesheet" href="ui/measurements.css?v=726c3c307191">
 </head>
 <body class="mobile-preview inventory-loading">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -97,7 +98,10 @@
         </div>
         <div id="materialTools">
           <div id="materialStrip" role="group" aria-label="Material" hidden></div>
-          <button type="button" id="quickAvailable" aria-pressed="false" data-i18n="availableOnly">Available only</button>
+          <div id="buyerTools">
+            <button type="button" id="quickAvailable" aria-pressed="false" data-i18n="availableOnly">Available only</button>
+            <select id="buyerUnits" aria-label="Measurement units" hidden><option value="metric">Metric · cm / m²</option><option value="imperial">Imperial · in / ft²</option></select>
+          </div>
         </div>
         <div id="activeFilterChips" class="active-filter-chips" aria-label="Active filters" aria-live="polite" hidden></div>
         <div class="catalog-head">
@@ -472,24 +476,25 @@
 
   <script src="ui/material-categories.js?v=974b1bba41c9"></script>
   <script src="ui/material-resolution.js?v=76bc8fde7be0"></script>
-  <script src="ui/sizing.js?v=86f2baa922f8"></script>
+  <script src="ui/sizing.js?v=a007c0c09088"></script>
   <script src="ui/lot-metadata.js?v=eb51e3208cf7"></script>
   <script src="ui/lot-tags.js?v=7443e465c791"></script>
   <script src="ui/catalogue-photos.js?v=dbec2db064a8"></script>
-  <script src="ui/inventory-statistics.js?v=d57188a4e479"></script>
+  <script src="ui/inventory-statistics.js?v=5b31949471de"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
+  <script src="ui/measurements.js?v=3ddbb1eef9d0"></script>
   <script src="ui/project-store.js?v=3bc1eab7ef96"></script>
   <script src="ui/container-core.js?v=7a305ad84346"></script>
   <script src="ui/container-display.js?v=07f588a039e1"></script>
   <script src="ui/container-summary.js?v=8bef0596be11"></script>
-  <script src="ui/container-cart.js?v=68123f978de0"></script>
+  <script src="ui/container-cart.js?v=b9b3d8c36251"></script>
   <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
   <script src="ui/inventory-search.js?v=0e86a0fbfd3a"></script>
-  <script src="ui/buyer-needs.js?v=76b1c9ed921f"></script>
-  <script src="ui/bundle-review.js?v=e122de4360fb"></script>
-  <script src="app.js?v=fc9ef1379b26"></script>
-  <script src="ui/quote-stock.js?v=1ca77e1eebcb"></script>
-  <script src="ui/customer-sheets.js?v=d02f12534c0b"></script>
+  <script src="ui/buyer-needs.js?v=567e19d0d8f0"></script>
+  <script src="ui/bundle-review.js?v=b8ca290363f6"></script>
+  <script src="app.js?v=c772ff5a190b"></script>
+  <script src="ui/quote-stock.js?v=56cb85f98731"></script>
+  <script src="ui/customer-sheets.js?v=e2ab7c5aad05"></script>
   <dialog id="photoIndex" aria-labelledby="photoIndexTitle" aria-describedby="photoIndexHelp">
     <div class="photo-heading">
       <div><h2 id="photoIndexTitle"></h2><p id="photoIndexHelp"></p></div>
@@ -501,14 +506,14 @@
   </dialog>
   <script src="ui/slab-preferences.js?v=415f96396b13"></script>
   <script src="ui/gallery-browser.js?v=975e92f90448"></script>
-  <script src="ui/categories.js?v=2ffb03416b1b"></script>
+  <script src="ui/categories.js?v=d7bf31f6aae2"></script>
   <script src="ui/container-selection.js?v=43a295fbee49"></script>
   <script src="ui/container-links.js?v=b8554744886c"></script>
-  <script src="ui/container-quote.js?v=85ca39734490"></script>
+  <script src="ui/container-quote.js?v=70cc207dd965"></script>
   <script src="ui/container-proposals.js?v=3629055f5ff6"></script>
-  <script src="ui/container-preview.js?v=e3160ecec949"></script>
-  <script src="ui/container-builder.js?v=539696189afd"></script>
-  <script src="ui/container-list.js?v=ff8777f512de"></script>
+  <script src="ui/container-preview.js?v=a5820fcb4791"></script>
+  <script src="ui/container-builder.js?v=28e829ce3eb6"></script>
+  <script src="ui/container-list.js?v=83e138a3bc08"></script>
   <nav class="preview-nav" aria-label="Mobile navigation">
     <button type="button" id="previewExplore" aria-current="page"><span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span><span class="preview-nav-label" data-i18n="inventoryNav">Inventory</span></button>
     <button type="button" id="previewSearch" aria-controls="searchInput"><span class="preview-nav-search-icon" aria-hidden="true"></span><span class="preview-nav-label" data-i18n="searchNav">Search</span></button>
@@ -524,24 +529,24 @@
     <div class="preview-sheet-body" id="previewListBody"><p id="previewListEmpty">Save lots using the bookmark on a photo. Your sharing, quote, and print options will appear here.</p></div>
   </dialog>
   <script src="ui/mobile.js?v=f6c88209e341"></script>
-  <script src="ui/browsing.js?v=14aa7009f500"></script>
-  <script src="ui/list-comparison.js?v=3ca2f3410dbc"></script>
+  <script src="ui/browsing.js?v=6c80f944c4ce"></script>
+  <script src="ui/list-comparison.js?v=693f0b34f356"></script>
   <script src="ui/reliability.js?v=b97b05375ae3"></script>
 
 
   <script src="ui/discovery.js?v=86836760e269"></script>
   <script src="ui/lot-choices.js?v=a1c79cfa8681"></script>
-  <script src="ui/lot-discovery.js?v=e6e30cdae483"></script>
+  <script src="ui/lot-discovery.js?v=6d6cf69b2afb"></script>
   <script src="ui/quality.js?v=ux-13"></script>
-  <script src="ui/slab-filters.js?v=d07ed538d46e"></script>
-<script src="ui/filter-drawer.js?v=474e291d2af3"></script>
-<script src="ui/result-criteria.js?v=d39ba3591cd4"></script>
-<script src="ui/results.js?v=3a48b3c968ea"></script>
+  <script src="ui/slab-filters.js?v=2d7be380113c"></script>
+<script src="ui/filter-drawer.js?v=33fccff49ad2"></script>
+<script src="ui/result-criteria.js?v=920036b29006"></script>
+<script src="ui/results.js?v=eee16aa69dd9"></script>
 <script src="ui/projects.js?v=e5134b169c18"></script>
-<script src="ui/saved-searches.js?v=0c9859a105c0"></script>
-<script src="ui/refinements.js?v=b47dbfedad05"></script>
+<script src="ui/saved-searches.js?v=88fdb22ca1f4"></script>
+<script src="ui/refinements.js?v=ce144f88f6cf"></script>
 <script src="ui/analytics-policy.js?v=ae147089134c"></script>
-<script src="ui/analytics.js?v=199e3e686d1d"></script>
+<script src="ui/analytics.js?v=947eb54c348e"></script>
   <script src="ui/qr-labels.js?v=1"></script>
   <script src="ui/sales-workspace.js?v=926e128ee0a9"></script>
   <script src="ui/list-undo.js?v=c3380bcb88e9"></script>

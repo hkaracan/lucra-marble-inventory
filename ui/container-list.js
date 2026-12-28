@@ -84,7 +84,7 @@
     const totals = prepared?.totals;
     $('cbListTotals').textContent = totals?.bundles ? [
       plural(totals.bundles,'estimated bundle'), plural(totals.slabs,'slab'),
-      measured(totals.area,totals.missingArea,totals.bundles,'m²'),
+      measured(LucraUnits.areaValue(totals.area),totals.missingArea,totals.bundles,LucraUnits.area),
       measured(totals.weight,totals.missingWeight,totals.bundles,'kg',true),
     ].join(' · ') : say('No bundles selected','Bandıl seçilmedi');
     const pending = totals ? totals.bundles - prepared.packed : 0;

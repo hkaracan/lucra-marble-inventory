@@ -162,7 +162,7 @@
   function saveBrowsing() {
     if (!restored || window.LucraResults?.active || $('#previewFilters').open || sharedCollectionActive || document.body.classList.contains('sales-mode')) return;
     write(browsingKey, {
-      fields:Object.fromEntries(controlIds.map(id => [id, $('#' + id).value])),
+      fields:Object.fromEntries(controlIds.map(id => [id, LucraUnits.read($('#' + id))])),
       status:currentFilter, colours:colourState(),
       photos:[...catalogImageIndexes].map(([key, index]) => ({key, fileId:catalogCardImages(products.find(product => productKey(product) === key) || {})[index]?.fileId, index})),
     });
@@ -174,7 +174,7 @@
     if (!sharedCollectionActive) controlIds.forEach(id => {
       const field = $('#' + id), value = restoredCatalogFilterValue(id,saved.fields);
       if (typeof value !== 'string') return;
-      if (field.tagName !== 'SELECT' || !field.closest('label')?.hidden && [...field.options].some(option => option.value === value)) field.value = value;
+      if (field.tagName !== 'SELECT' || !field.closest('label')?.hidden && [...field.options].some(option => option.value === value)) LucraUnits.write(field,value);
     });
     if (!sharedCollectionActive) restoreColours(saved.colours);
     if (!sharedCollectionActive && saved.status) setCatalogStatusFilter(saved.status);

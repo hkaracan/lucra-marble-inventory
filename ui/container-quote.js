@@ -3,7 +3,7 @@
   const { escape, floorModel, plural, lotLabel } = window.LucraContainerDisplay;
   const count = (items, key) => items.reduce((n,item) => n + (item[key] || 0),0);
   const kg = n => Math.round(n).toLocaleString(tr()?'tr-TR':'en-GB')+' kg';
-  const area = n => n.toLocaleString(tr()?'tr-TR':'en-GB',{maximumFractionDigits:2})+' m²';
+  const area = n => LucraUnits.areaValue(n).toLocaleString(tr()?'tr-TR':'en-GB',{maximumFractionDigits:2})+' '+LucraUnits.area;
   const join = fields => fields.filter(Boolean).join(' · ');
 
   const {link,read} = window.LucraContainerLinks;
@@ -117,7 +117,7 @@
         lot.reserved && text('Reserved. Please check availability.','Rezerve. Stok durumunu teyit eder misiniz?'),
         packingNote(units),
         window.LucraReview?.basis(units),
-        row.facts.some(f=>f.modelMismatch) && text('Please verify weight at '+lot.thicknessMm+' mm.',lot.thicknessMm+' mm ağırlığını teyit eder misiniz?'),
+        row.facts.some(f=>f.modelMismatch) && text('Please verify weight at '+LucraUnits.gauge(lot.thicknessMm)+'.',LucraUnits.gauge(lot.thicknessMm)+' ağırlığını teyit eder misiniz?'),
         row.facts.some(f=>f.reason==='unknownThickness') && text('Please confirm thickness.','Kalınlığı teyit eder misiniz?'),
         row.facts.some(f=>f.rank===1||f.rank===2) && text('Please confirm packing.','Paketlemeyi teyit eder misiniz?')]);
     });

@@ -25,7 +25,7 @@
   function fact(n,unit){
     if(n==null || String(n).trim()==='')return say('Unlisted','Belirtilmemiş');
     if(unit==='pcs')return countLabel(n,'slab','slabs');
-    return (unit==='m²'?displayArea(n):n)+' '+unit;
+    return unit==='m²'?displayArea(n)+' '+LucraUnits.area:LucraUnits.gauge(n);
   }
   const packing=lot=>JSON.stringify([lot.dimensions,lot.lines?.map(r=>[r?.block,r?.pcs,r?.widthCm,r?.heightCm,r?.sqm])]);
   const identity=lot=>[lot.name,productBlockLabel(lot)].filter(Boolean).join(' · ');

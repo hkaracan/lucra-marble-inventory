@@ -29,8 +29,8 @@
         <div class="cp-fields">
         ${split?`<label>${say('Start with','İlk lot')}<select id="cpBase">${eligible.map(id=>`<option value="${esc(id)}" ${defaultId===id?'selected':''}>${esc(lotLabel(products.get(id)))}</option>`).join('')}</select></label>
           <div class="cp-counts"><label>${say('Slabs to add','Eklenecek plaka')}<input type="number" id="cpTarget" min="1" max="10000" required inputmode="numeric" value="${starting[2]||20}"></label>
-          <label>${say('Min length, cm','Min. boy, cm')}<input id="cpLength" type="text" inputmode="decimal" placeholder="—" value="${decimalText(starting[0]||'')}"></label>
-          <label>${say('Min width, cm','Min. en, cm')}<input id="cpWidth" type="text" inputmode="decimal" placeholder="—" value="${decimalText(starting[1]||'')}"></label></div>`
+          <label>${LucraUnits.units(say('Min length, cm','Min. boy, cm'))}<input id="cpLength" type="text" inputmode="decimal" placeholder="—" value="${decimalText(LucraUnits.initial(starting[0],0))}"></label>
+          <label>${LucraUnits.units(say('Min width, cm','Min. en, cm'))}<input id="cpWidth" type="text" inputmode="decimal" placeholder="—" value="${decimalText(LucraUnits.initial(starting[1],1))}"></label></div>`
         :`<label>${say('Choose from','Kaynak')}<select id="cpScope">
           <option value="all">${say('All available lots','Stoktaki tüm lotlar')}</option>
           <option value="selected">${say('Lots already in the plan','Plandaki lotlar')}</option>
@@ -61,7 +61,7 @@
       consent.hidden=true;
       result=null;
       enable();
-      const dimensions=split?[$('cpLength'),$('cpWidth')].map(field=>decimalInput(field,0,1000)):null;
+      const dimensions=split?[$('cpLength'),$('cpWidth')].map((field,i)=>LucraUnits.edit(decimalInput(field,0,LucraUnits.lengthValue(1000)),starting[i],i)):null;
       if(dialog.querySelector('input:invalid')){
         out.textContent=say('Use a whole slab count from 1 to 10,000 and valid dimensions.','1–10.000 arasında tam sayı ve geçerli ölçüler girin.');
         return;
@@ -135,7 +135,7 @@
           const prefers=base && products.has(base) && describe(products.get(base)).family;
           const reason=!split && (plan.units.some(unit=>unit.lotId===id)?say('Same block','Aynı blok'):
             prefers && prefers===describe(lot).family?say('Same stone','Aynı taş'):say('Fits the available space','Boş alana uygun'));
-          const specs=[reason,tone,finish,size&&!size.partial && Math.round(size.height)+' × '+Math.round(size.width)+say(' cm avg.',' cm ort.'),
+          const specs=[reason,tone,finish,size&&!size.partial && LucraUnits.average(size.height,size.width)+say(' avg.',' ort.'),
             row.cut&&say('Repacking required','Yeniden paketlenmeli'),!split && row.needs && LucraSizing.describe(row.needs,language==='tr')].filter(Boolean);
           const photos=image?`<button type="button" data-inspect="${esc(id)}" aria-label="${esc(say('View photos of ','Fotoğrafları gör · ')+lotLabel(lot))}">${say('View photos','Fotoğraflar')}</button>`:'';
           return `<div class="cp-line">${image?.thumbSrc?`<img alt="" src="${esc(image.thumbSrc)}">`:''}<div><b>${esc(lotLabel(lot))}</b><small>${esc(specs.join(' · '))}</small></div><div class="cp-amount"><strong>+${row.slabs} ${say('slabs','plaka')}</strong>${photos}</div></div>`;

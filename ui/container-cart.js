@@ -255,7 +255,7 @@
       changedShipment.selected.get(id)?.find(unit => unit.number === unitNumber);
     const selectedStock = selection ? [
       plural(selection.slabs,'slab'),
-      Number.isFinite(selection.sqm) ? `${selection.sqm.toLocaleString(say('en-GB','tr-TR'),{ maximumFractionDigits:1 })} m²` : say('Area unavailable','Alan bilinmiyor'),
+      Number.isFinite(selection.sqm) ? `${LucraUnits.areaValue(selection.sqm).toLocaleString(say('en-GB','tr-TR'),{ maximumFractionDigits:1 })} ${LucraUnits.area}` : say('Area unavailable','Alan bilinmiyor'),
       Number.isFinite(selection.kg) ? `${say('Est.','Tahmini')} ${Math.round(selection.kg).toLocaleString(say('en-GB','tr-TR'))} kg` : say('Weight unavailable','Ağırlık bilinmiyor'),
     ].join(' · ') : '';
     const issue = shipment.unplaced.find(item => item.lotId === id);

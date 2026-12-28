@@ -5,6 +5,7 @@
   const { issueLabel, decimalInput, decimalText, escape, automaticContainerTitle, bundleMoveDecision, confirmReservedLot, bundleEstimates, fitDecision, longSlabNote, lotLabel, plural, quantityMarkup, floorDiagram } = window.LucraContainerDisplay;
   const $ = id => document.getElementById(id);
   const format = new Intl.NumberFormat(say('en-GB','tr-TR'), { maximumFractionDigits: 2 });
+  const areaLabel = sqm => format.format(LucraUnits.areaValue(sqm))+' '+LucraUnits.area;
   const roundKg = kg => format.format(Math.round(kg)) + ' kg';
   const symbol = path => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
   const back = symbol('M14.5 5 7.5 12l7 7');
@@ -214,7 +215,7 @@
       const code = lot?.code && lot.code !== '—' ? escape(lot.code) : '';
       const confirm = core.needsReservedConfirmation(state, item.id, lot);
       const shared = multi && qty !== units.length;
-      const measure = units.length ? `${plural(sum(units,'slabs'),'slab')} · ${format.format(sum(units,'sqm'))} m² · ${roundKg(sum(units,'kg'))}` : say('Needs review','Kontrol gerekli');
+      const measure = units.length ? `${plural(sum(units,'slabs'),'slab')} · ${areaLabel(sum(units,'sqm'))} · ${roundKg(sum(units,'kg'))}` : say('Needs review','Kontrol gerekli');
       const {facts:decisions,matched,otherUse,slabs}=core.bundleFacts(item,lot,units);
       const primary=slabs-otherUse;
       const discrepancy=decisions.some(f=>f.rank===3);
@@ -348,7 +349,7 @@
         </button>
         <h3>${escape(lot.name)}</h3>
         <p>${escape(lot.code || '—')}${unit ? ' · ' + plural(unit.slabs,'slab') : ''}${accents?.has(lot)?' · '+escape(result.parts.filter(part=>part.kind==='colour' && lot.veinColours?.includes(part.value)).map(part=>visualTagLabel(part.value)).join(', ')+say(' veins',' damar')):''}</p>
-        <p>${unit ? format.format(unit.sqm)+' m² · '+roundKg(unit.kg) : say('Packing details needed','Paketleme bilgileri gerekli')}</p>
+        <p>${unit ? areaLabel(unit.sqm)+' · '+roundKg(unit.kg) : say('Packing details needed','Paketleme bilgileri gerekli')}</p>
         ${facts.needs || facts.reason ? `<details class="cb-fit-note"><summary>${escape(summary(facts)||label)}</summary>
           ${escape([JSON.stringify(common)!==JSON.stringify(facts.needs) && LucraSizing.describe(facts.needs,language==='tr'),
             facts.lotCount!=null && facts.needs && say(facts.lotCount+' qualifying in lot',facts.lotCount+' uygun plaka'),weight(lot)].filter(Boolean).join(' · '))}</details>`:''}
@@ -459,7 +460,7 @@
         ${images.length>1 ? `<button data-skip="-1" aria-label="${say('Previous photo','Önceki fotoğraf')}">${back}</button><button data-skip="1" aria-label="${say('Next photo','Sonraki fotoğraf')}">${next}</button>` : ''}
       </div>
       <p>${escape(lot.code)} · ${escape([finish,lot.reserved?say('Reserved','Rezerve'):''].filter(Boolean).join(' · ')||say('Slab photos','Plaka fotoğrafları'))}</p>
-      ${row?.unit?`<div class="cb-row"><p>${plural(row.unit.slabs,'slab')} · ${format.format(row.unit.sqm)} m² · ${roundKg(row.unit.kg)}</p>
+      ${row?.unit?`<div class="cb-row"><p>${plural(row.unit.slabs,'slab')} · ${areaLabel(row.unit.sqm)} · ${roundKg(row.unit.kg)}</p>
         <button class="cb-action cb-dark" data-suggest="${escape(id)}">${escape(row.action)}</button></div>`
         : row ? `<p>${say('Check measurements and payload before adding this bundle.','Bandılı eklemeden önce ölçüleri ve yük sınırını kontrol edin.')}</p>` : ''}`;
     const image=detail.querySelector('img');
@@ -648,7 +649,7 @@
       <div class="cb-row cb-mass"><strong>${roundKg(kg)}<span> / ${roundKg(limit)}</span></strong><b>${say(percent+'% of payload','Yük kapasitesi %'+percent)}</b></div>
       <progress id="cbPayloadBar" aria-label="${say('Weight capacity used','Kullanılan yük kapasitesi')}" max="100" value="${Math.min(100,kg/limit*100)}"></progress>
       <div class="cb-row cb-remaining"><span>${roundKg(Math.floor(Math.max(0,limit-kg)))} ${say('remaining','kalan')}</span><span>${capacity}</span></div>
-      <p class="cb-totals">${plural(units.length,'bundle')} <i>·</i> ${plural(sum(units,'slabs'),'slab')} <i>·</i> ${format.format(area)} m²</p>
+      <p class="cb-totals">${plural(units.length,'bundle')} <i>·</i> ${plural(sum(units,'slabs'),'slab')} <i>·</i> ${areaLabel(area)}</p>
       ${units.length ? `<p class="cb-weight-note">${escape(window.LucraContainerDisplay.frameNote(units.length,config.securing))}</p>` : ''}
       ${warnings.map(w=>`<p class="cb-warning">${escape(w)}</p>`).join('')}
       ${fitDecision(shipment,products)}`;
@@ -672,7 +673,7 @@
     const accounting=core.loadFacts(state,shipment,products);
     if(accounting.placed!==accounting.unrestricted)
       $('cbPlan').insertAdjacentHTML('beforeend','<p class="cb-accounting">'+escape(totals(accounting))+'</p>');
-    $('cbShipmentTotal').innerHTML = loaded.length ? `<b>${plural(loaded.length,'container')} · ${plural(loaded.reduce((n,p)=>n+p.units.length,0),'bundle')}</b><span>${format.format(sum(loaded,'area'))} m² · ${roundKg(sum(loaded,'kg'))} ${say('est.','tahmini')}</span>` : `<b>${say('No bundles loaded','Bandıl yüklenmedi')}</b>`;
+    $('cbShipmentTotal').innerHTML = loaded.length ? `<b>${plural(loaded.length,'container')} · ${plural(loaded.reduce((n,p)=>n+p.units.length,0),'bundle')}</b><span>${areaLabel(sum(loaded,'area'))} · ${roundKg(sum(loaded,'kg'))} ${say('est.','tahmini')}</span>` : `<b>${say('No bundles loaded','Bandıl yüklenmedi')}</b>`;
     if(accounting.alternatives){
       const warning=document.createElement('strong');
       warning.className='cb-shortfall';

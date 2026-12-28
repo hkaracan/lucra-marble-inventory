@@ -73,9 +73,10 @@
     return choice==='all'||categoryOf(lot)===choice;
   });
   const originalEntries=activeFilterEntries;
-  activeFilterEntries=()=>{
-    const entries=originalEntries();
-    if (selected!=='all') entries.unshift({key:'material-category',label:'Material: '+labels.get(selected)});
+  activeFilterEntries=model=>{
+    const entries=originalEntries(model);
+    const category=model?.category??selected;
+    if (category!=='all') entries.unshift({key:'material-category',label:'Material: '+labels.get(category)});
     return entries;
   };
   const originalClear=clearSingleFilter;

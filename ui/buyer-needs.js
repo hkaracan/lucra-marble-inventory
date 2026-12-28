@@ -62,12 +62,15 @@
     panel.innerHTML='<form method="dialog"><h2 id="needsHeading">'+escapeHtml(lot.name+' '+lot.code)+'</h2>'+
       '<p>'+(tr()?'Adet sınırları lottaki uygun plakalar içindir. Sipariş adedini ayrıca seçin.':'Slab limits filter matching stock in each lot. Choose your order quantity separately.')+'</p>'+
       (plan?'<p>'+(tr()?'Değişiklik bu lotun yükünü yeniden hesaplar.':'Changing requirements recalculates this lot’s bundles and resets its partial adjustments.')+'</p>':'')+
-      '<div>'+labels.map((label,i)=>'<label>'+label+'<input '+([2,3].includes(i)?'type="number" min="0" step="1" inputmode="numeric"':'type="text" inputmode="decimal"')+' value="'+LucraContainerDisplay.decimalText(needs?.[i])+'"></label>').join('')+'</div>'+
+      '<div>'+labels.map((label,i)=>'<label>'+LucraUnits.units(label)+'<input '+([2,3].includes(i)?'type="number" min="0" step="1" inputmode="numeric"':'type="text" inputmode="decimal"')+' value="'+LucraContainerDisplay.decimalText(LucraUnits.initial(needs?.[i],i))+'"></label>').join('')+'</div>'+
       '<output aria-live="polite"></output><footer><button value="cancel" formnovalidate>'+ (tr()?'İptal':'Cancel')+'</button>'+
       '<button value="clear" formnovalidate>'+(tr()?'Kaldır':'Remove')+'</button><button value="save" class="primary">'+(tr()?'Kaydet':'Save')+'</button></footer></form>';
     document.body.append(panel);
     const inputs=[...panel.querySelectorAll('input')];
-    const values=()=>inputs.map(input=>input.type==='number' ? (input.value===''?null:Number(input.value)) : LucraContainerDisplay.decimalInput(input));
+    const stockMm=verifiedThicknessMm(lot);
+    // Only explicit edits can replace a more precise, saved measurement.
+    const changed=new Set();
+    const values=()=>inputs.map((input,i)=>input.type==='number' ? (input.value===''?null:Number(input.value)) : LucraUnits.edit(LucraContainerDisplay.decimalInput(input),changed.has(input)?null:needs?.[i],i,stockMm));
     const read=()=>s.requirements(values());
     const preview=()=>{
       const numbers=values();
@@ -76,7 +79,7 @@
         inputs[b].setCustomValidity(tr()?'Üst sınırı artırın.':'Maximum must be at least the minimum.');
       panel.querySelector('output').textContent=panel.querySelector('input:invalid')?'':report(lot,s.requirements(numbers));
     };
-    panel.oninput=preview;
+    panel.oninput=event=>{changed.add(event.target);preview()};
     panel.onclose=()=>{
       if(panel.returnValue==='save')onChange(read());
       if(panel.returnValue==='clear')onChange(null);

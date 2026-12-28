@@ -45,13 +45,13 @@
   function sizeComparison(source,lot) {
     const a=LucraSizing.averageSize(source),b=LucraSizing.averageSize(lot);
     if(!b || b.partial)return say('Size to confirm','Ölçü teyit edilmeli');
-    const label=say('Avg. ','Ort. ')+Math.round(b.height)+' × '+Math.round(b.width)+' cm';
+    const label=say('Avg. ','Ort. ')+LucraUnits.average(b.height,b.width);
     if(!a || a.partial)return label;
     const length=Math.round(b.height)-Math.round(a.height);
     const width=Math.round(b.width)-Math.round(a.width);
     const differences=[];
-    if(length)differences.push(Math.abs(length)+' cm '+(length<0?say('shorter','daha kısa'):say('longer','daha uzun')));
-    if(width)differences.push(Math.abs(width)+' cm '+(width<0?say('narrower','daha dar'):say('wider','daha geniş')));
+    if(length)differences.push(LucraUnits.distance(Math.abs(length))+' '+LucraUnits.length+' '+(length<0?say('shorter','daha kısa'):say('longer','daha uzun')));
+    if(width)differences.push(LucraUnits.distance(Math.abs(width))+' '+LucraUnits.length+' '+(width<0?say('narrower','daha dar'):say('wider','daha geniş')));
     return label+(differences.length?' · '+differences.join(', '):'');
   }
 

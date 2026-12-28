@@ -82,13 +82,16 @@
   }
   function describe(input,tr=false) {
     const [l,w,min,max,low,high,mm]=requirements(input)||[];
+    const u=root.LucraUnits;
+    const length=v=>u?u.distance(v):v;
+    const area=v=>u?u.areaLimit(v)+' '+u.area:v+' m²';
     return [
-      l||w ? [l,w].filter(Boolean).join(' × ')+' cm'+(l&&w?'':tr?' tek kenar':' on one side'):'',
+      l||w ? [l,w].filter(Boolean).map(length).join(' × ')+' '+(u?.length||'cm')+(l&&w?'':tr?' tek kenar':' on one side'):'',
       min||max!=null ? (tr?'Lot başına uygun stok ':'Matching stock per lot ')+
         (min && max!=null ? min+'–'+max : min ? '≥ '+min : '≤ '+max)+(tr?' plaka':' slabs'):'',
-      low ? (tr?'lot':'whole lot')+' ≥ '+low+' m²':'',
-      high!=null ? (tr?'lot':'whole lot')+' ≤ '+high+' m²':'',
-      mm ? mm+' mm':''
+      low ? (tr?'lot':'whole lot')+' ≥ '+area(low):'',
+      high!=null ? (tr?'lot':'whole lot')+' ≤ '+area(high):'',
+      mm ? (u?u.gauge(mm):mm+' mm'):''
     ].filter(Boolean).join(' · ');
   }
   function shortfall(product,request,amount,tr=false) {

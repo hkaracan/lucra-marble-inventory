@@ -27,28 +27,31 @@
   const decimals = [length,width,minArea,maxArea];
   for(const field of decimals){
     field.type='text';
-    field.pattern=field.step==='0.01'?'[0-9]+|[0-9]*[.][0-9]{1,2}0*':'[0-9]+|[0-9]*[.][0-9]+';
+    field.dataset.inputPattern=field.pattern=field.step==='0.01'?'[0-9]+|[0-9]*[.][0-9]{1,2}0*':'[0-9]+|[0-9]*[.][0-9]{1,6}0*';
     field.title=language==='tr'?'Örnek 12,5 veya 12.5':'Example 12.5 or 12,5';
   }
   panel.addEventListener('input',({target})=>{
-    if(!decimals.includes(target)||!target.value.includes(','))return;
+    if(!decimals.includes(target))return;
+    target.pattern=target.dataset.inputPattern;
+    if(!target.value.includes(','))return;
     const {selectionStart,selectionEnd}=target;
     target.value=target.value.replaceAll(',','.');
     target.setSelectionRange(selectionStart,selectionEnd);
   },true);
   const storageKey = window.LucraProjects?.keys.size || 'lucraSlabDimensions';
-  const save = () => { if (!sharedCollectionActive && !window.LucraResults?.active && !document.body.classList.contains('sales-mode')) try {localStorage.setItem(storageKey, JSON.stringify({length:length.value, width:width.value}));} catch {} };
+  const save = () => { if (!sharedCollectionActive && !window.LucraResults?.active && !document.body.classList.contains('sales-mode')) try {localStorage.setItem(storageKey, JSON.stringify({length:LucraUnits.read(length), width:LucraUnits.read(width)}));} catch {} };
   window.persistSlabDimensions=save;
   if (!sharedCollectionActive) try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    for (const [field, value] of [[length,saved.length],[width,saved.width]]) if (typeof value === 'string' && Number.isFinite(Number(value)) && Number(value) >= 0) field.value = value;
+    for (const [field, value] of [[length,saved.length],[width,saved.width]]) if (typeof value === 'string' && Number.isFinite(Number(value)) && Number(value) >= 0) LucraUnits.write(field,value);
   } catch {}
   const minimum = field => field.validity.valid && field.value.trim() ? Number(field.value) : 0;
   [length,width].forEach(field => field.addEventListener('input', () => {save(); render();}));
   const originalEntries = activeFilterEntries;
-  activeFilterEntries = function(...args) {
-    const entries = originalEntries(...args);
-    for (const [field,label] of [[length,language==='tr'?'Minimum uzunluk':'Minimum length'],[width,language==='tr'?'Minimum genişlik':'Minimum width']]) if (minimum(field) > 0) entries.push({key:field.id,label:`${label}: ${field.value} cm`});
+  activeFilterEntries = function(model) {
+    const entries = originalEntries(model);
+    if(model)return entries; // Saved result summaries already include both minima.
+    for (const [field,label] of [[length,language==='tr'?'Minimum uzunluk':'Minimum length'],[width,language==='tr'?'Minimum genişlik':'Minimum width']]) if (minimum(field) > 0) entries.push({key:field.id,label:`${label}: ${field.value} ${LucraUnits.length}`});
     return entries;
   };
   const originalClear = clearSingleFilter;

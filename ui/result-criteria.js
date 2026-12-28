@@ -1,14 +1,14 @@
 /* A suggestion is a patch, never an implicit change to the catalogue. */
 (function(root){
   const number=String.raw`\d{1,6}(?:[.,]\d{1,4})?`;
-  const unit='(?:mm|cm|m)';
+  const unit='(?:mm|cm|m|inches|inch|inç|in|″|")';
   const left=String.raw`(?<![\p{L}\p{N}.,+\-/])`;
   const right=String.raw`(?![\p{L}\p{N}]|[.,]\d)`;
   const expression=new RegExp(left+'('+number+')'+
     '(?:\\s*('+unit+')?\\s*[x×]\\s*('+number+')(?:\\s*('+unit+'))?'+
     '|\\s*('+unit+')|\\s*(slabs?|(?:adet\\s+)?plaka(?:lar)?))'+right,'giu');
-  const cm=(raw,u)=>Math.round(Number(raw.replace(',','.'))*({mm:0.1,m:100}[u?.toLowerCase()]||1)*1e5)/1e5;
-  function interpret(query,protectedTerm=()=>false){
+  const cm=(raw,u)=>Number((Number(raw.replace(',','.'))*({mm:0.1,m:100,cm:1}[u.toLowerCase()]||2.54)).toFixed(6));
+  function interpret(query,protectedTerm=()=>false,defaultUnit='cm'){
     if(!query || query.length>300 || !/\d/.test(query))return null;
     let size,count,tail=0;
     const kept=[];
@@ -24,7 +24,7 @@
         count=Number(a);
       }else{
         if(size)return null;
-        const x=cm(a,single||ua||ub),y=b?cm(b,ub||ua):0;
+        const x=cm(a,single||ua||ub||defaultUnit),y=b?cm(b,ub||ua||defaultUnit):0;
         if(!(x>0) || (b && !(y>0)) || (!single && !ua && !ub && Math.min(x,y)<10))return null;
         size=[Math.max(x,y),Math.min(x,y)];
       }
@@ -49,7 +49,7 @@
     pattern:'patternFilter',intensity:'intensityFilter',packing:'packingFilter',media:'mediaFilter'};
   const keys=['results','q','material','stock','colors','veins','size',...Object.keys(numbers),...Object.keys(facets)];
   const sensitive=q=>q.length>180 || /[@\p{Cc}]|(?:https?:|www\.)|(?:\d[\s()+.-]*){8,}/iu.test(q);
-  const listed=s=>s.length<=60 && !sensitive(s) && /^[\d\s.,×xXcCmM]+$/.test(s) && /\d/.test(s);
+  const listed=s=>s.length<=60 && !sensitive(s) && /^[\d\s.,×xXcCmM]+(?:in)?$/i.test(s) && /\d/.test(s);
   function link(base,{fields:f,category,status,colours},query){
     if(sensitive(query)||f.dimensionFilter&&!listed(f.dimensionFilter))return null;
     const u=new URL(base);
@@ -81,7 +81,7 @@
        (params.has('veins')&&params.get('veins')!=='1'))return null;
     for(const [k,id] of Object.entries(numbers)){
       const value=params.get(k)??'';
-      if(value && !(/Slabs$/.test(id)?/^\d{1,9}$/:/^\d{1,9}(?:\.\d{1,6})?$/).test(value))return null;
+      if(value && !(/Slabs$/.test(id)?/^\d{1,9}$/:/^\d{1,9}(?:\.\d{1,10})?$/).test(value))return null;
       fields[id]=value;
     }
     for(const [k,id] of Object.entries(facets)){

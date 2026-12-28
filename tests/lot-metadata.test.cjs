@@ -133,7 +133,7 @@ test('every catalogue sort keeps production last, even with higher counts and ne
     {name:'C',pcs:50},{name:'D',addedAt:'2026-12-15',sqm:100},{name:'E',addedAt:'2026-12-16'},
   ];
   const context=vm.createContext({
-    products,sortSelect:{value:'recommended'},currentFilter:'all',sharedCollectionActive:false,
+    LucraUnits:require('../ui/measurements.js')(),products,sortSelect:{value:'recommended'},currentFilter:'all',sharedCollectionActive:false,
     search:{value:''},dimensionFilter:{value:''},minArea:{},maxArea:{},minSlabs:{},maxSlabs:{},
     packingFilter:{value:'all'},mediaFilter:{value:'all'},normalizeDimensionText:s=>s,numberFilterValue:()=>null,
     document:{getElementById:()=>null},catalogueFacetFields:{},colourState:()=>({choices:[],veins:false}),

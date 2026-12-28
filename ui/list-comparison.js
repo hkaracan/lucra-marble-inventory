@@ -168,7 +168,7 @@
   function sizeLabel(product) {
     const average = window.LucraSizing.averageSize(product);
     if (!average) return product.dimensions?.length ? productDimensions(product) : null;
-    const size = `${Math.round(average.height)} × ${Math.round(average.width)} cm`;
+    const size = LucraUnits.average(average.height,average.width);
     return message(average.partial ? 'cardPartialAverageSize' : 'cardAverageSize',{size});
   }
   function listedNumber(value) {
@@ -182,7 +182,7 @@
       [say('Slabs','Plaka'), product => listedNumber(product.pcs) ? format.format(product.pcs) : null],
       [say(compact.matches?'Size':'Dimensions','Ölçü'), sizeLabel],
       [say('Finish','Yüzey'), product => finishLabels(product).join(' · ') || null],
-      [say('Whole lot area','Lot alanı'), product => listedNumber(product.sqm) ? `${displayArea(product.sqm)} m²` : null],
+      [say('Whole lot area','Lot alanı'), product => listedNumber(product.sqm) ? `${displayArea(product.sqm)} ${LucraUnits.area}` : null],
       [say('Material','Malzeme'),materialLabel],
       [language==='tr'?'Zemin':'Base color',p=>p.baseColour?visualTagLabel(p.baseColour):null,true],
       [language==='tr'?'Damar':'Vein colors',p=>p.veinColours.map(visualTagLabel).join(' · ')||null,true],
@@ -190,7 +190,7 @@
         [t(id), product => catalogueFacets(product)[id].map(visualTagLabel).join(' · ') || null, true]),
       [language==='tr'?'Ölçüler':'Criteria',p=>LucraNeeds.report(p,LucraNeeds.list(productKey(p)))||null,true],
       [language==='tr'?'Eşleme':'Pairing', product => bookmatchLabel(product)||null,true],
-      [say('Thickness','Kalınlık'), product => { const value = verifiedThicknessMm(product); return value === null ? null : `${value} mm`; }, true],
+      [say('Thickness','Kalınlık'), product => { const value = verifiedThicknessMm(product); return value === null ? null : LucraUnits.gauge(value); }, true],
       [t('approxWeight'), product => { const value = productApproxWeight(product); return value === null ? null : `${format.format(Math.round(value))} kg`; }, true],
     ];
     const markup = rows.flatMap(([label, value, optional]) => {
