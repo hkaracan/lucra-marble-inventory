@@ -293,5 +293,5 @@
     if(dialog.open)(browse.closest('[hidden]')?$('dialogClose'):browse).focus({preventScroll:true});
   };
   dialog.addEventListener('close',()=>indexDialog.close());
-  window.LucraGallery={update,listAction,quoteOption,message,removeLots};
+  window.LucraGallery={update,listAction,quoteOption,message,removeLots,choices};
 })();

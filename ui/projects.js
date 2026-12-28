@@ -276,6 +276,7 @@
       return new Map(rows.map(([id,mode,value])=>[id,[mode,value]]));
     }catch{return new Map()}
   }
+  store.readAmounts=readAmounts;
   function saveAmounts(amounts){
     try{store.setItem(store.keys.amounts,JSON.stringify([...amounts].map(([id,values])=>[id,...values])))}
     catch{warn()}

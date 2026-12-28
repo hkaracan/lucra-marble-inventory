@@ -1,7 +1,7 @@
 // Offline regression coverage. No external delivery, analytics or stock edits.
 const assert=require('node:assert/strict');
 const pw=require('playwright');
-const {open,settle,dismiss,checkSize}=require('./verify-journeys.cjs');
+const {handoff,open,settle,dismiss,checkSize}=require('./verify-journeys.cjs');
 const {lot}=require('../tests/size-fixture.cjs');
 
 function fixture(){
@@ -163,7 +163,7 @@ async function run(browser,width,height){
     await p.selectOption('[data-quote-mode]','undecided');
     await p.fill('#quoteContactName','Test');await p.fill('#quoteEmail','local@example.test');
     const copy=async()=>{
-      await click('#copyQuoteDraft');
+      await handoff(p,'#copyQuoteDraft');
       return p.evaluate(()=>window.copied);
     };
     const draft=await copy();
@@ -184,9 +184,9 @@ async function run(browser,width,height){
     assert.doesNotMatch(shared,/photo=|preferred|camera|edge/i);
     await click('#buildContainerFromList');await click('#cbListConfirm');await click('#cbReviewQuote');
     assert.ok(await p.isChecked('[data-cq-picks]'));
-    await click('#cbRequest [data-copy]');
+    await handoff(p,'#cbRequest [data-copy]');
     assert.match(await p.evaluate(()=>window.copied),/Preferred slabs 5, 7/);
-    await p.uncheck('[data-cq-picks]');await click('#cbRequest [data-copy]');
+    await p.uncheck('[data-cq-picks]');await handoff(p,'#cbRequest [data-copy]');
     assert.doesNotMatch(await p.evaluate(()=>window.copied),/Preferred|photo=/);
     await click('#cbRequest [data-close]');await click('#cbShare');
     const plan=new URL(await p.evaluate(()=>window.copied));

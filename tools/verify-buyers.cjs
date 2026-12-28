@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const playwright = require('playwright');
-const {open, checkSize, dismiss, settle, inventory, origin} = require('./verify-journeys.cjs');
+const {handoff,open, checkSize, dismiss, settle, inventory, origin} = require('./verify-journeys.cjs');
 const read = file => JSON.parse(fs.readFileSync(path.join(process.env.STOCK_REFERENCE,file)));
 const customerLots = require('../ui/lot-metadata.js').customerSnapshot(inventory).products;
 const expected = read('Expected-results.json');
@@ -234,7 +234,7 @@ async function sizesAndSharing(browser,engine,width) {
   await p.click('#sharePhoto');
   const url = new URL(await p.evaluate(()=>window.copied));
   assert.equal(url.searchParams.get('photo'),'K5080-B');
-  await p.click('#whatsappProduct');
+  await handoff(p,'#whatsappProduct');
   assert.ok(!await p.isVisible('#shortlistQuoteDialog'));
   const target = new URL(await p.evaluate(()=>window.draft));
   assert.equal(target.origin+target.pathname,'https://wa.me/905062288586');
@@ -245,7 +245,7 @@ async function sizesAndSharing(browser,engine,width) {
   assert.match(text,/Only 4 qualify.*remaining 6/);assert.doesNotMatch(text,/Ask Sales/);
   assert.match(text,/inventory.lucramarble.com.*photo=K5080-B.*#bundle-/);
   await p.click('#galleryMoreActions summary');
-  await p.click('#copyQuestion');
+  await handoff(p,'#copyQuestion');
   assert.equal(await p.evaluate(()=>window.copied),text);
   await dismiss(p,'#productDialog');
   await p.waitForFunction(()=>document.activeElement.matches('.card-product-link'));

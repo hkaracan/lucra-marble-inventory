@@ -1,7 +1,7 @@
 // Offline buyer tests. Same STOCK_REFERENCE as verify-fit. No real customer data.
 const assert=require('node:assert/strict');
 const pw=require('playwright');
-const {open,settle,checkSize,dismiss}=require('./verify-journeys.cjs');
+const {handoff,open,settle,checkSize,dismiss}=require('./verify-journeys.cjs');
 const {fixture,type,show,commit,size}=require('./verify-fit.cjs');
 const panel='#projectPanel',manage='.project-bar .project-switch',save='#projectPanel .project-primary';
 async function concurrentList(browser,width){
@@ -38,7 +38,7 @@ async function concurrentList(browser,width){
     assert.equal(await qty(b,'K6136').inputValue(),'6');
     assert.equal(await qty(b,'K5080').inputValue(),'5');
     await b.fill('#quoteContactName','Buyer');await b.fill('#quoteEmail','buyer@example.invalid');
-    await b.click('#copyQuoteDraft');
+    await handoff(b,'#copyQuoteDraft');
     const draft=await b.evaluate(()=>window.copied);
     assert.match(draft,/K6136 · Requested: 6 slabs/);
     assert.match(draft,/K5080 · Requested: 5 slabs/);
@@ -54,7 +54,7 @@ async function concurrentList(browser,width){
     assert.equal(await qty(b,'K6136').inputValue(),'6');
     assert.equal(await b.inputValue('#quoteContactName'),'Buyer');
     await row(b,'K5567').locator('[data-quote-mode]').selectOption('slabs');
-    await qty(b,'K5567').fill('2');await b.click('#copyQuoteDraft');
+    await qty(b,'K5567').fill('2');await handoff(b,'#copyQuoteDraft');
     const updated=await b.evaluate(()=>window.copied);
     assert.doesNotMatch(updated,/K5080/);
     assert.match(updated,/K5567 · Requested: 2 slabs/);
@@ -100,7 +100,7 @@ async function changedPlan(browser,width){
     assert.match(await a.innerText('#cbRequest [data-whatsapp]'),/Open WhatsApp draft/);
     assert.match(await a.innerText('#cbRequest'),/Whole-lot estimate/);
     await checkSize(a,'plan-drafts-'+width);
-    await a.click('#cbRequest [data-copy]');
+    await handoff(a,'#cbRequest [data-copy]');
     assert.match(await a.evaluate(()=>window.copied),/2 bundles/);
     assert.match(await a.evaluate(()=>window.copied),/Whole-lot estimate/);
     console.log(width,'changed plan protected across tabs and reloaded before quote');

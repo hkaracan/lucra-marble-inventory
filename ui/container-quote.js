@@ -163,9 +163,10 @@
       ${p.config.securing ? `<small>${text("Includes "+kg(p.config.securing)+" securing weight",kg(p.config.securing)+" sabitleme ağırlığı dahil")}</small>` : ''}</section>`;
   }
 
-  let body='', full='', subject='';
+  let body='', full='', subject='', active;
   function open(input) {
     const data = describe(input);
+    active={input,data};
     const {loads,total,review,visual} = data;
     subject = 'Lucra Marble · '+text('Quote request','Teklif isteği')+' · '+(loads.length?block(loads[0].rows[0].lot):text('Container plan','Konteyner planı'))+(loads.length>1?' · '+loads.length+text(' containers',' konteyner'):'');
     full=data.full;
@@ -180,7 +181,7 @@
         ${data.facts.review?`<aside class="cq-warning"><b>${text('Provisional plan','Geçici plan')}</b>
           <p>${escape(LucraReview.totals(data.facts))}</p><button data-close class="cb-link">${text('Edit plan','Planı düzenle')}</button></aside>`:''}
         ${data.groups?`<p class="plan-requirements">${escape(data.groups)}</p>`:''}
-        ${data.picks.length?`<label class="cq-picks"><input type="checkbox" checked data-cq-picks><span>${text('Include preferences in quote','Tercihleri teklife ekle')}${data.picks.map(p=>`<small>${escape(p.summary)}</small>`).join('')}</span></label>`:''}
+        ${data.picks.length?`<label class="cq-picks"><input type="checkbox" checked data-cq-picks><span>${text('Include preferences in quote and PDF','Tercihleri teklife ve PDF’e ekle')}${data.picks.map(p=>`<small>${escape(p.summary)}</small>`).join('')}</span></label>`:''}
         ${data.allocations.map(note=>`<aside class="cq-warning">${escape(note)}</aside>`).join('')}
         ${loads.map(requestCard).join('')}
         ${[[data.pendingTitle,review],[data.altTitle,data.alternatives]].map(([title,lines])=>lines.length?
@@ -216,14 +217,41 @@
     const b=event.target.closest('button');
     if (!b) return;
     if ('close' in b.dataset) dialog.close();
-    if ('whatsapp' in b.dataset) openWhatsApp(body);
-    if ('email' in b.dataset) {
-      const mail=document.createElement('a');
-      mail.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      mail.click();
+    if ('print' in b.dataset){
+      const {input,data}=active;
+      const quantities=new Map(data.facts.rows.map(row=>[row.lot,text('Planned · ','Planlanan · ')+slabs(row.slabs)]));
+      const includePhotos=!input.sharedPlan && !!dialog.querySelector('[data-cq-picks]:checked');
+      const current=()=>active.input===input && (!input.draftCurrent || input.draftCurrent());
+      return LucraSheets.open([...quantities.keys()],{plan:{dialog,quantities,includePhotos,visual:data.visual,current}});
     }
-    if ('copy' in b.dataset) await copyText(full,b,text('Copied','Kopyalandı'));
-    if ('print' in b.dataset) window.print();
+    const channel=['whatsapp','email','copy'].find(key=>key in b.dataset);
+    if(!channel)return;
+    const {input,data}=active;
+    const {state,products,sharedPlan}=input;
+    const include=!sharedPlan && dialog.querySelector('[data-cq-picks]')?.checked;
+    const items=[...new Set([...state.lots,...(state.enquiries||[])].map(item=>item.id))].flatMap(id=>{
+      const lot=products.get(id);
+      if(!lot)return [];
+      const row=data.facts.rows.find(r=>r.item.id===id);
+      const n=row?.slabs || state.enquiries?.find(item=>item.id===id)?.slabs;
+      const photos=include && window.LucraGallery?LucraGallery.choices(lot).valid.map(ref=>lot.images[ref.index]):[];
+      return [{lot,photos,request:n?slabs(n):''}];
+    });
+    const original=full;
+    const current=()=>dialog.open && active.input===input && full===original && (!input.draftCurrent || input.draftCurrent());
+    LucraQuoteStock.check({items,channel,current,deliver:alternative=>{
+      if(channel==='copy')return copyText(alternative||full,b,text('Copied','Kopyalandı'));
+      const message=alternative||body;
+      if(encodeURIComponent(message).length>1750){
+        dialog.querySelector('#cqHint').textContent=text('Copy the full request to share it.','Paylaşmak için talebin tamamını kopyalayın.');
+        dialog.querySelector('[data-copy]').focus();
+        return;
+      }
+      if(channel==='whatsapp')return openWhatsApp(message);
+      const mail=document.createElement('a');
+      mail.href=`mailto:${lucraQuoteEmail}?subject=${encodeURIComponent(alternative?t('checkAvailability'):subject)}&body=${encodeURIComponent(message)}`;
+      mail.click();
+    }});
   });
   window.LucraPlanQuote={open,read,link,describe,splitNotes};
 })();

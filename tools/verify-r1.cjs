@@ -1,7 +1,7 @@
 // Offline R1 acceptance checks. The harness blocks all non-local traffic.
 const assert=require('node:assert/strict');
 const pw=require('playwright');
-const {open,settle,dismiss,checkSize}=require('./verify-journeys.cjs');
+const {handoff,open,settle,dismiss,checkSize}=require('./verify-journeys.cjs');
 const {fixture,type,show,commit,size}=require('./verify-fit.cjs');
 const list=w=>w<960?'#previewList':'#desktopMyList';
 const draft=p=>p.evaluate(()=>localStorage.getItem(LucraContainerCore.draftKey));
@@ -168,7 +168,7 @@ async function planner(browser,w,locale){
     assert.deepEqual(separate.lots[1].otherUse,[[1,separate.placements.find(p=>p.lotId===separate.lots[1].id).source]]);
     assert.deepEqual(separate.lots[1].needs.slice(0,2),[300,180]);
     await p.click('#cbReviewQuote');
-    await p.click('#cbRequest [data-copy]');
+    await handoff(p,'#cbRequest [data-copy]');
     const detail=await p.evaluate(()=>window.copied.split('\n').find(line=>line.includes('K4210')));
     assert.match(detail,en?/6 slabs for another use/:/6 plaka başka kullanım için/);
     assert.doesNotMatch(detail,/alternative|alternatif|300 × 180|estimated match|tahmini uygun/i);
@@ -189,18 +189,19 @@ async function planner(browser,w,locale){
     await p.click('#cbReviewQuote');
     assert.match(await p.innerText('.cq-total'),/6 slabs|6 plaka/);
     assert.equal(await p.locator('.cq-lines article').count(),1);
-    await p.click('#cbRequest [data-copy]');
+    await handoff(p,'#cbRequest [data-copy]');
     const copy=await p.evaluate(()=>window.copied);
     assert.doesNotMatch(copy,/Ask Sales|localhost|127\.0\.0\.1/);
     assert.match(copy,/K4210.*6 (slabs|plaka)/);
     assert.match(copy,en?/excluded from load totals/:/yüke dahil değil/);
     for(const channel of ['email','whatsapp']){
-      await p.click('#cbRequest [data-'+channel+']');
+      await handoff(p,'#cbRequest [data-'+channel+']');
       const target=new URL(await p.evaluate(()=>window.draft));
       assert.equal(target.searchParams.get(channel==='email'?'body':'text'),copy);
     }
     await p.evaluate(()=>window.print=()=>{window.printed=document.querySelector('#cbRequest .cq-body').textContent});
     await p.click('#cbRequest [data-print]');
+    await p.waitForFunction(()=>!!window.printed);
     const print=await p.evaluate(()=>window.printed);
     assert.ok(print.includes('K4210') && print.includes('K6136') && print.includes(copy.split('\n').at(-1)));
     await dismiss(p,'#cbRequest');await p.click('#cbUndo');
@@ -385,7 +386,7 @@ async function capacity(browser,w){
       }
       assert.match(await page.innerText('.cb-remaining'),/2 of 8 spaces/);
       assert.match(await page.innerText('.cb-mass'),/14% of payload/);
-      await page.click('#cbReviewQuote');await page.click('#cbRequest [data-copy]');
+      await page.click('#cbReviewQuote');await handoff(page,'#cbRequest [data-copy]');
       const text=await page.evaluate(()=>window.copied);
       assert.match(text,/Provisional load · 1 container · 2 bundles · 12 slabs/);
       assert.match(text,/K4210.*0 of 6.*alternatives for 6/);

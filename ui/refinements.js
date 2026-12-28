@@ -125,7 +125,7 @@
   const quote=byId('requestPresentationQuote');
   const utilities=document.createElement('details');
   utilities.className='preview-list-utilities';
-  utilities.innerHTML='<summary>'+say('Share, print and more','Paylaş, yazdır ve diğerleri')+'</summary>';
+  utilities.innerHTML='<summary>'+say('Share, PDF and more','Paylaş, PDF ve diğerleri')+'</summary>';
   utilities.append(actions);
   share.textContent=say('Share My List','Listemi paylaş');
   actions.querySelector('#sharePresentationCollection').hidden=!navigator.share;

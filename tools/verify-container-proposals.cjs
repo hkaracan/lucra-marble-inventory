@@ -1,7 +1,7 @@
 // Offline only. Same STOCK_REFERENCE as verify-fit. No mail, analytics or live requests.
 const assert=require('node:assert/strict');
 const pw=require('playwright');
-const {open,settle,checkSize,dismiss}=require('./verify-journeys.cjs');
+const {handoff,open,settle,checkSize,dismiss}=require('./verify-journeys.cjs');
 const {fixture,type,show,commit,size}=require('./verify-fit.cjs');
 const {lot}=require('../tests/size-fixture.cjs');
 const records=structuredClone(fixture);
@@ -63,7 +63,7 @@ async function run(browser,width) {
     await p.click('#cbShare');
     const link=await p.evaluate(()=>window.copied);
     assert.ok(new URL(link).hash.startsWith('#plan=b2.'));
-    await p.click('#cbReviewQuote');await p.click('#cbRequest [data-copy]');
+    await p.click('#cbReviewQuote');await handoff(p,'#cbRequest [data-copy]');
     const message=await p.evaluate(()=>window.copied);
     assert.match(message,/22 slabs requested · K5080 · 8 estimated · K6136 · 10 estimated · 4 unfilled/);
     await dismiss(p,'#cbRequest');

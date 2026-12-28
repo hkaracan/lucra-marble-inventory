@@ -1,7 +1,7 @@
 // Deterministic buyer journeys. All requests are intercepted by verify-journeys.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),pw=require('playwright');
-const {open,settle,checkSize,dismiss}=require('./verify-journeys.cjs');
+const {handoff,open,settle,checkSize,dismiss}=require('./verify-journeys.cjs');
 const {tundra,roots}=require('../tests/size-fixture.cjs');
 const fixture=JSON.parse(fs.readFileSync(path.join(process.env.STOCK_REFERENCE,'Sample-lots.json')));
 for(const p of fixture.products){
@@ -155,14 +155,14 @@ async function quoteCheck(p,tag) {
   await p.click('#emailShortlistQuote');
   assert.equal(await p.evaluate(()=>window.draft),null);
   await p.check(consent);
-  await p.click('#emailShortlistQuote');
+  await handoff(p,'#emailShortlistQuote');
   const mail=new URL(await p.evaluate(()=>window.draft));
   const body=mail.searchParams.get('body');
   assert.doesNotMatch(body,/Ask Sales/);assert.match(body,/remaining 3/);assert.match(body,/Requested: 40 slabs/);
   assert.match(body,/K6136/);assert.match(body,/fit=/);
-  await p.click('#whatsappShortlistQuote');
+  await handoff(p,'#whatsappShortlistQuote');
   assert.equal(new URL(await p.evaluate(()=>window.draft)).searchParams.get('text'),body);
-  await p.click('#copyQuoteDraft');
+  await handoff(p,'#copyQuoteDraft');
   assert.equal(await p.evaluate(()=>window.copied),body);
   await p.click('.quote-item .needs-control');await p.click('.requirements-editor [value=clear]');
   await p.waitForSelector(warning,{state:'hidden'});
@@ -198,7 +198,7 @@ async function fitPlan(b,engine,w){
     await p.click('#technicalDetails summary');
     assert.equal(await p.innerText('#dialogPairing dd'),'Bookmatched');
     assert.equal(await p.innerText('#dialogSurface'),'Honed');
-    await p.click('#whatsappProduct');
+    await handoff(p,'#whatsappProduct');
     const ask=new URL(await p.evaluate(()=>window.draft)).searchParams.get('text');
     assert.match(ask,/300 × 180 cm/);assert.match(ask,/photo=.*fit=|fit=.*photo=/);
     await quoteCheck(p,tag);
@@ -227,7 +227,7 @@ async function fitPlan(b,engine,w){
     await p.click('.requirements-editor [value=save]');
     await p.waitForFunction(()=>document.querySelector('#cbLots').innerText.includes('300 × 180'));
     await p.click('#cbReviewQuote');
-    await p.click('#cbRequest [data-whatsapp]');
+    await handoff(p,'#cbRequest [data-whatsapp]');
     const message=new URL(await p.evaluate(()=>window.draft)).searchParams.get('text');
     assert.match(message,/300 × 180 cm/);assert.match(message,/K6136.*6 of 6.*confirm packing/i);
     await p.click('#cbRequest [data-close]');
@@ -248,7 +248,7 @@ async function fitPlan(b,engine,w){
     await p.click('.photo-add');
     assert.match(await p.innerText('.cb-notice-explanation'),/Selected load: 4 of 4 fit/);
     await p.click('[data-cb-review]');
-    await p.click('#cbReviewQuote');await p.click('#cbRequest [data-copy]');
+    await p.click('#cbReviewQuote');await handoff(p,'#cbRequest [data-copy]');
     const copied=await p.evaluate(()=>window.copied);
     assert.match(copied,/K6136.*300 × 180/);assert.match(copied,/K5080.*300 × 190/);
     await p.click('#cbRequest [data-close]');

@@ -575,7 +575,7 @@ body.mobile-keyboard-open #cbWorkspace[open][data-entry] {
 }
 @media print {
  html:has(#cbRequest[open]),body:has(#cbRequest[open]){height:auto!important;overflow:visible!important}
- body:has(#cbRequest[open])>*:not(#cbRequest){display:none!important}
+ body:has(#cbRequest[open])>*:not(#cbRequest,.print-ready){display:none!important}
  #cbRequest[open]{position:static!important;width:100%;height:auto;max-height:none;max-width:none;overflow:visible;border-radius:0;box-shadow:none;print-color-adjust:exact}
  #cbRequest::backdrop{display:none}
  #cbRequest[open] header{position:static}

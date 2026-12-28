@@ -25,7 +25,7 @@ async function open(browser, width, height, entry = '', snapshot = inventory, st
     const name = url.pathname.slice(1) || 'index.html';
     requests.push(name);
     if (name === 'ui/sales-entry.js' && staff) return route.fulfill({path:path.join(root,'.cloudflare/sales-session.js'),contentType:'application/javascript'});
-    if (name === 'data/inventory.json') return route.fulfill({json:snapshot});
+    if (name === 'data/inventory.json') return route.fulfill({json:{syncedAt:'2026-12-01T00:00:00Z',...snapshot}});
     if (name === 'data/sync_history.json') return route.fulfill({json:inventory.syncHistory || []});
     if (name === 'data/sync_status.json') return route.fulfill({json:inventory.syncStatus || {}});
     if (name === 'api/media') {
@@ -209,16 +209,16 @@ async function floorJourney(browser, engine, width) {
   assert.equal(await p.locator('.cq-load').count(),2);
   const breakdown = await p.locator('.cq-lines').allInnerTexts();
   await checkSize(p,engine+'-'+width+'-request');
-  await p.click('#cbRequest [data-whatsapp]');
+  await handoff(p,'#cbRequest [data-whatsapp]');
   const message = new URL(await p.evaluate(()=>window.draft)).searchParams.get('text');
   assert.match(message,/^Hello Lucra, could you confirm pricing and availability\?\nEstimated load · 2 containers · 2 bundles · \d+ slabs · [\d.,]+ m² · [\d,]+ kg\n/);
   assert.match(message,/ · [12] estimated bundle/);
   assert.doesNotMatch(message,/Container [12] ·|• |kg est/);
-  await p.click('#cbRequest [data-copy]');
+  await handoff(p,'#cbRequest [data-copy]');
   const detailed = await p.evaluate(()=>window.copied);
   assert.equal(detailed,message);
   assert.doesNotMatch(message,/city|country|destination/i);
-  await p.click('#cbRequest [data-email]');
+  await handoff(p,'#cbRequest [data-email]');
   const mail = new URL(await p.evaluate(()=>window.draft));
   assert.equal(mail.protocol,'mailto:');
   assert.equal(mail.searchParams.get('body'),message);
@@ -380,9 +380,9 @@ async function journey(browser,engine,width,height) {
   await p.fill('[data-quote-quantity]','2');
   await p.fill('#quoteContactName','Local review');
   await p.fill('#quoteEmail','buyer@example.test');
-  await p.click('#emailShortlistQuote');
+  await handoff(p,'#emailShortlistQuote');
   assert.match(decodeURIComponent(await p.evaluate(()=>window.draft)),/Requested: 2 slabs/);
-  await p.click('#whatsappShortlistQuote');
+  await handoff(p,'#whatsappShortlistQuote');
   assert.match(await p.evaluate(()=>window.draft),/^https:\/\/wa\.me/);
   await dismiss(p,quote);
   await p.waitForFunction(()=>!history.state?.__lucraQuote);
@@ -507,7 +507,7 @@ async function photoChecks(browser,width) {
   assert.match(await p.locator('#cbLots').innerText(),/Reserved/);
   await p.click('#cbReviewQuote');
   assert.match(await p.locator('#cbRequest .cq-lines').innerText(),/Reserved/);
-  await p.click('#cbRequest [data-whatsapp]');
+  await handoff(p,'#cbRequest [data-whatsapp]');
   assert.match(new URL(await p.evaluate(()=>window.draft)).searchParams.get('text'),/1 estimated bundle.*Reserved/i);
   await close();
 }
@@ -588,7 +588,14 @@ async function statusChecks(browser,width) {
   }
   await close();
 }
-module.exports = {open,checkSize,dismiss,settle,inventory,origin};
+// The stock refresh completes asynchronously. Only accept a new intercepted handoff.
+async function handoff(page,selector){
+  const result=/copy/i.test(selector)?'copied':'draft';
+  await page.evaluate(key=>{delete window[key]},result);
+  await page.click(selector);
+  await page.waitForFunction(key=>!!window[key],result);
+}
+module.exports = {handoff,open,checkSize,dismiss,settle,inventory,origin};
 if (require.main===module) (async()=>{
   for (const engine of engines.length?engines:['chrome']) {
     const browser = engine==='chrome'? await playwright.chromium.launch({channel:'chrome'}):await playwright[engine].launch();

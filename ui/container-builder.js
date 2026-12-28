@@ -180,7 +180,7 @@
     if(combine)previewProposal(true,combine);
     $('cbRail').scrollLeft = 0;
     if (sharedPlan && (state.lots.length || state.enquiries?.length) && (hash.startsWith('#plan=q2.') || new URLSearchParams(location.search).get('view') === 'quote')) {
-      window.LucraPlanQuote.open({state, shipment, products, sharedPlan});
+      window.LucraPlanQuote.open({state, shipment, products, sharedPlan, draftCurrent});
     } else if (quote) openQuote();
   }
 
@@ -979,7 +979,7 @@
 
 
   function openQuote() {
-    if (!$('cbReviewQuote').disabled && settingsValid()) window.LucraPlanQuote.open({state, shipment, products, sharedPlan});
+    if (!$('cbReviewQuote').disabled && settingsValid()) window.LucraPlanQuote.open({state, shipment, products, sharedPlan, draftCurrent});
   }
   $('cbReviewQuote').addEventListener('click', openQuote);
   $('cbBack').addEventListener('click', () => workspace.close());
