@@ -1344,7 +1344,7 @@ function quoteQuantityLabel(item) {
 }
 
 function renderShortlistQuoteItems() {
-  const planItems = quoteContext.plan?.items;
+  const planItems = quoteContext.plan?.items || quoteContext.areaOffer?.items;
   shortlistQuoteItems.innerHTML = quoteLots.map(({ product, bundles, needs }, index) => {
     const id = escapeHtml(productKey(product));
     const name = escapeHtml([product.name,productBlockLabel(product)].filter(Boolean).join(' · '));
@@ -1420,8 +1420,8 @@ function quoteItemsFromForm() {
 
 function updateQuoteStockWarnings(){
   const summary=document.querySelector('#shortlistQuoteQuantitySummary');
-  if(quoteContext.plan){
-    summary.textContent=quoteContext.plan.summary;
+  if(quoteContext.plan||quoteContext.areaOffer){
+    summary.textContent=(quoteContext.plan||quoteContext.areaOffer).summary;
     return;
   }
   const items=quoteItemsFromForm();
@@ -1496,6 +1496,10 @@ function openShortlistQuoteDialog(records=selectedPresentationProducts(), option
     button.className=preferred?'primary':'secondary';
     if(preferred)button.parentElement.prepend(button);
   }
+  if(options.areaOffer){
+    document.querySelector('#shortlistQuoteTitle').textContent=LucraReview.say('Combined quote','Birleşik teklif');
+    document.querySelector('#selectedQuoteBundlesTitle').textContent=LucraReview.say('One area across these lots','Bu lotlar için toplam alan');
+  }
   renderShortlistQuoteItems();
   shortlistQuoteError.textContent='';
   shortlistQuoteDialog.showModal();
@@ -1513,9 +1517,10 @@ function quoteFormError(field,copy){
 
 function readShortlistQuoteRequest(){
   if(window.LucraProjects?.quoteChanged?.())return null;
-  const plan=quoteContext.plan;
-  const items=plan?quoteRequestRecords.map(product=>({product,label:plan.items.get(productKey(product))})):quoteItemsFromForm();
-  if(!plan){
+  const {plan,areaOffer}=quoteContext;
+  const items=areaOffer?quoteLots.map(({product,needs})=>({product,needs,areaOffer})):
+    plan?quoteRequestRecords.map(product=>({product,label:plan.items.get(productKey(product))})):quoteItemsFromForm();
+  if(!plan&&!areaOffer){
     for(const item of items){
       if(!item.mode)return quoteFormError(item.row.querySelector('select'),t('quotePending'));
       if(item.input.required&&!item.input.validity.valid)return quoteFormError(item.input,t('quoteAmountMissing'));
@@ -1530,7 +1535,7 @@ function readShortlistQuoteRequest(){
   if(!values.email&&!values.phone)return quoteFormError(field('quoteEmail'),t('quoteContactMissing'));
   if(!field('quoteEmail').validity.valid)return quoteFormError(field('quoteEmail'),field('quoteEmail').validationMessage);
   if(values.phone&&!validQuotePhone(values.phone))return quoteFormError(field('quotePhone'),t('quotePhoneInvalid'));
-  return {...values,items,plan,selected:quoteRequestRecords};
+  return {...values,items,plan,areaOffer,selected:quoteRequestRecords};
 }
 
 // Only the final handoff uses the analytics hook. Checking or editing a form is not a handoff.
@@ -1540,23 +1545,30 @@ function validQuotePhone(phone){
   return /^\+?[\d(). -]+$/.test(phone) && /^\d{7,15}$/.test(phone.replace(/\D/g,''));
 }
 
+function quoteAreaShortfalls(product,needs,fit){
+  const say=LucraReview.say;
+  const areaGap=fit.areaComplete && needs?.[7]>fit.area?needs[7]-fit.area:0;
+  const lotGap=product.sqm!=null && needs?.[4]>product.sqm?needs[4]-product.sqm:0;
+  const missingArea=n=>(LucraUnits.areaValue(n)<0.01?'< '+displayArea(0.01/LucraUnits.areaValue(1)):displayArea(n))+' '+LucraUnits.area;
+  return [areaGap && say('Matching area shortfall · ','Eksik uygun alan · ')+missingArea(areaGap),
+    lotGap && say('Whole lot area shortfall · ','Eksik toplam lot alanı · ')+missingArea(lotGap)].filter(Boolean);
+}
 function quoteRequirementLines(item,common){
   const {product,needs,requested,check,facts=[]}=item;
   const say=LucraReview.say;
   const fit=LucraSizing.sizeMatch(product,...(needs||[]));
-  const wanted=Math.max(requested||0,needs?.[2]||0);
-  const gap=fit.active && fit.complete && wanted>fit.count?wanted-fit.count:0;
+  const wanted=requested||0;
+  const available=availableLot(product);
+  const gap=available && (!fit.active || fit.complete) && fit.count!=null && wanted>fit.count?wanted-fit.count:0;
   const known=facts.length && facts.every(f=>f.matching!=null);
   const matches=facts.reduce((n,f)=>n+f.matching,0);
-  const alternatives=known?Math.max(requested-matches,gap):gap;
+  const alternatives=known && available?Math.max(requested-matches,gap):gap;
   return [!common && LucraSizing.describe(needs,language==='tr'),
     item.basis,
-    item.mode==='slabs' && !enquiryOnly(product) && quoteStockWarning(item.quantity,product.pcs) &&
-      say('Only '+countLabel(product.pcs,'slab','slabs')+' listed. Can you supply the full quantity?',
-        'Listede yalnızca '+product.pcs+' plaka var. Talep edilen miktarın tamamını sağlayabilir misiniz?'),
-    fit.active && fit.count!=null && fitLabel(product,fit),
-    known && say(matches+' of '+requested+' estimated matches',requested+' plakadan '+matches+' tahmini uygun'),
-    alternatives && say('Please suggest alternatives for the remaining '+alternatives+'.','Kalan '+alternatives+' plaka için alternatif rica ediyorum.'),
+    available && fit.active && say('Matching stock · ','Uygun stok · ')+fitLabel(product,fit),
+    ...(available?quoteAreaShortfalls(product,needs,fit):[]),
+    available && known && say(matches+' of '+requested+' estimated matches',requested+' plakadan '+matches+' tahmini uygun'),
+    alternatives && say('Shortfall · '+countLabel(alternatives,'slab','slabs')+'. Please suggest alternatives for the remaining '+countLabel(alternatives,'slab','slabs')+'.','Eksik · '+alternatives+' plaka. Kalan '+alternatives+' plaka için alternatif rica ediyorum.'),
     !alternatives && check?.rank===3 && say('Please suggest a suitable alternative.','Uygun bir alternatif rica ediyorum.'),
     (check?.rank===1 || facts.some(f=>f.rank===1)) && say('Please verify the measurements and packing.','Ölçüleri ve paketlemeyi teyit eder misiniz?'),
     needs?.[6] && !verifiedThicknessMm(product) && say('Please confirm thickness.','Kalınlığı teyit eder misiniz?'),
@@ -1577,6 +1589,7 @@ function quoteContactLines(request){
     request.company,request.address,request.project,request.notes].filter(Boolean).join('\n');
 }
 function shortlistQuoteRequestMessage(request){
+  if(request.areaOffer)return [LucraAreaOffers.request(request.areaOffer),quoteContactLines(request)].filter(Boolean).join('\n');
   const say=LucraReview.say,first=request.items[0]?.needs;
   const common=first && request.items.every(i=>JSON.stringify(i.needs)===JSON.stringify(first));
   return [
@@ -1585,13 +1598,17 @@ function shortlistQuoteRequestMessage(request){
     common && LucraSizing.describe(first,language==='tr'),
     ...request.items.map(item=>{
       const lot=item.product;
-      return [lot.name,productBlockLabel(lot),say('Requested: ','Talep: ')+(item.label||quoteQuantityLabel(item)),
+      const header=[lot.name,productBlockLabel(lot),say('Requested: ','Talep: ')+(item.label||quoteQuantityLabel(item)),
+        !request.plan && availableLot(lot) && ((!item.needs?.[0] && !item.needs?.[1]) ||
+          item.mode==='slabs' && quoteStockWarning(item.quantity,lot.pcs)) && t('quoteListed')+' · '+productStock(lot)
+      ].filter(Boolean).join(' · ');
+      return [header,
         ...quoteRequirementLines(item,common),
         item.row?.querySelector('[data-include-picks]:checked') && window.LucraGallery?.message(lot),
         lot.upcoming?say('Upcoming. Please confirm availability.','Yakında. Stok durumunu teyit eder misiniz?'):
         lot.inProduction?say('In production. Please confirm timing.','Üretimde. Teslim süresini teyit eder misiniz?'):
         lot.reserved?say('Reserved. Please check availability.','Rezerve. Stok durumunu teyit eder misiniz?'):'',
-      ].filter(Boolean).join(' · ')+'\n'+quoteProductUrl(item);
+      ].filter(Boolean).join('\n')+'\n'+quoteProductUrl(item);
     }),
     quoteContactLines(request),
     request.plan && request.plan.link(request.delivery),
@@ -1616,13 +1633,21 @@ function checkQuote(channel){
     const photo=!picks && quoteContext.photo && new URL(quoteContext.photo).searchParams.get('photo');
     const photos=picks?.checked?LucraGallery.choices(lot).valid.map(ref=>lot.images[ref.index]):
       lot.images.filter(im=>photo && im.fileId===photo);
+    if(item.areaOffer){
+      const offer=item.areaOffer;
+      const contribution=offer.rows.find(r=>r.lot===lot).fit.area;
+      // Preserve the required share of the total if one block disappears.
+      const minArea=Math.min(contribution,Math.max(0,Number((offer.target-offer.total+contribution).toFixed(10))));
+      const needs=LucraSizing.requirements([...(item.needs||Array(7).fill(null)),minArea]);
+      return {lot,photos:[],needs,offer,quote:true};
+    }
     const amount=item.mode==='entire'?t('quoteEntire'):item.label||quoteQuantityLabel(item);
     const bundleCount=item.mode==='bundles'?item.quantity:null;
     const requested=bundleCount && bundleCount<=item.bundles ?
       LucraContainerCore.sources(lot,item.needs).slice(0,bundleCount).reduce((n,u)=>n+u.slabs,0):item.requested;
     const estimate=bundleCount && requested && bundleCount<=item.bundles &&
       LucraReview.say('Est. '+countLabel(requested,'slab','slabs'),'Tahmini '+requested+' plaka');
-    return {lot,photos,needs:item.needs,requested,bundleCount,quote:true,
+    return {lot,photos,needs:item.needs,requested,bundleCount,quote:true,entire:item.mode==='entire',
       request:[amount,estimate,LucraSizing.describe(item.needs,language==='tr')].filter(Boolean).join(' · ')};
   });
   const current=()=>{

@@ -88,7 +88,7 @@ async function check(browser,width,tr){
     await tap(panel+' .primary');
     await p.waitForFunction(()=>window.copied);
     const body=await p.evaluate(()=>window.copied);
-    assert.match(body,/K8810.*K8811/);
+    assert.match(body,/K8810[\s\S]*(Proposed replacement|Önerilen alternatif).*K8811/);
     assert.doesNotMatch(body,/K881[23]|#plan=|photo=/);
     assert.equal(await p.inputValue('#quoteEmail'),'local@example.test');
     assert.equal(await p.inputValue('[data-quote-quantity]'),'5');

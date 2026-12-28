@@ -14,8 +14,8 @@
   }
   const areaHint=document.createElement('small');
   areaHint.id='fitAreaHint';
-  areaHint.textContent=language==='tr'?'Her lotta yalnızca ölçüye uyan plakalar sayılır. Ölçü girmezseniz tüm lot sayılır.':
-    'Per lot, only slabs that fit count. Leave dimensions blank to count the whole lot.';
+  areaHint.textContent=language==='tr'?'Yalnızca ölçüye uyan plakalar, ölçü girmezseniz tüm lot sayılır. Tek lot yetmezse uyumlu lotlar birlikte önerilir.':
+    'Only fitting slabs count. Leave dimensions blank to count the whole lot. If one lot falls short, we’ll look for compatible lots to combine.';
   group.append(minFitArea.closest('label'),areaHint);
   const limits = document.createElement('details');
   limits.className='size-limits';

@@ -53,11 +53,12 @@
   const copyLabel=say('Copy link','Bağlantıyı kopyala');
   const lots=n=>n+say(n===1?' lot':' lots',' lot');
   const value=n=>LucraUnits.distance(n);
-  function minima({minSlabLength:l,minSlabWidth:w,minSlabs:n}){
+  function minima({minSlabLength:l,minSlabWidth:w,minSlabs:n,minFitArea:a}){
     return [
       l && w ? value(l)+' × '+value(w)+' '+LucraUnits.length : l||w ?
         say('One side at least '+value(l||w)+' '+LucraUnits.length,'Bir kenarı en az '+value(l||w)+' '+LucraUnits.length):'',
-      n && n+say(n==='1'?' slab':' slabs',' plaka')
+      n && n+say(n==='1'?' slab':' slabs',' plaka'),
+      a && say('Matching ≥ ','Uygun ≥ ')+LucraUnits.areaLimit(a)+' '+LucraUnits.area
     ].filter(Boolean).join(' · ');
   }
   function summary(model=catalogueChoices()){
@@ -164,7 +165,8 @@
     const previous=[minima(old),old.maxSlabs && say('Max. ','En fazla ')+old.maxSlabs+say(' slabs',' plaka')].filter(Boolean).join(' · ');
     const detail=[minima(patch),replacing && say('Replaces ','Önceki sınır · ')+previous].filter(Boolean).join(' · ');
     proposed={q,next:next.query,patch,old};
-    const previewCount=say(lots(n)+' if applied','Uygulanırsa '+n+' lot');
+    const combined=!n && +fields.minFitArea>0 && LucraAreaOffers.find({...f,fields},next.query).choices.length;
+    const previewCount=combined?say('Combined options','Birleşik seçenekler'):say(lots(n)+' if applied','Uygulanırsa '+n+' lot');
     $('stockSummaryLabel').textContent=previewCount;
     window.LucraInventoryStatistics?.(proposedLots,$('stockSummaryLabel'));
     count.textContent=previewCount;
@@ -172,7 +174,7 @@
     keep.hidden=false;
     keep.textContent=say('Keep as text','Metin olarak tut');
     apply.textContent=replacing?say('Replace filters','Filtreleri değiştir'):
-      n?say('Show '+lots(n),n+' lot göster'):say('Apply','Uygula');
+      combined?say('Show combined options','Birleşik seçenekleri göster'):n?say('Show '+lots(n),n+' lot göster'):say('Apply','Uygula');
     share.hidden=true;
     // Until the buyer decides, avoid an incorrect "no exact matches" warning.
     empty.hidden=true;
@@ -205,7 +207,9 @@
     const q=include.checked?search.value.trim():'';
     const url=criteria.link(basePageUrl(),catalogueChoices(),q);
     const n=filteredProducts(q).length;
-    $('shareExplanation').textContent=(tr?'Şu anda '+n+' lot. ':lots(n)+' now. ')+
+    const combined=!n && LucraAreaOffers.find(catalogueChoices(),q).choices.length;
+    $('shareExplanation').textContent=(combined?say('Combined options available. ','Birleşik seçenekler var. '):
+      tr?'Şu anda '+n+' lot. ':lots(n)+' now. ')+
       say('The link shows current stock when opened. Only the search and filters below are shared.',
           'Bağlantı açıldığında güncel stok gösterilir. Yalnızca aşağıdaki arama ve filtreler paylaşılır.');
     const tags=summary();

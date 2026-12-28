@@ -24,9 +24,18 @@ test('explicit slab counts and dimensions can be combined in either language',()
   }
   assert.deepEqual(parse('1 slab'),{query:'',fields:{minSlabs:'1'}});
 });
+test('explicit project areas work alongside size and quantity suggestions',()=>{
+  for(const q of ['Ceppo Beige 300 m²','300sqm Ceppo Beige','Ceppo Beige 300 m2','Ceppo Beige 300 metrekare']){
+    assert.deepEqual(parse(q),{query:'Ceppo Beige',fields:{minFitArea:'300'}});
+  }
+  assert.equal(parse('Grey 2,5 m²').fields.minFitArea,'2.5');
+  assert.deepEqual(parse('Grey 300×180 5 slabs 1000 sq ft'),{query:'Grey',fields:{
+    minSlabLength:'300',minSlabWidth:'180',minSlabs:'5',minFitArea:'92.90304'}});
+  assert.equal(parse('Grey 1000 ft²').fields.minFitArea,'92.90304');
+});
 test('codes, numeric names, ambiguous numbers and ranges remain text',()=>{
   for(const q of ['K 6136','K6136','6136','M 993 slabs','Onyx 5508','Onyx 5508 slabs','Stone 3M',
-    'Stone 200x110','Grey 50','300x','50 sqm','3x2','0 cm','1.5 slabs','2 slabs 3 slabs',
+    'Stone 200x110','Grey 50','300x','0 sqm','10-50 sqm','50 m² 60 m²','max 200 ft²','3x2','0 cm','1.5 slabs','2 slabs 3 slabs',
     '3m 4m','300x180x2','20-40 slabs','max 50 slabs','-10 slabs','300 cm x 180 cm x 3 cm']){
     assert.equal(parse(q),null,q);
   }

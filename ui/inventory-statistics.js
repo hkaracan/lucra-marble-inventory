@@ -63,7 +63,7 @@
     photosLabel.textContent = photoValue.textContent + ' ' + photoUnit;
     const areaLabel = document.createElement('span');
     areaLabel.textContent = area === null ? t('areaUnavailable') :
-      areaText + (missingArea ? ' ' + t('areaListedSuffix') : '');
+      areaText + (missingArea || available<bundles ? ' ' + t('areaListedSuffix') : '');
     const [length,width]=slabRequirements();
     if(length || width){
       const matches=products.map(p=>LucraSizing.sizeMatch(p,length,width));

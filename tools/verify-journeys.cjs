@@ -89,7 +89,7 @@ async function checkStockFigures(page, lots) {
   assert.ok(await figures.isVisible());
   assert.deepEqual(await figures.locator('span').allTextContents(), [
     format.format(totals.photos) + (totals.photos===1?' slab photo':' slab photos'),
-    totals.area===null?'Area unavailable':format.format(totals.area)+' m²'+(totals.missingArea?' listed':''),
+    totals.area===null?'Area unavailable':format.format(totals.area)+' m²'+(totals.missingArea || totals.available<totals.bundles?' listed':''),
   ]);
 }
 async function layout(browser, engine, width, height) {

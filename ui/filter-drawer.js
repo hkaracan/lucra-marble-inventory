@@ -107,7 +107,9 @@
     toggle.setAttribute('aria-expanded',String(moreColours));
     palette.querySelector('.drawer-clear').hidden=!selected.length;
     const n=filteredProducts(search.value,false,draft).length;
-    apply.textContent=tr?n+' lot göster':'Show '+n+' '+(n===1?'lot':'lots');
+    const combined=!n && +draft.fields.minFitArea>0 && window.LucraAreaOffers?.find(draft).choices.length;
+    apply.textContent=combined?label('Show combined options','Birleşik seçenekleri göster'):
+      tr?n+' lot göster':'Show '+n+' '+(n===1?'lot':'lots');
   }
   function write(model){
     for(const [id,value] of Object.entries(model.fields))LucraUnits.write($(id),value);

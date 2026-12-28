@@ -6,20 +6,24 @@
   const right=String.raw`(?![\p{L}\p{N}]|[.,]\d)`;
   const expression=new RegExp(left+'('+number+')'+
     '(?:\\s*('+unit+')?\\s*[x×]\\s*('+number+')(?:\\s*('+unit+'))?'+
-    '|\\s*('+unit+')|\\s*(slabs?|(?:adet\\s+)?plaka(?:lar)?))'+right,'giu');
+    '|\\s*('+unit+')|\\s*(slabs?|(?:adet\\s+)?plaka(?:lar)?)|\\s*(m[²2]|sq\\.?\\s*m|metrekare|ft[²2]|sq\\.?\\s*ft))'+right,'giu');
   const cm=(raw,u)=>Number((Number(raw.replace(',','.'))*({mm:0.1,m:100,cm:1}[u.toLowerCase()]||2.54)).toFixed(6));
   function interpret(query,protectedTerm=()=>false,defaultUnit='cm'){
     if(!query || query.length>300 || !/\d/.test(query))return null;
-    let size,count,tail=0;
+    let size,count,area,tail=0;
     const kept=[];
     for(const match of query.matchAll(expression)){
-      const [text,a,ua,b,ub,single,quantity]=match;
+      const [text,a,ua,b,ub,single,quantity,areaUnit]=match;
       const start=match.index,end=start+text.length;
       if(protectedTerm(query,start,end,tail))continue;
       // Ranges, upper bounds and three-dimensional strings are ambiguous.
       if(/(?:\d\s*(?:[-–×x/]|to)|[<>≤≥]|\b(?:max(?:imum)?|under|at most|en fazla|up to))\s*$/iu.test(query.slice(0,start)) ||
           /^\s*(?:[x×][\s\d]|[-–/]\s*\d)/iu.test(query.slice(end)))return null;
-      if(quantity){
+      if(areaUnit){
+        const n=Number(a.replace(',','.'));
+        if(area || !(n>0))return null;
+        area=/ft/i.test(areaUnit)?Number((n*0.09290304).toFixed(10)):n;
+      }else if(quantity){
         if(count || !/^[1-9]\d*$/.test(a))return null;
         count=Number(a);
       }else{
@@ -39,6 +43,7 @@
       fields.minSlabWidth=size[1]?String(size[1]):'';
     }
     if(count)fields.minSlabs=String(count);
+    if(area)fields.minFitArea=String(area);
     return {query:rest,fields};
   }
 

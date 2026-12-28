@@ -19,7 +19,7 @@
     el.addEventListener('click',click);
     return el;
   }
-  function lotRow(lot,detail) {
+  function lotRow(lot,detail,photo=productThumbnailImage(lot)) {
     const row=button('lot-row','',()=>{
       openProduct(productKey(lot));
       if(dialog.open) {
@@ -27,7 +27,6 @@
         dialog.querySelector('.dialog-info').scrollTop=0;
       }
     });
-    const photo=productThumbnailImage(lot);
     if(photo?.thumbSrc || photo?.src) {
       const img=element('img','lot-thumb');
       img.alt='';
@@ -80,7 +79,7 @@
           finish?say('Same finish','Aynı yüzey'):finishLabels(other).join(' / '),
           fit.active?fitLabel(other,fit):productStock(other)
         ];
-        const row=lotRow(other,differences.filter(Boolean).join(' · '));
+        const row=lotRow(other,differences.filter(Boolean).join(' · '),LucraSlabPreview.photos(other)[0]||null);
         row.querySelector('.lot-row-label').append(element('small','lot-difference',sizeComparison(lot,other)));
         rows.append(row);
       }

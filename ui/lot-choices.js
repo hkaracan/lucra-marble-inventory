@@ -42,7 +42,7 @@
 
   // A quote replacement must cover the requested quantity from one available
   // lot. Ranking alone is too permissive for a buyer who has already chosen.
-  function replacements({lot:source,needs,requested,bundleCount},pool,describe){
+  function replacements({lot:source,needs,requested,bundleCount,offer},pool,describe){
     const origin=describe(source);
     const mm=needs?.[6] || source.thicknessMm;
     const eligible=pool.filter(lot=>{
@@ -52,10 +52,13 @@
       const family=origin.family && origin.family===info.family;
       const similar=source.materialCategory && source.materialCategory!=='other' &&
         source.materialCategory===lot.materialCategory && source.baseColour && source.baseColour===lot.baseColour;
+      if(offer && (!family || source.materialCategory!==lot.materialCategory ||
+         info.finishes.length!==1 || info.finishes[0]!==offer.finish))return false;
       if(!family && !similar)return false;
       if(origin.finishes.length && !info.finishes.some(f=>origin.finishes.includes(f)))return false;
       const fit=sizing.sizeMatch(lot,...(needs||[]));
       if(!fit.full || !fit.count || requested && fit.count<requested)return false;
+      if(offer && !fit.areaComplete)return false;
       if(bundleCount){
         // Assess the actual proposed groups in the planner's order. Enough
         // slabs in the whole lot says nothing about the first N bundles.
@@ -69,7 +72,66 @@
     return rank(source,eligible,needs,describe);
   }
 
-  const api={exact,needsOptions,rank,replacements};
+  // Filters have already removed unrelated lots. A project target belongs to
+  // the group, while dimensions, counts and whole-lot limits still apply per lot.
+  function areaOffers(pool,needs,describe,references=pool){
+    const target=needs?.[7];
+    if(!(target>0))return [];
+    const groups=new Map(),keys=new Map(),codes=new Map(),duplicates=new Set();
+    for(const lot of references){
+      const key=lot.stableFolderId||lot.folderId||lot.bundleKey;
+      for(const [map,id] of [[keys,key],[codes,lot.code]]){
+        if(!id)continue;
+        if(map.has(id)){duplicates.add(map.get(id));duplicates.add(lot)}
+        map.set(id,lot);
+      }
+    }
+    const perLot=sizing.requirements(needs.slice(0,7));
+    const sum=rows=>Number(rows.reduce((n,row)=>n+row.fit.area,0).toFixed(10));
+    for(const lot of pool){
+      if(duplicates.has(lot) || !lot.code || lot.code==='—' || !lot.thicknessMm ||
+         !Number.isInteger(lot.pcs) || !lot.pcs || lot.reserved || core.enquiryOnly(lot))continue;
+      const fit=sizing.sizeMatch(lot,...needs);
+      if(needsOptions(lot,perLot) || !fit.full || !fit.count || !fit.areaComplete || !(fit.area>0))continue;
+      const {family,finishes}=describe(lot);
+      const unique=[...new Set(finishes)];
+      if(!family || unique.length!==1 || needs[6] && needs[6]!==lot.thicknessMm)continue;
+      const key=JSON.stringify([family,lot.materialCategory,unique[0],lot.thicknessMm]);
+      if(!groups.has(key))groups.set(key,{family,finish:unique[0],rows:[]});
+      groups.get(key).rows.push({lot,fit});
+    }
+    const result=[];
+    for(const {family,finish,rows} of groups.values()){
+      if(rows.length<2 || rows.some(row=>row.fit.area>=target))continue;
+      rows.sort((a,b)=>b.fit.area-a.fit.area || a.lot.code.localeCompare(b.lot.code));
+      // Use the fewest blocks first. Replace large blocks with smaller ones
+      // where possible to reduce excess without dropping below the target.
+      const chosen=[];
+      for(const row of rows){
+        chosen.push(row);
+        if(sum(chosen)>=target)break;
+      }
+      let total=sum(chosen);
+      if(total>=target){
+        const spare=rows.slice(chosen.length);
+        for(let i=0;i<chosen.length;i++){
+          for(let j=spare.length-1;j>=0;j--){
+            if(spare[j].fit.area>=chosen[i].fit.area)continue;
+            if(Number((total-chosen[i].fit.area+spare[j].fit.area).toFixed(10))<target)continue;
+            [chosen[i],spare[j]]=[spare[j],chosen[i]];
+            total=sum(chosen);
+            break;
+          }
+        }
+      }
+      const shortfall=Math.max(0,Number((target-total).toFixed(10)));
+      result.push({family,finish,target,total,shortfall,rows:chosen,needs:perLot});
+    }
+    return result.sort((a,b)=>a.shortfall-b.shortfall || a.rows.length-b.rows.length ||
+      a.total-b.total || a.family.localeCompare(b.family));
+  }
+
+  const api={exact,needsOptions,rank,replacements,areaOffers};
   if(node)module.exports=api;
   else root.LucraLotChoices=api;
 })(globalThis);
