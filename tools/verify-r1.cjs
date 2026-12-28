@@ -89,8 +89,10 @@ async function colours(browser,w){
   const {page:p,close}=await open(browser,w,844,'',samples());
   try{
     await type(p,'white dolomite');
-    assert.deepEqual(await codes(p),['K4210','G1001']);
-    const cards=p.locator('.card');
+    assert.deepEqual(await codes(p),['K4210']);
+    await type(p,'white');
+    const cards=p.locator('.card').filter({hasText:/K4210|G1001/});
+    assert.deepEqual(await cards.locator('.card-code').allTextContents(),['K4210','G1001']);
     assert.doesNotMatch(await cards.first().innerText(),/White veins/);
     assert.match(await cards.last().innerText(),/White veins/);
     await type(p,'dolomite');await show(p);
@@ -386,7 +388,10 @@ async function capacity(browser,w){
       }
       assert.match(await page.innerText('.cb-remaining'),/2 of 8 spaces/);
       assert.match(await page.innerText('.cb-mass'),/14% of payload/);
-      await page.click('#cbReviewQuote');await handoff(page,'#cbRequest [data-copy]');
+      await page.click('#cbReviewQuote');
+      assert.ok(await page.isDisabled('#cbRequest [data-copy]'));
+      await page.check('#cbRequest [data-cq-confirm]');
+      await handoff(page,'#cbRequest [data-copy]');
       const text=await page.evaluate(()=>window.copied);
       assert.match(text,/Provisional load · 1 container · 2 bundles · 12 slabs/);
       assert.match(text,/K4210.*0 of 6.*alternatives for 6/);

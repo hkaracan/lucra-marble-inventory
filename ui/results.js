@@ -14,7 +14,17 @@
   const active=incoming.searchParams.has('results') && !sharedCollectionActive && !incoming.hash &&
     !['collection','photo','block','stone','add','fit','view'].some(k=>incoming.searchParams.has(k));
   let proposed,undo,dismissed,invalid=false;
-  window.LucraResults={active,get suggesting(){return Boolean(proposed)}};
+  // Until accepted, preview typed minima without overwriting stored controls.
+  // Keep stricter existing constraints in force during the preview.
+  function effective(query,model){
+    if(query===dismissed||sharedCollectionActive||!query||document.body.classList.contains('sales-mode'))return {query,model};
+    const next=criteria.interpret(query,catalogueSearch().protectedTerm,LucraUnits.length);
+    if(!next)return {query,model};
+    const fields={...model.fields};
+    for(const [key,value] of Object.entries(next.fields))if(+value>+fields[key])fields[key]=value;
+    return {query:next.query,model:{...model,fields},patch:next.fields};
+  }
+  window.LucraResults={active,effective,get suggesting(){return Boolean(proposed)}};
 
   // Give the syntax an example without adding another row on small phones.
   function updateHint(){
@@ -26,9 +36,10 @@
     const width=search.clientWidth;
     const short=say('Stone, block or size','Taş, blok veya ölçü');
     const full=say('Stone, color, block or size','Taş, renk, blok veya ölçü');
-    search.placeholder=width>405?full+' · '+example:
+    const sample=say('White with gold veins','Altın damarlı beyaz');
+    search.placeholder=width>405?sample+' · '+example+' · '+(LucraUnits.imperial?'2,000 ft²':'200 m²'):
       document.activeElement===search?(width<175?example.slice(example.indexOf(' ')+1):example):
-      width<205?short:full;
+      width<175?short:sample;
   }
   new ResizeObserver(updateHint).observe(search);
   search.addEventListener('focus',updateHint);
@@ -53,12 +64,13 @@
   const copyLabel=say('Copy link','Bağlantıyı kopyala');
   const lots=n=>n+say(n===1?' lot':' lots',' lot');
   const value=n=>LucraUnits.distance(n);
-  function minima({minSlabLength:l,minSlabWidth:w,minSlabs:n,minFitArea:a}){
+  function minima({minSlabLength:l,minSlabWidth:w,minSlabs:n,minFitArea:a,waste}){
     return [
       l && w ? value(l)+' × '+value(w)+' '+LucraUnits.length : l||w ?
         say('One side at least '+value(l||w)+' '+LucraUnits.length,'Bir kenarı en az '+value(l||w)+' '+LucraUnits.length):'',
       n && n+say(n==='1'?' slab':' slabs',' plaka'),
-      a && say('Matching ≥ ','Uygun ≥ ')+LucraUnits.areaLimit(a)+' '+LucraUnits.area
+      a && (+waste?LucraSizing.breakdown(LucraSizing.allowance(a,waste),tr):
+        say('Matching ≥ ','Uygun ≥ ')+LucraUnits.areaLimit(a)+' '+LucraUnits.area)
     ].filter(Boolean).join(' · ');
   }
   function summary(model=catalogueChoices()){
@@ -85,7 +97,7 @@
     return criteria.read(params,{
       category:[...$('materialFilter').options].map(o=>o.value),
       status:[...$('inventoryFilters').querySelectorAll('[data-filter]')].map(b=>b.dataset.filter),
-      colours:m.colours,sortSelect:[...sortSelect.options].map(o=>o.value),
+      colours:m.colours,accents:m.accentColours,patterns:m.patterns,intensities:m.intensities,waste:true,sortSelect:[...sortSelect.options].map(o=>o.value),
       surfaceFilter:['all',...verifiedSurfaceFinishes],thicknessFilter:['all'],
       patternFilter:['all',...m.patterns],intensityFilter:['all',...m.intensities],
       packingFilter:['all','public'],mediaFilter:['all','with-images','video']
@@ -94,7 +106,7 @@
   function restore(model){
     for(const [id,v] of Object.entries(model.fields)){
       const field=$(id);
-      if(field.tagName!=='SELECT' || [...field.options].some(o=>o.value===v))continue;
+      if(id==='waste'||field.tagName!=='SELECT' || [...field.options].some(o=>o.value===v))continue;
       const name=id==='thicknessFilter'?LucraUnits.gauge(v):id==='packingFilter'?say('Packing list available','Paketleme listesi var'):
         id==='mediaFilter'?say('Video available','Videolu'):visualTagLabel(v);
       field.add(new Option(name,v));
@@ -136,7 +148,7 @@
     }
     if(sharedCollectionActive)return;
     if(undo){
-      describe(suggestion,say('Minimums applied','Alt sınırlar uygulandı'),minima(undo.patch));
+      describe(suggestion,say('Minimums applied','Alt sınırlar uygulandı'),minima({...undo.patch,waste:f.fields.waste}));
       keep.hidden=true;
       apply.textContent=say('Undo','Geri al');
       return;
@@ -150,7 +162,7 @@
         note.className='result-minimums';
         note.textContent=[(+l||+w) && '≥ '+[l,w].filter(Number).map(value).join('×')+' '+LucraUnits.length,
           +n && n+'+ '+say(+n===1?'slab':'slabs','plaka'),
-          +a && say('Matching ≥ ','Uygun ≥ ')+LucraUnits.areaLimit(a)+' '+LucraUnits.area].filter(Boolean).join(' · ');
+          +a && say('Matching ≥ ','Uygun ≥ ')+LucraUnits.targetArea(LucraSizing.allowance(a,f.fields.waste).target)+' '+LucraUnits.area].filter(Boolean).join(' · ');
         $('stockSummaryLabel').append(note);
       }
       return;
@@ -162,8 +174,8 @@
     const fields={...f.fields,...patch};
     const proposedLots=filteredProducts(next.query,false,{...f,fields});
     const n=proposedLots.length;
-    const previous=[minima(old),old.maxSlabs && say('Max. ','En fazla ')+old.maxSlabs+say(' slabs',' plaka')].filter(Boolean).join(' · ');
-    const detail=[minima(patch),replacing && say('Replaces ','Önceki sınır · ')+previous].filter(Boolean).join(' · ');
+    const previous=[minima({...old,waste:f.fields.waste}),old.maxSlabs && say('Max. ','En fazla ')+old.maxSlabs+say(' slabs',' plaka')].filter(Boolean).join(' · ');
+    const detail=[minima({...patch,waste:fields.waste}),replacing && say('Replaces ','Önceki sınır · ')+previous].filter(Boolean).join(' · ');
     proposed={q,next:next.query,patch,old};
     const combined=!n && +fields.minFitArea>0 && LucraAreaOffers.find({...f,fields},next.query).choices.length;
     const previewCount=combined?say('Combined options','Birleşik seçenekler'):say(lots(n)+' if applied','Uygulanırsa '+n+' lot');
@@ -176,9 +188,8 @@
     apply.textContent=replacing?say('Replace filters','Filtreleri değiştir'):
       combined?say('Show combined options','Birleşik seçenekleri göster'):n?say('Show '+lots(n),n+' lot göster'):say('Apply','Uygula');
     share.hidden=true;
-    // Until the buyer decides, avoid an incorrect "no exact matches" warning.
-    empty.hidden=true;
-    inventoryContactHelp.hidden=true;
+    // A replacement proposal must not imply the displayed rows already use relaxed limits.
+    if(replacing){empty.hidden=true;inventoryContactHelp.hidden=true}
   }
   grid.addEventListener('catalogue-rendered',update);
   function change(q,fields){

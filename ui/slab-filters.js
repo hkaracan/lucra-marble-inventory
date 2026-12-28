@@ -16,7 +16,16 @@
   areaHint.id='fitAreaHint';
   areaHint.textContent=language==='tr'?'Yalnızca ölçüye uyan plakalar, ölçü girmezseniz tüm lot sayılır. Tek lot yetmezse uyumlu lotlar birlikte önerilir.':
     'Only fitting slabs count. Leave dimensions blank to count the whole lot. If one lot falls short, we’ll look for compatible lots to combine.';
-  group.append(minFitArea.closest('label'),areaHint);
+  const waste=document.createElement('label');
+  waste.className='waste-field';
+  waste.append(language==='tr'?'Fire payı':'Waste allowance',LucraNeeds.allowanceSelect());
+  const select=waste.querySelector('select');
+  select.id='waste';
+  select.addEventListener('change',()=>render());
+  const breakdown=document.createElement('output');
+  breakdown.id='areaBreakdown';
+  breakdown.setAttribute('aria-live','polite');
+  group.append(minFitArea.closest('label'),waste,breakdown,areaHint);
   const limits = document.createElement('details');
   limits.className='size-limits';
   limits.innerHTML='<summary>'+(language==='tr'?'Ölçü ve adet':'Size and quantity')+'</summary><div></div>';

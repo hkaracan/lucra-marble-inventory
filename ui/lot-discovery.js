@@ -86,7 +86,7 @@
     });
     toggle.setAttribute('aria-expanded','false');
     section.append(toggle);
-    if(needs?.[2] && !lot.reserved && !enquiryOnly(lot) && !dialog.open && window.LucraContainerPreview) {
+    if(needs?.[2] && !catalogueSearch().parse(effectiveCatalogue().query).some(p=>p.kind==='same') && !lot.reserved && !enquiryOnly(lot) && !dialog.open && window.LucraContainerPreview) {
       section.append(button('lot-toggle lot-combine',say('Combine lots','Lotları birleştir'),
         ()=>window.LucraContainerCart.openBuilder([],{combine:productKey(lot)})));
     }
@@ -109,6 +109,7 @@
     const allow=!privateView();
     if(allow && exact && !empty.hidden && choices.needsOptions(exact,needs))
       byId('emptySearchDetail').after(alternatives(exact,needs));
+    if(window.LucraDiscovery?.grouped())return;
     for(const card of catalogCards.values()) {
       const lot=cardProducts.get(card);
       const wide=allow && lot===exact && catalogCards.size===1;

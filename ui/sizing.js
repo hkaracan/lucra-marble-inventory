@@ -85,6 +85,24 @@
   }
   // A compact, version-tolerant snapshot. A null snapshot means unrestricted.
   // Length, width, minimum/maximum slabs, minimum/maximum whole lot m², thickness, optional minimum matching m².
+  // Matching area at index 7 is always the final target. Older links end
+  // there. Net area and allowance are a breakdown, never extra physical stock.
+  function allowance(net,percent){
+    const n=knownNumber(net),pct=[5,10,15,20].includes(+percent)?+percent:0;
+    if(!(n>0))return null;
+    const waste=Number((n*pct/100).toFixed(10));
+    return {net:n,percent:pct,waste,target:Number((n+waste).toFixed(10))};
+  }
+  function withAllowance(input,percent){
+    const a=allowance(input[7],percent);
+    return requirements(a?.percent?[...input.slice(0,7),a.target,a.net,a.percent]:input);
+  }
+  function breakdown(a,tr=false){
+    if(!a)return '';
+    const u=root.LucraUnits,show=n=>u?u.targetArea(n)+' '+u.area:n+' m²';
+    return 'Net '+show(a.net)+' + '+a.percent+'% '+(tr?'fire':'waste')+' ('+show(a.waste)+') = '+
+      show(a.target)+(tr?' gerekli':' required');
+  }
   function requirements(input) {
     if (!Array.isArray(input)) return null;
     const values=Array.from({length:7},(_,i)=>{
@@ -92,11 +110,15 @@
       return n!=null && (n>0 || i===3 || i===5) ? n : null;
     });
     const matching=knownNumber(input[7]);
-    if(matching>0)values.push(matching);
+    if(matching>0){
+      values.push(matching);
+      const a=allowance(input[8],input[9]);
+      if(a?.percent && a.target===matching)values.push(a.net,a.percent);
+    }
     return values.some(n=>n!=null) ? values : null;
   }
   function describe(input,tr=false) {
-    const [l,w,min,max,low,high,mm,matching]=requirements(input)||[];
+    const [l,w,min,max,low,high,mm,matching,net,percent]=requirements(input)||[];
     const u=root.LucraUnits;
     const length=v=>u?u.distance(v):v;
     const area=v=>u?u.areaLimit(v)+' '+u.area:v+' m²';
@@ -104,7 +126,7 @@
       l||w ? [l,w].filter(Boolean).map(length).join(' × ')+' '+(u?.length||'cm')+(l&&w?'':tr?' tek kenar':' on one side'):'',
       min||max!=null ? (tr?'Lot başına uygun stok ':'Matching stock per lot ')+
         (min && max!=null ? min+'–'+max : min ? '≥ '+min : '≤ '+max)+(tr?' plaka':' slabs'):'',
-      matching ? (tr?'uygun alan':'matching area')+' ≥ '+area(matching):'',
+      percent ? breakdown(allowance(net,percent),tr) : matching ? (tr?'uygun alan':'matching area')+' ≥ '+area(matching):'',
       low ? (tr?'lot':'whole lot')+' ≥ '+area(low):'',
       high!=null ? (tr?'lot':'whole lot')+' ≤ '+area(high):'',
       mm ? (u?u.gauge(mm):mm+' mm'):''
@@ -133,7 +155,7 @@
     }
     return result;
   }
-  const api = {knownNumber,requirements,describe,shortfall,sizeMatch, fits, sizes, totals, averageSize};
+  const api = {allowance,withAllowance,breakdown,knownNumber,requirements,describe,shortfall,sizeMatch, fits, sizes, totals, averageSize};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LucraSizing = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -1,0 +1,79 @@
+/* Shared discovery tools. Keep the switch and palette on a single line. */
+#catalog .stone-tools,.stone-palette,.stone-toggle {display:flex;align-items:center;min-width:0}
+#catalog .stone-tools {grid-column:1/-1;gap:10px;justify-content:space-between;margin:0 0 8px}
+.stone-palette {overflow:auto;scrollbar-width:thin;gap:2px;padding:0 2px}
+.stone-palette button,.stone-toggle button,.stone-picker button,.stone-open,.visual-options button {
+  cursor:pointer;font:600 13px/1.35 'DM Sans',Arial,sans-serif;border:0;color:var(--buyer-ink,#142e44);background:none
+}
+.stone-palette button {display:grid;place-items:center;min-width:36px;min-height:40px;padding:0}
+.stone-palette .base-reset {min-width:52px;color:var(--buyer-teal)}
+.stone-palette .base-swatch::before {
+  content:'';display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--swatch);
+  border:1px solid #8294a280;box-sizing:border-box
+}
+.stone-palette .base-swatch[data-base=White]::before {border-color:#9aafbc}
+.stone-palette .base-swatch[aria-pressed=true]::before {
+  content:'✓';outline:2px solid var(--buyer-teal);outline-offset:2px;font:700 15px Arial;color:white;text-shadow:0 1px 3px #132739
+}
+.stone-palette .base-swatch:is([data-base=White],[data-base=Beige],[data-base=Yellow])[aria-pressed=true]::before {color:#142e44;text-shadow:none}
+.stone-toggle {border:1px solid var(--buyer-line);border-radius:11px;flex:none;margin-left:auto;padding:2px}
+.stone-toggle button {min-height:32px;padding:5px 12px;border-radius:8px;white-space:nowrap;color:var(--buyer-sub)}
+.stone-toggle button[aria-pressed=true],.visual-options button[aria-pressed=true] {background:#006e6e;color:white}
+.stone-tools button:focus-visible,.stone-tools button:hover {outline:2px solid var(--buyer-teal);outline-offset:-2px}
+#catalog .stone-tools [hidden],#catalog .stone-tools[hidden],body:is(.sales-mode,.search-keyboard-open) #catalog .stone-tools {display:none!important}
+/* Existing size and stock filters already have an inline summary. Only add a
+   removable row for interpreted searches, independent traits or project area. */
+body.mobile-preview:not(.sales-mode,.search-keyboard-open) #catalog #activeFilterChips:not([hidden]):has(
+  [data-clear-filter^="term-"],[data-clear-filter="search"],[data-clear-filter^="accents-"],
+  [data-clear-filter^="patterns-"],[data-clear-filter^="intensities-"],[data-clear-filter="minFitArea"]
+) {
+  display:flex!important;flex-wrap:nowrap;align-items:center;max-width:100%;overflow-x:auto;scrollbar-width:thin;
+  gap:6px;margin:4px 0;padding:3px 0
+}
+#activeFilterChips .active-filter-label {display:none}
+body.mobile-preview #catalog #activeFilterChips .filter-chip {
+  flex:none;max-width:min(100%,480px);min-height:34px;white-space:normal;overflow-wrap:anywhere;gap:8px;font-size:13px;text-align:left
+}
+#previewFilters #advancedFilters details[data-facet] summary {font-size:15px;justify-content:space-between;color:inherit}
+.visual-options {display:flex;flex-wrap:wrap;gap:6px;padding:8px 0}
+.visual-options button {padding:6px 10px;min-height:38px;border:1px solid var(--buyer-line);border-radius:12px}
+#areaBreakdown:not(:empty) {display:block;font-size:14px;line-height:1.5;font-weight:600;color:var(--buyer-teal);margin:10px 0}
+#previewFilters #advancedFilters .waste-field {display:grid;grid-template-columns:1fr 40%;align-items:center;gap:8px;margin-top:12px}
+.requirements-editor select {min-height:44px;color:inherit;background:inherit;border:1px solid var(--buyer-line);border-radius:8px;padding:7px}
+#productGrid .stone-group .card-info,#productGrid .stone-group .card-image button:not(.preview-photo-retry){display:none!important}
+.stone-summary {text-align:left;padding:12px 0 10px;line-height:1.45;color:var(--buyer-ink)}
+.stone-summary h3,.stone-summary p {margin:3px 0}
+.stone-open {padding:0;font:700 18px/1.35 'Manrope',Arial,sans-serif;letter-spacing:-.02em;text-align:left}
+.stone-open::after {content:' ›';color:var(--buyer-teal)}
+.stone-status {font-size:13px;font-weight:650;color:var(--buyer-teal)}
+.stone-facts {font-size:15px}
+.stone-finish {font-size:13px;color:var(--buyer-sub)}
+.stone-picker {width:min(570px,94vw);max-height:84dvh;border:none;border-radius:18px;padding:0 20px 14px;background:white;color:#172f45}
+.stone-picker::backdrop {background:#0c20396b}
+.stone-picker header,.stone-row {display:flex;align-items:center;gap:14px}
+.stone-picker header {justify-content:space-between;position:sticky;top:0;background:inherit;padding:12px 0}
+.stone-picker h2 {font-size:20px;margin:0}
+.stone-picker header button {width:44px;height:44px;font-size:26px;color:inherit}
+.stone-picker .stone-row {width:100%;border-top:1px solid var(--buyer-line);text-align:left;padding:14px 0;color:inherit;font-weight:400;font-size:14px}
+.stone-row img {width:28%;aspect-ratio:1.55;object-fit:cover;border-radius:9px}
+.stone-row span {display:grid;gap:4px;overflow-wrap:anywhere}
+.stone-row .stone-saved:not([hidden]) {display:inline}
+.stone-row .stone-saved[hidden] {display:none}
+.stone-row strong {font-size:15px}
+.stone-row b {margin-left:auto;font-size:24px}
+.stone-row small {font-size:13px;color:var(--buyer-sub)}
+html[data-theme=dark] .stone-picker {background:#152a3b;color:#f6f9fc}
+html[data-theme=dark] .stone-tools button[aria-pressed=false],html[data-theme=dark] .stone-summary *,html[data-theme=dark] .visual-options button {color:#e0eff5}
+html[data-theme=dark] #catalog #activeFilterChips .filter-chip {background:#163e47;color:#aeede4}
+@media(max-width:720px){
+  #catalog .stone-tools {margin:0 0 5px;gap:6px}
+  .stone-palette {scrollbar-width:none}
+  .stone-palette button {min-width:36px;min-height:42px}
+  .stone-toggle button {padding:4px 9px;min-height:35px;font-size:12px}
+  .stone-picker {padding:0 14px 12px}
+  .stone-picker .stone-row {gap:9px}
+  .stone-picker h2 {font-size:17px}
+  [data-preview-columns="2"] .stone-open {font-size:15px}
+  [data-preview-columns="2"] .stone-facts {font-size:13px}
+}
+@media print {#catalog .stone-tools,.stone-picker {display:none!important}}

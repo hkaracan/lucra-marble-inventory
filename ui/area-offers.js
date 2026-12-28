@@ -13,7 +13,7 @@
     return el;
   };
   const area=n=>displayArea(n)+' '+LucraUnits.area;
-  const limit=n=>LucraUnits.areaLimit(n)+' '+LucraUnits.area;
+  const limit=n=>LucraUnits.targetArea(n)+' '+LucraUnits.area;
   const gap=n=>LucraUnits.areaValue(n)<0.01?'< '+area(0.01/LucraUnits.areaValue(1)):area(n);
   const phrase=offer=>offer.shortfall?say('Short by ','Eksik alan ')+gap(offer.shortfall):
     say('Target covered','Hedef karşılanıyor');
@@ -26,7 +26,7 @@
   function stock({fit}){
     return countLabel(fit.count,'slab','slabs')+' · '+area(fit.area);
   }
-  const label=offer=>[visualTagLabel(offer.finish),!offer.needs?.[6] && LucraUnits.gauge(offer.rows[0].lot.thicknessMm),
+  const label=offer=>[offer.allowance && LucraSizing.breakdown(offer.allowance,language==='tr'),visualTagLabel(offer.finish),!offer.needs?.[6] && LucraUnits.gauge(offer.rows[0].lot.thicknessMm),
     LucraSizing.describe(offer.needs,language==='tr')].filter(Boolean).join(' · ');
   function request(offer){
     return [say('Please quote a combined order of ','Birlikte toplam ')+limit(offer.target)+
@@ -52,7 +52,7 @@
     const head=node('div','area-option-head');
     head.append(node('h3','',offer.rows[0].lot.name),
       node('strong',offer.shortfall?'area-gap':'',area(offer.total)+' · '+phrase(offer)));
-    box.append(head,node('small','',visualTagLabel(offer.finish)+' · '+LucraUnits.gauge(offer.rows[0].lot.thicknessMm)));
+    box.append(head,node('small','',[offer.allowance && LucraSizing.breakdown(offer.allowance,language==='tr'),visualTagLabel(offer.finish)+' · '+LucraUnits.gauge(offer.rows[0].lot.thicknessMm)].filter(Boolean).join(' · ')));
     const rows=node('div','area-lots');
     for(const row of offer.rows){
       const block=node('div','area-lot');
@@ -74,8 +74,10 @@
     return box;
   }
   function find(model,query=search.value){
-    const needs=LucraSizing.requirements(['minSlabLength','minSlabWidth','minSlabs','maxSlabs',
-      'minArea','maxArea','thicknessFilter','minFitArea'].map(key=>model.fields[key]));
+    ({query,model}=window.LucraResults?.effective(query,model)||{query,model});
+    if(catalogueSearch().parse(query).some(part=>part.kind==='same'))return {choices:[]};
+    const needs=LucraSizing.withAllowance(['minSlabLength','minSlabWidth','minSlabs','maxSlabs',
+      'minArea','maxArea','thicknessFilter','minFitArea'].map(key=>model.fields[key]),model.fields.waste);
     const target=needs?.[7];
     if(!target || sharedCollectionActive || !['all','available','recent'].includes(model.status))return {choices:[]};
     const pool=filteredProducts(query,false,{...model,fields:{...model.fields,minFitArea:''}}).filter(availableLot);

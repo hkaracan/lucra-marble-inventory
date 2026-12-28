@@ -38,6 +38,8 @@
     };
     const localized=v=>(typeof tr==='function'?tr():tr)?String(v).replace('.',','):String(v);
     const areaLimit=v=>localized(display(v,'area'));
+    // A net value with two decimals plus a percentage may need four.
+    const targetArea=v=>localized(readable(fromMetric(Number(v),'area'),4));
     const distance=v=>localized(display(v,'length'));
     const gauge=v=>localized(display(v,'thickness'))+' '+thickness;
     const average=(a,b)=>[a,b].map(v=>imperial?distance(v):Math.round(v)).join(' × ')+' '+length;
@@ -82,7 +84,7 @@
     }
     const initial=(value,i)=>display(value,requirementTypes[i]);
     const units=text=>text.replace(/\bcm\b/g,length).replace(/m²/g,area).replace(/\bmm\b/g,thickness);
-    return {imperial,areaInput,length,area,thickness,display,areaLimit,distance,gauge,average,listed,read,write,edit,initial,units,
+    return {imperial,areaInput,length,area,thickness,display,areaLimit,targetArea,distance,gauge,average,listed,read,write,edit,initial,units,
       forget:el=>stored.delete(el),
       areaValue:v=>fromMetric(v,'area'),lengthValue:v=>fromMetric(v,'length')};
   }

@@ -138,7 +138,9 @@
   const utilities=document.createElement('details');
   utilities.className='preview-list-utilities';
   utilities.innerHTML='<summary>'+say('Share, PDF and more','Paylaş, PDF ve diğerleri')+'</summary>';
-  utilities.append(actions);
+  const sharingNote=document.createElement('small');
+  sharingNote.textContent=say('List links share lots. Preferred slabs stay private.','Liste bağlantısı lotları paylaşır. Tercih ettiğiniz plakalar gizli kalır.');
+  utilities.append(sharingNote,actions);
   share.textContent=say('Share My List','Listemi paylaş');
   actions.querySelector('#sharePresentationCollection').hidden=!navigator.share;
   compare.textContent=say('Compare','Karşılaştır');

@@ -262,6 +262,7 @@
     const fields={dimensionFilter:'',sortSelect:'recommended'};
     const keys=['minSlabLength','minSlabWidth','minSlabs','maxSlabs','minArea','maxArea','thicknessFilter','minFitArea'];
     keys.forEach((key,i)=>{fields[key]=needs?.[i]??''});
+    if(needs?.[9]){fields.minFitArea=needs[8];fields.waste=needs[9]}
     const category=lot.materialCategory||'all';
     const url=LucraCriteria.link(location.href,{fields,status:'available',category,colours:{choices:[]}},'');
     if(language==='tr')url.searchParams.set('lang','tr');

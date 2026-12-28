@@ -122,6 +122,27 @@
     }
     for (const [alias,name] of Object.entries(options.colourAliases || {})) register('colour',name,alias);
     for (const name of options.finishes || []) register('finish',name,...words(name));
+    // Parse verified traits separately from names. Register even unassigned
+    // traits so a request for an unverified pattern cannot silently disappear.
+    for (const [name,translation] of Object.entries(options.visualLabels||{}))
+      if (options.accents.includes(name)) register('colour',name,name,translation);
+    for(const [name,...terms] of [
+      ['Fine veins','fine veining','fine vein','thin veins','ince damarlı','ince damar'],
+      ['Bold veins','bold veining','bold vein','thick veins','kalın damarlı','kalın damar'],
+      ['Brecciated','breccia pattern','breşik'],['Cloudy','clouded','bulutlu'],
+      ['Linear','striped','çizgisel'],['Uniform','homogeneous','homojen']
+    ]) register('pattern',name,name,...terms);
+    for(const [name,...terms] of [['Subtle','soft','delicate','hafif','silik'],['Moderate','medium','orta'],['Dramatic','striking','çarpıcı','yoğun']])
+      register('intensity',name,name,...terms);
+    for(const [key,...terms] of [
+      ['available','available','in stock','available now','stokta','mevcut'],
+      ['reserved','reserved','on hold','rezerve','ayrılmış'],['sold','sold','satıldı'],
+      ['upcoming','upcoming','yakında'],['production','in production','üretimde']
+    ])register('status',key,...terms);
+    register('same','same','same block','one block','single block','same lot','one lot','single lot','aynı blok','aynı bloktan','tek blok','tek bloktan');
+    register('role','accent','vein','veins','veined','veining','accent','accents','damar','damarlı','damarlar','damarları','damarli');
+    register('role','base','base','background','zemin','zeminli');
+    register('break','','with','featuring','ile','on','üzeri','üzerine');
     register('bookmatch','bookmatched','bookmatched','bookmatch','bookmatching','book matched');
     const maxWords = Math.max(2,...[...phrases].map(s => s.split(' ').length));
     const prefixes = new Set(entries.map(entry=>entry.code.match(/^[a-z]+/)?.[0]));
@@ -151,8 +172,20 @@
           const numericName = i>0 && entries.some(e=>e.name.includes(tokens[i-1].word+' '+word));
           if (!numericName) field={kind:'code',value:word};
         }
-        field ||= vocabulary.get(word) || {kind:'name',value:word};
-        const text = tokens.slice(i,i+length).map(t=>t.raw).join(' ');
+        const filler=/^(?:i|we|need|want|would|like|looking|show|me|please|find|search|of|for|a|an|the|my|from|each|at|least|minimum|min|and|or|in|only|slabs?|bathrooms?|kitchens?|countertops?|project|light|colored|coloured|colour|color|by|bana|goster|gosterin|istiyorum|ariyorum|lazim|icin|en|az|her|biri|ve|veya|renkli|acik|banyo|mutfak|plakalar?|adet|bloktan|olan)$/;
+        if(!field && !vocabulary.has(word) && filler.test(word) && !phrases.has(word)) {i++;continue}
+        // A modifier can be separated from "veins" by the accent shade.
+        // Resolve trade names first so Golden Roots remains a name.
+        if(!field && word==='golden' && vocabulary.get(next)?.value==='accent')
+          field={kind:'colour',value:'Gold'};
+        if(!field && ['fine','thin','bold','thick','ince','kalin'].includes(word) &&
+            (vocabulary.get(next)?.kind==='colour'||next==='golden') && vocabulary.get(tokens[i+2]?.word)?.value==='accent')
+          field={kind:'pattern',value:['fine','thin','ince'].includes(word)?'Fine veins':'Bold veins'};
+        const singular=word.endsWith('s')?word.slice(0,-1):word;
+        field ||= vocabulary.get(word) || vocabulary.get(singular) || {kind:'name',value:word};
+        let text = tokens.slice(i,i+length).map(t=>t.raw).join(' ');
+        if(field.kind==='pattern' && length===1 && field.value.endsWith(' veins'))
+          text=['ince','kalin'].includes(word)?options.visualLabels?.[field.value]||field.value:field.value;
         const previous=parts.at(-1);
         if (field.kind==='name' && previous?.kind==='name') {
           previous.text += ' '+text;
@@ -160,17 +193,68 @@
         } else parts.push({...field,text});
         i+=length;
       }
-      return parts;
+      let previous=[],nextRole='';
+      for(const p of parts){
+        if(p.kind==='role'){
+          if(previous.length)for(const colour of previous)colour.role=p.value;
+          else nextRole=p.value;
+          previous=[];
+        }else if(p.kind==='colour'){
+          if(nextRole)p.role=nextRole;
+          previous.push(p);
+        }else if(p.kind!=='intensity'){ previous=[];nextRole=''; }
+      }
+      const descriptive=parts.some(p=>['role','pattern','intensity','status','same'].includes(p.kind)) ||
+        /\b(?:show|need|want|least|minimum|en az|for|icin|light|acik|ariyorum)\b/.test(normalize(raw));
+      const meaningful=parts.filter(p=>!['role','break'].includes(p.kind));
+      // A bare shade also searches accents. A shade modifying a stone
+      // category or finish refers to its base, except accent-only shades.
+      const qualified=meaningful.some(p=>p.kind==='category'||p.kind==='finish');
+      for(const p of meaningful){
+        if(p.kind!=='colour'||p.role)continue;
+        if(descriptive || qualified){
+          p.role=options.colours?.includes(p.value)?'base':'accent';
+          p.implicit=true;
+        }
+      }
+      // Keep a partially typed name searchable. A filler-only query must not
+      // return every lot when the user has typed an incomplete name.
+      return meaningful.length||!normalize(raw)?meaningful:[{kind:'name',value:normalize(raw),text:raw}];
     }
 
+    function phrase(parts,tr=false){
+      return parts.map(p=>p.text+(p.role==='accent'?(tr?' damarlı':' veins'):p.role==='base'?(tr?' zemin':' base'):'')).join(' ');
+    }
     function match(value) {
       if (!options.facets || !normalize(value)) return literal(value);
       const parts = parse(value);
-      const colours = parts.filter(p=>p.kind==='colour').map(p=>p.value);
+      const shades=parts.filter(p=>p.kind==='colour');
+      const colours=shades.filter(p=>!p.role).map(p=>p.value);
       let result=products, groupOnly=false;
+      let unverified=[];
+      for(const role of ['accent','base']){
+        const values=shades.filter(p=>p.role===role).map(p=>p.value);
+        if(role==='base' && values.length && shades.every(p=>p.implicit)){
+          const cues=new Set(values.map(normalize));
+          unverified=result.filter(p=>!p.baseColour && normalize(p.name).split(' ').some(word=>cues.has(word)));
+        }
+        if(values.length)result=result.filter(p=>role==='base'?values.includes(p.baseColour):p.veinColours?.some(c=>values.includes(c)));
+      }
+      const unknown=new Set(unverified);
+      result=result.concat(unverified);
       for (const part of parts) {
         const {kind,value:term}=part;
         if (kind==='colour') continue;
+        if(kind==='same'){
+          result=result.filter(p=>/[\d]/.test(p.blockNumber||p.code||''));
+          continue;
+        }
+        if(kind==='status'){
+          result=result.filter(p=>(p.sold?'sold':p.reserved?'reserved':p.inProduction?'production':p.upcoming?'upcoming':'available')===term);
+          continue;
+        }
+        if(kind==='pattern'){result=result.filter(p=>p.patternTags?.includes(term));continue}
+        if(kind==='intensity'){result=result.filter(p=>p.visualIntensity===term);continue}
         if (kind==='name' || kind==='code') {
           const found = literal(term);
           if (found.ambiguousCode) return {products:[],ambiguousCode:true,parts};
@@ -179,6 +263,11 @@
           result=result.filter(p=>allowed.has(p));
         } else if (kind==='category') result=result.filter(p=>p.materialCategory===term);
         else result=result.filter(p=>options.facets(p)[kind==='finish'?'surfaceFilter':'bookmatchFilter'].includes(term));
+      }
+      if(unknown.size){
+        const verified=result.filter(p=>!unknown.has(p));
+        if(!verified.length && result.length)return {products:[],nameMatches:result,ambiguousCode:false,groupOnly,parts};
+        result=verified;
       }
       if (colours.length) {
         // A typed color searches both roles. Keep the two tiers available to
@@ -234,10 +323,15 @@
       }
       return false;
     }
-    return { match, related, parse, protectedTerm };
+    return { match, related, parse, protectedTerm, phrase };
   }
 
-  const api = { label, createIndex, matchesColours, compareColours };
+  function visualMatch(lot,filters){
+    return (!filters.accents?.length||filters.accents.some(v=>lot.veinColours?.includes(v))) &&
+      (!filters.patterns?.length||filters.patterns.some(v=>lot.patternTags?.includes(v))) &&
+      (!filters.intensities?.length||filters.intensities.includes(lot.visualIntensity));
+  }
+  const api = { visualMatch, label, createIndex, matchesColours, compareColours };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LucraInventorySearch = api;
 })(typeof window !== 'undefined' ? window : this);

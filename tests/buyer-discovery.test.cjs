@@ -42,7 +42,8 @@ test('typed colors include accents after base matches without duplicates',()=>{
     assert.deepEqual(result.products,[dolomite,black]);
     assert.deepEqual([...result.accentMatches],[black]);
   }
-  assert.deepEqual(index.match('white marble polished').products,[black]);
+  assert.deepEqual(index.match('white marble polished').products,[]);
+  assert.deepEqual(index.match('marble polished with white veins').products,[black]);
   assert.deepEqual(index.match('K4987 beyaz').products,[black]);
   assert.deepEqual(index.match('white honed').products,[]);
   assert.deepEqual(index.match('white black').products,[black,dolomite]);

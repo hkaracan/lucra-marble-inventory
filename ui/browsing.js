@@ -154,10 +154,9 @@
   grid.addEventListener('catalogue-rendered',()=>{
     availableShortcut.setAttribute('aria-pressed',String(currentFilter==='available'));
   });
-  // The drawer owns removals. Keep the shared staff and Classic helpers intact.
-  renderActiveFilterChips=()=>{ $('#activeFilterChips').hidden=true; };
 
-  const controlIds = ['searchInput', 'sortSelect', 'minFitArea', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', 'packingFilter', 'mediaFilter', ...Object.keys(catalogueFacetFields)];
+
+  const controlIds = ['searchInput', 'sortSelect', 'waste', 'minFitArea', 'minArea', 'maxArea', 'minSlabs', 'maxSlabs', 'dimensionFilter', 'packingFilter', 'mediaFilter', ...Object.keys(catalogueFacetFields)];
   const browsingKey=window.LucraProjects?.keys.browsing||'lucraResponsiveBrowsing';
   const saved = read(browsingKey, {});
   let restored = false;

@@ -379,10 +379,10 @@ async function filters(b,engine,w){
     await p.reload();await p.waitForSelector('.card');
     assert.equal(all,await nCards(p));await badge(p,0);
     assert.doesNotMatch(await p.innerText('#productGrid'),/bookmatch/i);
-    for(const [q,result] of [['K 6136',['K6136']],['white dolomite',['K4210']],['grey marble honed',['K5080','K5567','K6136']],['gray marble honed',['K5080','K5567','K6136']],['onyx',['K3653']],['traonyx',['K6210']]]){
+    for(const [q,result] of [['K 6136',['K6136']],['white dolomite',['K4210']],['grey marble honed',['K5080','K6136']],['gray marble honed',['K5080','K6136']],['onyx',['K3653']],['traonyx',['K6210']]]){
       await type(p,q);
       const found=await codes(p);
-      if(q.endsWith('marble honed'))assert.equal(found.at(-1),'K5567','grey veins follow base matches');
+      if(q.endsWith('marble honed'))assert.ok(!found.includes('K5567'),'a grey marble query requires a grey base');
       assert.deepEqual(found.sort(),result,q);
     }
     for(const [code,pair] of [['K4210','Bookmatched'],['K5301',''],['K3619','Bookmatching varies by bundle']]){

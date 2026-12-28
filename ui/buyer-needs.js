@@ -17,8 +17,18 @@
     const needs=s.requirements(parts);
     if(needs)incoming.set(id,needs);
   }
-  const applied=()=>s.requirements([...slabRequirements(),numberFilterValue(minArea),
-    numberFilterValue(maxArea),thicknessFilter.value,numberFilterValue(minFitArea)]);
+  function applied(){
+    const f=effectiveCatalogue().model.fields;
+    return s.withAllowance(['minSlabLength','minSlabWidth','minSlabs','maxSlabs','minArea','maxArea',
+      'thicknessFilter','minFitArea'].map(k=>f[k]),f.waste);
+  }
+  function allowanceSelect(percent=''){
+    const field=document.createElement('select');
+    field.setAttribute('aria-label',tr()?'Fire payı':'Waste allowance');
+    for(const n of ['',5,10,15,20])field.add(new Option(n?n+'%':tr()?'Yok':'None',n));
+    field.value=String(percent||'');
+    return field;
+  }
   const list=id=>s.requirements(saved.get(id));
   function current(id) {
     if(sharedCollectionActive && incoming.has(id) && !document.querySelector('#previewListDialog[open],.preview-comparison[open]'))return incoming.get(id);
@@ -54,30 +64,35 @@
     return parts.filter(Boolean).join(' · ');
   }
   function editor(lot,needs,onChange,plan=false){
-    const labels=tr()?['Min. uzunluk (cm)','Min. genişlik (cm)','Lot başına min. plaka','Lot başına maks. plaka','Min. lot (m²)','Maks. lot (m²)','Kalınlık (mm)','Min. uygun alan (m²)']:
-      ['Min. length (cm)','Min. width (cm)','Min. slabs per lot','Max. slabs per lot','Min. lot (m²)','Max. lot (m²)','Thickness (mm)','Min. matching area (m²)'];
+    const original=needs?.[9]?[...needs.slice(0,7),needs[8]]:needs;
+    const labels=tr()?['Min. uzunluk (cm)','Min. genişlik (cm)','Lot başına min. plaka','Lot başına maks. plaka','Min. lot (m²)','Maks. lot (m²)','Kalınlık (mm)','Net proje alanı (m²)']:
+      ['Min. length (cm)','Min. width (cm)','Min. slabs per lot','Max. slabs per lot','Min. lot (m²)','Max. lot (m²)','Thickness (mm)','Net project area (m²)'];
     const panel=document.createElement('dialog');
     panel.className='requirements-editor';
     panel.setAttribute('aria-labelledby','needsHeading');
     panel.innerHTML='<form method="dialog"><h2 id="needsHeading">'+escapeHtml(lot.name+' '+lot.code)+'</h2>'+
       '<p>'+(tr()?'Adet sınırları lottaki uygun plakalar içindir. Sipariş adedini ayrıca seçin.':'Slab limits filter matching stock in each lot. Choose your order quantity separately.')+'</p>'+
       (plan?'<p>'+(tr()?'Değişiklik bu lotun yükünü yeniden hesaplar.':'Changing requirements recalculates this lot’s bundles and resets its partial adjustments.')+'</p>':'')+
-      '<div>'+labels.map((label,i)=>'<label>'+LucraUnits.units(label)+'<input '+([2,3].includes(i)?'type="number" min="0" step="1" inputmode="numeric"':'type="text" inputmode="decimal"')+' value="'+LucraContainerDisplay.decimalText(LucraUnits.initial(needs?.[i],i))+'"></label>').join('')+'</div>'+
+      '<div>'+labels.map((label,i)=>'<label>'+LucraUnits.units(label)+'<input '+([2,3].includes(i)?'type="number" min="0" step="1" inputmode="numeric"':'type="text" inputmode="decimal"')+' value="'+LucraContainerDisplay.decimalText(LucraUnits.initial(original?.[i],i))+'"></label>').join('')+'</div>'+
       '<output aria-live="polite"></output><footer><button value="cancel" formnovalidate>'+ (tr()?'İptal':'Cancel')+'</button>'+
       '<button value="clear" formnovalidate>'+(tr()?'Kaldır':'Remove')+'</button><button value="save" class="primary">'+(tr()?'Kaydet':'Save')+'</button></footer></form>';
+    const waste=allowanceSelect(needs?.[9]);
+    const label=document.createElement('label');
+    label.append(tr()?'Fire payı':'Waste allowance',waste);
+    panel.querySelector('form>div').append(label);
     document.body.append(panel);
     const inputs=[...panel.querySelectorAll('input')];
     const stockMm=verifiedThicknessMm(lot);
     // Only explicit edits can replace a more precise, saved measurement.
     const changed=new Set();
-    const values=()=>inputs.map((input,i)=>input.type==='number' ? (input.value===''?null:Number(input.value)) : LucraUnits.edit(LucraContainerDisplay.decimalInput(input,0,Number.MAX_VALUE,[4,5,7].includes(i)),changed.has(input)?null:needs?.[i],i,stockMm));
-    const read=()=>s.requirements(values());
+    const values=()=>inputs.map((input,i)=>input.type==='number' ? (input.value===''?null:Number(input.value)) : LucraUnits.edit(LucraContainerDisplay.decimalInput(input,0,Number.MAX_VALUE,[4,5,7].includes(i)),changed.has(input)?null:original?.[i],i,stockMm));
+    const read=()=>s.withAllowance(values(),waste.value);
     const preview=()=>{
       const numbers=values();
       inputs[3].setCustomValidity('');
       for(const [a,b] of [[2,3],[4,5]])if(inputs[b].validity.valid && numbers[b]!=null && numbers[b]<numbers[a])
         inputs[b].setCustomValidity(tr()?'Üst sınırı artırın.':'Maximum must be at least the minimum.');
-      panel.querySelector('output').textContent=panel.querySelector('input:invalid')?'':report(lot,s.requirements(numbers));
+      panel.querySelector('output').textContent=panel.querySelector('input:invalid')?'':report(lot,s.withAllowance(numbers,waste.value));
     };
     panel.oninput=event=>{changed.add(event.target);preview()};
     panel.onclose=()=>{
@@ -104,5 +119,5 @@
     };
     return button;
   }
-  window.LucraNeeds={applied,current,list,remember,attach,report,editor,control,incoming};
+  window.LucraNeeds={applied,allowanceSelect,current,list,remember,attach,report,editor,control,incoming};
 })();

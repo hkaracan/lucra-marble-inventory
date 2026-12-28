@@ -8,7 +8,7 @@
   const right=String.raw`(?![\p{L}\p{N}]|[.,]\d)`;
   const expression=new RegExp(left+'('+groupedArea+'|'+number+')'+
     '(?:\\s*('+unit+')?\\s*[x×]\\s*('+number+')(?:\\s*('+unit+'))?'+
-    '|\\s*('+unit+')|\\s*(slabs?|(?:adet\\s+)?plaka(?:lar)?)|\\s*(m[²2]|sq\\.?\\s*m|metrekare|ft[²2]|sq\\.?\\s*ft))'+right,'giu');
+    '|\\s*('+unit+')|\\s*(slabs?|(?:adet\\s+)?plaka(?:lar)?|adet(?=\\s+[^,;]*\\bplaka(?:lar)?\\b))|\\s*(m[²2]|sq\\.?\\s*m|metrekare|ft[²2]|sq\\.?\\s*ft))'+right,'giu');
   const cm=(raw,u)=>Number((Number(raw.replace(',','.'))*({mm:0.1,m:100,cm:1}[u.toLowerCase()]||2.54)).toFixed(6));
   function interpret(query,protectedTerm=()=>false,defaultUnit='cm'){
     if(!query || query.length>300 || !/\d/.test(query))return null;
@@ -34,11 +34,18 @@
         if(!(x>0) || (b && !(y>0)) || (!single && !ua && !ub && Math.min(x,y)<10))return null;
         size=[Math.max(x,y),Math.min(x,y)];
       }
-      kept.push(query.slice(tail,start));
+      // Strip only modifiers attached to a parsed measure. Keep "same
+      // block" and protected trade names as part of the editable query.
+      kept.push(query.slice(tail,start)
+        .replace(/\b(?:(?:each\s+)?(?:at least|minimum|min\.?|en az)|each)\s*$/iu,'')
+        .replace(/^\s*(?:i need|we need|show me|bana)\s*$/iu,''));
       tail=end;
     }
     if(!tail)return null;
-    const rest=[...kept,query.slice(tail)].join(' ').replace(/\s+/g,' ').trim().replace(/^[,;]\s*|\s*[,;]$/g,'');
+    let rest=[...kept,query.slice(tail)].join(' ')
+      .replace(/^\s*of\s+/iu,'').replace(/\s*[,;]+(?:\s*[,;]+)*\s*/g,' ').replace(/\s+/g,' ').trim().replace(/^[,;\s]+|[,;\s]+$/g,'');
+    if(count && /\badet\b/iu.test(query))rest=rest.replace(/\s*\bplaka(?:lar)?$/iu,'');
+    if(/^(?:(?:at least|minimum|min\.?|en az|each|and|ve|of|i need|show me|please|from)\s*)+$/iu.test(rest))rest='';
     const fields={};
     if(size){
       fields.minSlabLength=String(size[0]);
@@ -54,7 +61,8 @@
   const numbers={length:'minSlabLength',width:'minSlabWidth',min:'minSlabs',max:'maxSlabs',area:'minArea',limit:'maxArea',matching:'minFitArea'};
   const facets={sort:'sortSelect',finish:'surfaceFilter',thickness:'thicknessFilter',
     pattern:'patternFilter',intensity:'intensityFilter',packing:'packingFilter',media:'mediaFilter'};
-  const keys=['results','q','material','stock','colors','veins','size',...Object.keys(numbers),...Object.keys(facets)];
+  const visual=['accents','patterns','intensities'];
+  const keys=['waste',...visual,'results','q','material','stock','colors','veins','size',...Object.keys(numbers),...Object.keys(facets)];
   const sensitive=q=>q.length>180 || /[@\p{Cc}]|(?:https?:|www\.)|(?:\d[\s()+.-]*){8,}/iu.test(q);
   const listed=s=>s.length<=60 && !sensitive(s) && /^[\d\s.,×xXcCmM]+(?:in)?$/i.test(s) && /\d/.test(s);
   function link(base,{fields:f,category,status,colours},query){
@@ -67,6 +75,8 @@
     if(status!=='all')set('stock',status);
     set('colors',colours.choices.join(','));
     if(colours.veins)set('veins','1');
+    for(const k of visual)if(colours[k]?.length)set(k,colours[k].join(','));
+    if(+f.minFitArea && +f.waste)set('waste',f.waste);
     for(const [k,id] of Object.entries(numbers)){
       if(f[id]!=null&&f[id]!=='')set(k,String(Number(f[id])));
     }
@@ -98,7 +108,16 @@
       }else if(!allowed[id].includes(value))return null;
       fields[id]=value;
     }
-    return {query,fields,category,status,colours:{choices:[...new Set(choices)],veins:params.has('veins')}};
+    const colours={choices:[...new Set(choices)],veins:params.has('veins')};
+    for(const k of visual){
+      if(!params.has(k))continue;
+      const values=params.get(k).split(',');
+      if(!allowed[k] || values.length>allowed[k].length || values.some(v=>!allowed[k].includes(v)))return null;
+      colours[k]=[...new Set(values)];
+    }
+    if(params.has('waste') && (!/^(5|10|15|20)$/.test(params.get('waste'))||!(+fields.minFitArea>0)))return null;
+    if(params.has('waste')||allowed.waste)fields.waste=params.get('waste')||'';
+    return {query,fields,category,status,colours};
   }
   const api={interpret,sensitive,link,read,clean};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;

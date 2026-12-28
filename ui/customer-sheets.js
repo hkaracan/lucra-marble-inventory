@@ -14,15 +14,6 @@
     url.hash='bundle-'+encodeURIComponent(productKey(lot));
     return url.href;
   }
-  function loadQR(){
-    if(window.qrcode)return Promise.resolve();
-    return new Promise(resolve=>{
-      const script=document.createElement('script');
-      script.src='ui/vendor/qrcode.js';
-      script.onload=script.onerror=resolve;
-      document.head.append(script);
-    });
-  }
   function qr(url){
     if(!window.qrcode)return '';
     const code=window.qrcode(0,'M');

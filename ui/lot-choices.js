@@ -125,7 +125,7 @@
         }
       }
       const shortfall=Math.max(0,Number((target-total).toFixed(10)));
-      result.push({family,finish,target,total,shortfall,rows:chosen,needs:perLot});
+      result.push({family,finish,target,total,shortfall,rows:chosen,needs:perLot,...(needs[9]?{allowance:sizing.allowance(needs[8],needs[9])}:{})});
     }
     return result.sort((a,b)=>a.shortfall-b.shortfall || a.rows.length-b.rows.length ||
       a.total-b.total || a.family.localeCompare(b.family));

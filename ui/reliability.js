@@ -131,13 +131,6 @@ function previewSavedChanges(records, inventory) {
   };
   watchCopy(bundleShare, bundleFeedback, say('Lot details and public link copied.','Lot bilgileri ve bağlantı kopyalandı.'));
   watchCopy($('#copyLink'), bundleFeedback, say('Lot page link copied.','Lot bağlantısı kopyalandı.'));
-  // Capture the button before awaiting clipboard access; DOM event.currentTarget
-  // is cleared after dispatch in the original async copy handler.
-  $('#copyLink').addEventListener('click', async event => {
-    event.stopImmediatePropagation();
-    const button = event.currentTarget;
-    if (currentProduct) await copyText(customerProductUrl(currentProduct), button, say('Link copied','Bağlantı kopyalandı'));
-  }, true);
   watchCopy($('#sharePresentationCollection'), listFeedback, say('List link copied.','Liste bağlantısı kopyalandı.'));
   watchCopy($('#copyPresentationCollectionSummary'), listFeedback, say('List summary copied.','Liste özeti kopyalandı.'));
   watchCopy(shareList, listFeedback, say('List link copied.','Liste bağlantısı kopyalandı.'));

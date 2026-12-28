@@ -51,12 +51,8 @@ async function searches(browser,engine) {
       if(filters.availableOnly)await p.click('[data-filter="available"]');
       await applyFilters(p);
     }
-    // The reference predates automatic accent matching. Ceppo Beige has grey veins.
-    if(query==='grey marble honed'){
-      const ordered=await orderedCodes(p);
-      assert.deepEqual(ordered.slice(0,expectedCodes.length).sort(),expectedCodes.slice().sort());
-      assert.deepEqual(ordered.slice(expectedCodes.length),['K5567']);
-    }else assert.deepEqual(await codes(p),expectedCodes.slice().sort(),JSON.stringify({query,filters}));
+    // A color qualified by a material requires a matching base.
+    assert.deepEqual(await codes(p),expectedCodes.slice().sort(),JSON.stringify({query,filters}));
   }
   assert.match(await p.innerText('#emptySearchDetail'),/conflict/i);
   await p.click('#relatedMaterials button');
@@ -68,7 +64,7 @@ async function searches(browser,engine) {
   await input.blur();
   assert.match(await p.innerText('#emptySearchDetail'),/conflict/i);
   await p.locator('#relatedMaterials button').last().click();
-  assert.equal(await input.inputValue(),'grey honed');
+  assert.equal(await input.inputValue(),'grey base honed');
   assert.equal(await p.inputValue('#materialFilter'),'dolomite');
   await resetChoices(p);
   await p.click('#advancedFiltersToggle');
@@ -142,7 +138,7 @@ async function compactHeader(browser,engine,width) {
   assert.equal(await p.isVisible('#advancedFilters'),false);
   assert.equal(await p.isVisible('#colourOptions'),false);
   assert.equal(await p.isVisible('[data-material="other"]'),false);
-  assert.match(await input.getAttribute('placeholder'),/Stone, (color, )?block or size/);
+  assert.match(await input.getAttribute('placeholder'),/White with gold veins|Stone, block or size/);
   await input.focus();
   assert.match(await input.getAttribute('placeholder'),/300×180 10 slabs/);
   await input.blur();
@@ -165,7 +161,7 @@ async function compactHeader(browser,engine,width) {
   await applyFilters(p);
   await checkSize(p,engine+'-'+width+'-travertine');
   assert.equal(await p.isVisible('#materialStrip'),true);
-  assert.equal(await p.isVisible('#activeFilterChips'),false);
+  assert.equal(await p.isVisible('#activeFilterChips [data-clear-filter="term-0"]'),true);
   assert.deepEqual(await codes(p),visible);
   await p.click('.preview-search-clear');
   await input.blur();
@@ -380,8 +376,16 @@ async function realStock(browser,engine) {
   assert.ok(summary.includes('#bundle-drive-'+(lot.stableFolderId||lot.folderId)));
   assert.ok(!summary.includes('photo='));
   await l.click('#galleryMoreActions summary');
-  const qr=new URL(await l.getAttribute('#bundleQrPanel img','src'));
-  assert.ok(summary.includes(qr.searchParams.get('data')));
+  const href=await l.getAttribute('#bundleQrPanel a','href');
+  assert.ok(summary.includes(href));
+  const qr=await l.getAttribute('#bundleQrPanel img','src');
+  assert.match(qr,/^data:image\/svg\+xml;charset=utf-8,/);
+  const expectedSvg=await l.evaluate(url=>{
+    const code=window.qrcode(0,'M');
+    code.addData(url);code.make();
+    return code.createSvgTag(4,16);
+  },href);
+  assert.equal(decodeURIComponent(qr.slice(qr.indexOf(',')+1)),expectedSvg);
   await l.evaluate(()=>{window.print=()=>{window.printed=document.querySelector('#printSheet').textContent;window.dispatchEvent(new Event('afterprint'))}});
   await l.click('#printProduct');
   await l.waitForFunction(()=>window.printed?.includes('K6136'));
@@ -390,8 +394,7 @@ async function realStock(browser,engine) {
   console.log(engine,'legacy code link, fullscreen Escape, whole-lot sharing, QR and print markup');
   const classic=await open(browser,1280,800,'classic.html',fixture);
   await classic.page.fill('#searchInput','grey marble honed');
-  assert.deepEqual(await codes(classic.page),['K5080','K5567','K6136']);
-  assert.equal((await orderedCodes(classic.page)).at(-1),'K5567');
+  assert.deepEqual(await codes(classic.page),['K5080','K6136']);
   await classic.page.locator('.card-product-link').first().click();
   assert.ok(await classic.page.isVisible('#gallerySave'));
   await dismiss(classic.page,'#productDialog');
