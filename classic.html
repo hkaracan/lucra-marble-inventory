@@ -22,14 +22,20 @@
   <link rel="manifest" href="site.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="ui/layout-choice.js?v=6d06cbcdc9ea"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=ux-13" />
+  <link rel="stylesheet" href="styles.css?v=b38cd1707ba4" />
   <link rel="stylesheet" href="ui/inventory-statistics.css?v=ux-1">
-  <link rel="stylesheet" href="ui/container-builder.css?v=controls-21">
-<script src="ui/layout-choice.js?v=ux-13"></script>
-  <link rel="stylesheet" href="ui/product-gallery.css?v=ux-8">
-  <link rel="stylesheet" href="ui/lot-tags.css?v=61d188cac546">
-  <link rel="stylesheet" href="ui/container-summary.css?v=controls-21">
+  <link rel="stylesheet" href="ui/container-builder.css?v=acb56123b2d9">
+  <link rel="stylesheet" href="ui/product-gallery.css?v=67acddaa6527">
+  <link rel="stylesheet" href="ui/lot-tags.css?v=36d97bcb8576">
+  <link rel="stylesheet" href="ui/container-summary.css?v=4925d3cd077b">
+  <link rel="stylesheet" href="ui/buyer.css?v=8312dc4e6934">
+  <link rel="stylesheet" href="ui/requirements.css?v=dd410ee0c26d">
+  <link rel="stylesheet" href="ui/buyer-review.css?v=6c04fcaec8e0">
+  <link rel="stylesheet" href="ui/buyer-documents.css?v=ec56eccbb15d">
+  <link rel="stylesheet" href="ui/area-offers.css?v=12140a77d90c">
+  <link rel="stylesheet" href="ui/measurements.css?v=86599c7f9e16">
 </head>
 <body data-layout="classic">
   <a class="skip-link" href="#catalog" data-i18n="skipToCatalogue">Skip to catalogue</a>
@@ -64,6 +70,7 @@
           <h2 id="catalogTitle" data-i18n="slabInventory">Slab inventory</h2>
         </div>
         <div class="catalog-head-tools">
+          <select id="buyerUnits" aria-label="Measurement units" hidden><option value="metric">Metric · cm / m²</option><option value="imperial">Imperial · in / ft²</option></select>
           <p class="result-count" id="resultCount"></p>
           <div class="catalog-view" id="catalogView" role="group" aria-labelledby="catalogViewLabel">
             <span id="catalogViewLabel" data-i18n="catalogView">Cards per row</span>
@@ -81,7 +88,7 @@
 
       <div class="controls">
           <label class="search" for="searchInput">
-          <span aria-hidden="true">⌕</span><span class="sr-only" id="searchLabel" data-i18n="searchLabel">Search material or block number</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span class="sr-only" id="searchLabel" data-i18n="searchLabel">Search material or block number</span>
           <input id="searchInput" type="search" aria-labelledby="searchLabel" placeholder="Material or block number" data-i18n-placeholder="searchPlaceholder" autocomplete="off" />
         </label>
         <div class="filters" id="inventoryFilters" role="group" aria-labelledby="inventoryFiltersLabel">
@@ -95,6 +102,7 @@
           <button class="filter" data-filter="recent" data-i18n="recentlyAdded" type="button" aria-pressed="false">Recently added</button>
         </div>
       </div>
+      <div class="colour-line"><div id="colourRow" role="group" aria-label="Base colors" hidden></div></div>
       <p class="catalogue-freshness-public" id="publicCatalogueFreshness" role="status" aria-live="polite" hidden></p>
       <dl class="catalogue-stock-snapshot" id="catalogueStockSnapshot" hidden>
         <div><dt data-i18n="listedLots">Slab lots</dt><dd data-stock="bundles"></dd></div>
@@ -105,15 +113,17 @@
       <button id="advancedFiltersToggle" class="advanced-filters-toggle" type="button" aria-expanded="false"><span data-i18n="moreFilters">More filters</span><span aria-hidden="true">⌄</span></button>
       <div class="advanced-filters" id="advancedFilters" aria-label="More inventory filters">
         <label><span data-i18n="sort">Sort</span> <select id="sortSelect"><option value="recommended" data-i18n="recommendedSort">Recommended</option><option value="name" data-i18n="name">Name</option><option value="newest" data-i18n="newest">New to old</option><option value="oldest" data-i18n="oldest">Old to new</option><option value="slabs" data-i18n="mostSlabs">Most slabs</option><option value="area" data-i18n="largestArea">Largest area</option></select></label>
+        <label class="fit-area-field"><span data-i18n="minFitArea">Min matching area (m²)</span><input id="minFitArea" inputmode="decimal" type="number" min="0" step="0.01" placeholder="0" aria-describedby="fitAreaHint" /></label>
         <label><span data-i18n="minArea">Min m²</span> <input id="minArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" /></label>
         <label><span data-i18n="maxArea">Max m²</span> <input id="maxArea" type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" /></label>
         <label><span data-i18n="minSlabs">Min slabs</span> <input id="minSlabs" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /></label>
         <label><span data-i18n="maxSlabs">Max slabs</span> <input id="maxSlabs" type="number" min="0" step="1" inputmode="numeric" placeholder="—" /></label>
         <label><span data-i18n="size">Size</span> <input id="dimensionFilter" type="search" data-i18n-placeholder="sizePlaceholder" placeholder="e.g. 190 × 290" /></label>
         <label><span data-i18n="surfaceFilter">Surface</span> <select id="surfaceFilter"><option value="all" data-i18n="allSurfaces">All surfaces</option></select></label>
-        <label hidden><span data-i18n="bookmatchFilter">Bookmatching</span> <select id="bookmatchFilter"><option value="all" data-i18n="allBookmatching">All lots</option><option value="bookmatched" data-i18n="bookmatchedOnly">Bookmatched</option></select></label>
         <label hidden><span data-i18n="thicknessFilter">Thickness</span> <select id="thicknessFilter"><option value="all" data-i18n="allThicknesses">All thicknesses</option></select></label>
-        <label hidden><span data-i18n="colourFilter">Colour</span> <select id="colourFilter"><option value="all" data-i18n="allColours">All colours</option></select></label>
+        <label class="vein-option" hidden><input id="includeVeins" type="checkbox"><span data-i18n="veins">Include accents in swatch filters</span></label>
+        <div id="extraColours" role="group" aria-label="More colors" hidden></div>
+        <label class="legacy-colour" hidden><span data-i18n="colourFilter">Colour</span> <select id="colourFilter"><option value="all" data-i18n="allColours">All colours</option></select></label>
         <label hidden><span data-i18n="patternFilter">Pattern</span> <select id="patternFilter"><option value="all" data-i18n="allPatterns">All patterns</option></select></label>
         <label hidden><span data-i18n="intensityFilter">Visual intensity</span> <select id="intensityFilter"><option value="all" data-i18n="allIntensities">All intensities</option></select></label>
         <label><span data-i18n="packing">Packing</span> <select id="packingFilter"><option value="all" data-i18n="allData">All data</option><option value="connected" data-i18n="connected">Connected</option><option value="partial" data-i18n="fileFound">File found</option><option value="missing" data-i18n="missing">Missing</option></select></label>
@@ -241,6 +251,7 @@
         </div>
       </section>
 
+      <p class="name-match-notice" id="nameMatchNotice" role="status" hidden></p>
       <div class="grid" id="productGrid"></div>
       <div class="empty" id="emptyState" hidden>
         <p id="emptySearchTitle" data-i18n="noMatchingBundles">No matching lots</p>
@@ -248,13 +259,8 @@
         <div id="relatedMaterials" class="related-materials" hidden></div>
         <div id="emptySearchActions" class="empty-search-actions">
           <button id="emptyClearFilters" type="button" class="secondary" data-i18n="clearFilters">Clear filters</button>
-          <a id="emptySearchHelp" class="secondary" data-i18n="searchHelp">Request help finding this material</a>
-        </div>
-        <section class="contact-help">
-          <h3 data-i18n="contactHelpTitle">Can’t find what you’re looking for?</h3>
-          <p class="contact-help-copy" data-i18n="contactHelpCopy">Send us a reference photo or tell us about your project. Our team can help you find suitable materials.</p>
           <a id="emptyContactSales" class="primary" data-i18n="contactSales">Contact Sales</a>
-        </section>
+        </div>
       </div>
       <section id="inventoryContactHelp" class="contact-help">
         <h3 data-i18n="contactHelpTitle">Can’t find what you’re looking for?</h3>
@@ -270,6 +276,13 @@
     <span>Inventory preview · September 2026</span>
   </footer>
 
+  <dialog id="missingLot" aria-labelledby="missingTitle">
+    <h2 id="missingTitle">This lot is no longer listed</h2>
+    <p></p><div class="missing-options"></div>
+    <button type="button" class="primary" id="askMissing">Ask on WhatsApp</button>
+    <button type="button" class="secondary" id="copyMissing">Copy question</button>
+    <form method="dialog"><button class="quiet-button">Browse inventory</button></form>
+  </dialog>
   <dialog id="productDialog" aria-labelledby="dialogName" aria-describedby="galleryCount">
     <div class="dialog-shell">
       <button class="dialog-close" id="dialogClose" type="button" aria-label="Close gallery">×</button>
@@ -283,6 +296,8 @@
             <button class="gallery-tool" id="galleryZoom" type="button" aria-keyshortcuts="Z">＋ Zoom</button>
             <button class="gallery-tool" id="galleryExpand" type="button" aria-pressed="false" aria-keyshortcuts="F">⤢ Fullscreen</button>
           </div>
+          <button id="sharePhoto" type="button" data-i18n="photoShare" hidden>Share this photo</button>
+          <p id="referenceNotice" role="status" hidden></p>
           <div id="photoPicker"></div><div class="gallery-count" id="galleryCount" role="status" aria-live="polite"></div>
           <p class="gallery-hint" id="galleryHint" role="status" aria-live="polite" hidden></p>
           <span class="gallery-loading-label" id="galleryLoadingLabel" role="status" aria-live="polite" hidden data-i18n="imageLoading">Loading image…</span>
@@ -307,9 +322,15 @@
           <div><dt data-i18n="averageSize">Average dimensions</dt><dd id="dialogSize"></dd></div>
           <div><dt data-i18n="gallerySurfaceFinish">Surface finish</dt><dd id="dialogSurface"></dd></div>
           <div id="dialogThicknessRow" hidden><dt data-i18n="thicknessFilter">Thickness</dt><dd id="dialogThickness"></dd></div>
-          <div><dt data-i18n="approxWeight">Est. weight</dt><dd id="dialogWeight"></dd></div>
+          <div><dt data-i18n="approxWeight">Est. weight</dt><dd id="dialogWeight"></dd><dd id="weightModel"></dd></div>
         </dl>
+        <p id="fitSummary" class="fit-label" hidden></p>
+        <details id="fittingSizes" hidden><summary data-i18n="sizeBreakdown">Sizes and slab quantities</summary><ul></ul></details>
+        <details id="technicalDetails"><summary></summary>
+          <dl><div id="dialogPairing" hidden><dt>Pairing</dt><dd></dd></div></dl>
         <ul id="dialogVisualTags" class="visual-tags" aria-label="Visual characteristics" hidden></ul>
+          <a id="buyerPacking" target="_blank" rel="noopener" hidden></a>
+        </details>
         <p id="galleryPhotoCoverage" class="gallery-photo-coverage" hidden></p>
         <div class="dialog-actions enquiry-actions">
           <button id="requestQuote" class="primary" type="button" data-i18n="requestQuote">Request a quote</button>
@@ -324,6 +345,7 @@
           <details id="galleryMoreActions" class="preview-more-actions">
             <summary data-i18n="galleryMoreActions">More actions</summary>
             <div class="dialog-actions">
+              <button id="copyQuestion" class="secondary" type="button" data-i18n="copyQuestion">Copy WhatsApp question</button>
               <button id="copyLink" class="primary" type="button" data-i18n="copyLink">Copy lot link</button>
               <a id="openProductLink" class="secondary" target="_blank" rel="noopener noreferrer" data-i18n="openLink">Open link</a>
               <button id="printProduct" class="secondary" type="button" data-i18n="printSheet">Print lot sheet</button>
@@ -391,28 +413,42 @@
         <div class="dialog-actions quote-actions">
           <button id="emailShortlistQuote" class="primary" type="submit" data-i18n="quoteEmailDraft">Open email draft</button>
           <button id="whatsappShortlistQuote" class="secondary" type="submit" data-i18n="quoteWhatsAppDraft">Open WhatsApp draft</button>
+          <button id="copyQuoteDraft" type="button" class="quiet-button">Copy draft</button>
           <button id="closeShortlistQuote" class="quiet-button" type="button" data-i18n="cancel">Cancel</button>
         </div>
       </form>
     </div>
   </dialog>
 
-  <script src="ui/sizing.js?v=6f49d8278ac1"></script>
-  <script src="ui/lot-metadata.js?v=dee7d26f2312"></script>
-  <script src="ui/lot-tags.js?v=efc406bb7db1"></script>
-  <script src="ui/inventory-statistics.js?v=ux-3"></script>
-  <script src="ui/container-core.js?v=7a5a7e90bc4a"></script>
-  <script src="ui/container-display.js?v=controls-21"></script>
-  <script src="ui/container-summary.js?v=controls-21"></script>
-  <script src="ui/container-cart.js?v=53e70fbe277a"></script>
-  <script src="ui/material-search-aliases.js?v=1"></script>
-  <script src="ui/inventory-search.js?v=d4d17a24ce77"></script>
+  <script src="ui/material-categories.js?v=974b1bba41c9"></script>
+  <script src="ui/material-resolution.js?v=76bc8fde7be0"></script>
+  <script src="ui/sizing.js?v=a4a35e46ea1b"></script>
+  <script src="ui/lot-metadata.js?v=eb51e3208cf7"></script>
+  <script src="ui/lot-tags.js?v=7443e465c791"></script>
+  <script src="ui/catalogue-photos.js?v=03d6e35dbe07"></script>
+  <script src="ui/inventory-statistics.js?v=db9423f4c0d8"></script>
+  <script src="ui/container-core.js?v=36d97fcec336"></script>
+  <script src="ui/container-display.js?v=a75a0af4fcc5"></script>
+  <script src="ui/container-summary.js?v=8bef0596be11"></script>
+  <script src="ui/container-cart.js?v=b9b3d8c36251"></script>
+  <script src="ui/material-search-aliases.js?v=a28eea5580a0"></script>
+  <script src="ui/inventory-search.js?v=0e86a0fbfd3a"></script>
   <script src="ui/sales-entry.js?v=access-24"></script>
-  <script src="app.js?v=36d463798521"></script>
-  <script src="ui/container-selection.js?v=1"></script>
-  <script src="ui/container-links.js?v=quote-20"></script>
-  <script src="ui/container-quote.js?v=quote-20"></script>
-  <script src="ui/container-builder.js?v=c93ad759f12a"></script>
-  <script src="ui/container-list.js?v=3dac2eda2b2d"></script>
+  <script src="ui/measurements.js?v=a366b0048254"></script>
+  <script src="ui/buyer-needs.js?v=ab585e538fae"></script>
+  <script src="ui/bundle-review.js?v=45212a4d2921"></script>
+  <script src="app.js?v=e81b45a0c3bc"></script>
+  <script src="ui/lot-choices.js?v=8d1a5671f778"></script>
+  <script src="ui/slab-preview.js?v=fbdb5971641b"></script>
+  <script src="ui/quote-stock.js?v=b261cb2d451c"></script>
+  <script src="ui/customer-sheets.js?v=08b334ef9354"></script>
+  <script src="ui/categories.js?v=d7bf31f6aae2"></script>
+  <script src="ui/area-offers.js?v=b198a99e7625"></script>
+  <script src="ui/slab-filters.js?v=8e079b6a123d"></script>
+  <script src="ui/container-selection.js?v=43a295fbee49"></script>
+  <script src="ui/container-links.js?v=32a16085f8e7"></script>
+  <script src="ui/container-quote.js?v=499ab5d29da0"></script>
+  <script src="ui/container-builder.js?v=ffd960dd3e34"></script>
+  <script src="ui/container-list.js?v=83e138a3bc08"></script>
 </body>
 </html>
