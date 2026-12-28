@@ -51,8 +51,8 @@ Object.assign(translations.en,{slabPhotos:'slab photos',referencePhoto:'referenc
 Object.assign(translations.tr,{slabPhotos:'plaka fotoğrafı',referencePhoto:'referans fotoğrafı',referencePhotos:'referans fotoğrafı',areaListedSuffix:'kayıtlı',areaUnavailable:'Alan belirtilmemiş',areaCoverage:'{lots} lotun {known} tanesi için alan bilgisi var.'});
 Object.assign(translations.en,{photo:'Photo',of:'of',previousPhoto:'Previous photo',nextPhoto:'Next photo',previousSlab:'Previous slab',nextSlab:'Next slab'});
 Object.assign(translations.tr,{photo:'Fotoğraf',of:'/',previousPhoto:'Önceki fotoğraf',nextPhoto:'Sonraki fotoğraf'});
-Object.assign(translations.en,{retryImage:'Retry image',retryingImage:'Retrying image…',imageLoading:'Loading image…',imageUnavailable:'This image is unavailable from the public Drive folder.',imageUnavailableShort:'Photo unavailable',viewSlab:'View slab',viewAdditional:'View additional image'});
-Object.assign(translations.tr,{retryImage:'Fotoğrafı yeniden dene',retryingImage:'Fotoğraf yeniden deneniyor…',imageLoading:'Fotoğraf yükleniyor…',imageUnavailable:'Bu fotoğraf herkese açık Drive klasöründen alınamıyor.',imageUnavailableShort:'Fotoğraf kullanılamıyor',viewSlab:'Plakayı görüntüle',viewAdditional:'Ek fotoğrafı görüntüle'});
+Object.assign(translations.en,{retryImage:'Retry image',retryingImage:'Retrying image…',imageLoading:'Loading image…',imageUnavailable:'Couldn’t load this photo.',imageUnavailableShort:'Photo unavailable',viewSlab:'View slab',viewAdditional:'View additional image'});
+Object.assign(translations.tr,{retryImage:'Fotoğrafı yeniden dene',retryingImage:'Fotoğraf yeniden deneniyor…',imageLoading:'Fotoğraf yükleniyor…',imageUnavailable:'Fotoğraf yüklenemedi.',imageUnavailableShort:'Fotoğraf kullanılamıyor',viewSlab:'Plakayı görüntüle',viewAdditional:'Ek fotoğrafı görüntüle'});
 Object.assign(translations.en,{zoom:'Zoom',resetZoom:'Reset zoom',fullscreen:'Fullscreen',exitFullscreen:'Exit fullscreen'});
 Object.assign(translations.tr,{zoom:'Yakınlaştır',resetZoom:'Yakınlaştırmayı sıfırla',fullscreen:'Tam ekran',exitFullscreen:'Tam ekrandan çık'});
 Object.assign(translations.en,{showMissingPacking:'Include lots without packing lists'});
@@ -331,6 +331,10 @@ function scheduleInventoryHealthRefresh(){
 function markPhotoVerified(productId,fileId){
   if(!productId||!fileId)return;
   const key=String(productId),verified=verifiedPhotoIdsByProduct.get(key)||new Set(),id=String(fileId);
+  if(brokenPhotoIdsByProduct.get(key)?.delete(id)){
+    photoVerification.failed--;
+    if(document.body.classList.contains('sales-mode'))scheduleInventoryHealthRefresh();
+  }
   if(verified.has(id))return;
   verified.add(id);verifiedPhotoIdsByProduct.set(key,verified);
   photoVerification.checked+=1;photoVerification.lastCheckedAt=new Date().toISOString();
@@ -1768,18 +1772,60 @@ function updateCatalogCardImage(card,product,direction){
   card.dataset.photoIndex=String(next);
   showCardPhoto(card,product,images[next],images);
 }
-function showCardPhoto(card,product,image,images){
-  const imageElement=card.querySelector('img[data-catalog-image]'),container=card.querySelector('.card-image');
-  if(!imageElement||!container)return;
+function constrainedConnection(){
+  return navigator.connection?.saveData||/(^|-)[23]g$/.test(navigator.connection?.effectiveType||'');
+}
+function preferPreview(){
+  return constrainedConnection()||matchMedia('(max-width:720px)').matches;
+}
+// Native lazy loading alone can start several screens of photos on a slow link.
+const cardObserver=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(isIntersecting&&target.isConnected&&!target.hasAttribute('src'))loadCardPhoto(target);
+  }
+},{rootMargin:constrainedConnection()?'140px 0px':'320px 0px'});
+const cardTimeouts=new WeakMap();
+function stopCardRequest(element){
+  cardObserver?.unobserve(element);
+  clearTimeout(cardTimeouts.get(element));
+}
+// Assigning a pending URL again can reuse the same stalled browser request.
+function retryPhotoUrl(src){
+  const url=new URL(src,document.baseURI);
+  url.searchParams.set('retry',Date.now());
+  return url.href;
+}
+function loadCardPhoto(element,retry=false){
+  const card=element.closest('.card'),product=cardProducts.get(card);
+  const image=product&&catalogCardImage(product);
+  if(!image?.src)return;
+  stopCardRequest(element);
+  const container=element.closest('.card-image');
   container.classList.remove('image-error','image-contained');
-  container.classList.toggle('is-loading',Boolean(image.src));
-  imageElement.classList.remove('loaded','image-failed');
-  const retry=container.querySelector('.preview-photo-retry');
-  if(retry)retry.hidden=true;
-  imageElement.dataset.photoFileId=image.fileId||'';
-  if(image.thumbSrc)imageElement.srcset=`${image.thumbSrc} 700w, ${image.src} 1400w`;
-  else imageElement.removeAttribute('srcset');
-  imageElement.src=image.thumbSrc||image.src;
+  container.classList.add('is-loading');
+  element.classList.remove('loaded','image-failed');
+  container.querySelector('.preview-photo-retry').hidden=true;
+  element.dataset.photoFileId=image.fileId||'';
+  if(!retry&&image.thumbSrc&&!preferPreview())element.srcset=`${image.thumbSrc} 700w, ${image.src} 1400w`;
+  else element.removeAttribute('srcset');
+  const url=image.thumbSrc||image.src;
+  element.src=retry?retryPhotoUrl(url):url;
+  // Offer a manual retry if the connection stalls. A late success still wins.
+  if(cardObserver)cardTimeouts.set(element,setTimeout(()=>{
+    if(element.isConnected&&!element.complete)showCardRetry(element);
+  },12000));
+}
+function showCardRetry(element){
+  const container=element.closest('.card-image');
+  container.classList.remove('is-loading');
+  container.classList.add('image-error');
+  element.classList.add('image-failed');
+  container.querySelector('.preview-photo-retry').hidden=false;
+}
+function showCardPhoto(card,product,image,images){
+  const imageElement=card.querySelector('img[data-catalog-image]');
+  if(!imageElement)return;
+  loadCardPhoto(imageElement);
   imageElement.alt=`${product.name} · ${galleryImageLabel(image)||galleryPhotoPosition(images.indexOf(image)+1,images.length)}`;
   const position=card.querySelector('.catalog-image-position');
   if(position)position.textContent=catalogImagePosition(product,image);
@@ -2077,13 +2123,14 @@ function catalogCardMarkup(p,index,columns,sizes){
   const buyer=document.body.classList.contains('mobile-preview')&&!salesUnlocked;
   const add=window.LucraContainerCart?.photo(productKey(p))||'';
   const cardPhotos=catalogCardImages(p),catalogIndex=catalogImageIndex(p,cardPhotos);
-  const image=catalogCardImage(p,cardPhotos,catalogIndex),cardSrc=image?.thumbSrc||image?.src;
+  const image=catalogCardImage(p,cardPhotos,catalogIndex);
+  const retry=language==='tr'?'Tekrar dene':'Retry photo';
   const hasCatalogNav=cardPhotos.length>1,specifications=cardSpecifications(p);
   const blockLabel=productBlockLabel(p),codeDetail=blockLabel?` · ${p.blockNumber?p.code:blockLabel}`:'';
   const code=blockLabel?p.code:'';
   const galleryLabel=`${t('openGallery')}: ${p.name}${code?' '+code:''}`;
   return `<article class="card" data-product-id="${escapeHtml(productKey(p))}">
-    <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" src="${escapeHtml(cardSrc)}" ${image.thumbSrc?`srcset="${escapeHtml(image.thumbSrc)} 700w, ${escapeHtml(image.src)} 1400w" sizes="${index<columns?'':'auto, '}${sizes}"`:''} alt="${escapeHtml(p.name)} · ${escapeHtml(galleryImageLabel(image)||t('photo'))}" loading="${index<columns?'eager':'lazy'}" fetchpriority="${index<columns?'high':'low'}" decoding="async" onload="this.classList.add('loaded');const container=this.closest('.card-image');container.classList.remove('is-loading');const ratio=this.naturalWidth/this.naturalHeight;container.classList.toggle('image-contained',ratio<1.38||ratio>1.78)" onerror="this.classList.add('image-failed');const container=this.closest('.card-image');container.classList.remove('is-loading');container.classList.add('image-error')"><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousPhoto')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(p,image))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextPhoto')} · ${p.name}`)}">›</button>`:''}
+    <div class="card-image ${image?.src?'is-loading':''}"><div class="stone-placeholder" style="--stone:${p.stone}"></div>${image?.src?`<span class="image-loading-badge">${escapeHtml(t('imageLoading'))}</span><img data-catalog-image="true" data-product-id="${escapeHtml(productKey(p))}" data-photo-file-id="${escapeHtml(image.fileId||'')}" sizes="${index<columns?'':'auto, '}${sizes}" alt="${escapeHtml(p.name)} · ${escapeHtml(galleryImageLabel(image)||t('photo'))}" loading="${index<columns?'eager':'lazy'}" fetchpriority="${index<columns?'high':'low'}" decoding="async"><button type="button" class="preview-photo-retry" hidden aria-label="${retry} · ${escapeHtml(p.name)}">${retry}</button><span class="image-error-badge">${escapeHtml(t('imageUnavailableShort'))}</span>`:''}${hasCatalogNav?`<button type="button" class="catalog-image-nav prev" data-catalog-direction="-1" aria-label="${escapeHtml(`${t('previousPhoto')} · ${p.name}`)}">‹</button><span class="catalog-image-position" aria-live="polite">${escapeHtml(catalogImagePosition(p,image))}</span><button type="button" class="catalog-image-nav next" data-catalog-direction="1" aria-label="${escapeHtml(`${t('nextPhoto')} · ${p.name}`)}">›</button>`:''}
       ${buyer?add:p.extraImageCount||p.videos?.length?`<span class="card-media-meta" role="img" aria-label="${escapeHtml([p.extraImageCount?countLabel(p.extraImageCount,'extraView','extraViews'):'',p.videos?.length?countLabel(p.videos.length,'video','videos'):''].filter(Boolean).join(' · '))}"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="${p.videos?.length?'M16 10l6-3v10l-6-3':'M6 12h6M9 9v6M6 22h13V9'}"/></svg></span>`:''}
       ${sharedCollectionActive?'':`<button type="button" class="card-collection-toggle ${selected?'selected':''}" data-product-id="${escapeHtml(productKey(p))}" aria-pressed="${selected}" aria-label="${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))} ${escapeHtml(p.name)}${escapeHtml(codeDetail)}"><span aria-hidden="true">${bookmarkIcon}</span><span>${escapeHtml(t(selected?'removeFromCollection':'addToCollection'))}</span></button>`}</div>
     <div class="card-info">
@@ -2148,7 +2195,11 @@ function renderCatalogCards(visible){
   // Remove filtered results before ordering the survivors so narrowing a search
   // never detaches the matching photos or their focused controls.
   for(const child of [...grid.children]){
-    if(next.get(child.dataset.productId)!==child)child.remove();
+    if(next.get(child.dataset.productId)!==child){
+      const image=child.querySelector('img[data-catalog-image]');
+      if(image)stopCardRequest(image);
+      child.remove();
+    }
   }
   let cursor=grid.firstElementChild;
   for(const card of next.values()){
@@ -2158,13 +2209,28 @@ function renderCatalogCards(visible){
   catalogCards=next;
   cardLanguage=language;
   cardShared=sharedCollectionActive;
+  for(const card of added){
+    const image=card.querySelector('img[data-catalog-image]');
+    if(!image)continue;
+    if(!cardObserver||image.loading==='eager')loadCardPhoto(image);
+    else cardObserver.observe(image);
+  }
   if(added.length)grid.dispatchEvent(new CustomEvent('catalogue-cards',{detail:added}));
 }
 
 for(const type of ['load','error']){
   grid.addEventListener(type,event=>{
     const image=event.target;
-    if(!image.matches?.('img[data-photo-file-id]'))return;
+    if(!image.matches?.('img[data-catalog-image]')||!image.hasAttribute('src')||!image.complete)return;
+    clearTimeout(cardTimeouts.get(image));
+    if(type==='load'){
+      const container=image.closest('.card-image'),ratio=image.naturalWidth/image.naturalHeight;
+      image.classList.add('loaded');
+      image.classList.remove('image-failed');
+      container.classList.remove('is-loading','image-error');
+      container.classList.toggle('image-contained',ratio<1.38||ratio>1.78);
+      container.querySelector('.preview-photo-retry').hidden=true;
+    }else showCardRetry(image);
     const mark=type==='load'?markPhotoVerified:markPhotoBroken;
     mark(image.dataset.productId,image.dataset.photoFileId);
     if(type==='error'||image.naturalHeight>image.naturalWidth)tryMiddleNeighbours(image);
@@ -2180,6 +2246,9 @@ grid.addEventListener('click',event=>{
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
     openProduct(card.dataset.productId);
+  }else if(button.matches('.preview-photo-retry')){
+    event.stopPropagation();
+    loadCardPhoto(card.querySelector('img[data-catalog-image]'),true);
   }else if(button.matches('.catalog-image-nav,.preview-photo-position')){
     event.preventDefault();
     event.stopPropagation();
@@ -2371,17 +2440,18 @@ function preloadGalleryNeighbors(){
   const lot=productKey(currentProduct);
   for(const offset of [1,-1]){
     const image=images[indexes[(current+offset+indexes.length)%indexes.length]];
-    if(!image?.src||galleryPreloadCache.has(image.src))continue;
+    const url=galleryImage.dataset?.resolution==='preview'&&image?.thumbSrc||image?.src;
+    if(!url||galleryPreloadCache.has(url))continue;
     const preloader=new Image();
     preloader.decoding='async';
     preloader.fetchPriority='low';
-    preloader.addEventListener('load',()=>markPhotoVerified(lot,image.fileId||image.src),{once:true});
+    preloader.addEventListener('load',()=>markPhotoVerified(lot,image.fileId||url),{once:true});
     preloader.addEventListener('error',()=>{
-      if(galleryPreloadCache.get(image.src)===preloader)galleryPreloadCache.delete(image.src);
-      markPhotoBroken(lot,image.fileId||image.src);
+      if(galleryPreloadCache.get(url)===preloader)galleryPreloadCache.delete(url);
+      markPhotoBroken(lot,image.fileId||url);
     },{once:true});
-    preloader.src=image.src;
-    galleryPreloadCache.set(image.src,preloader);
+    preloader.src=url;
+    galleryPreloadCache.set(url,preloader);
     if(galleryPreloadCache.size>4)galleryPreloadCache.delete(galleryPreloadCache.keys().next().value);
   }
 }
@@ -2523,6 +2593,7 @@ function openProduct(id){
   requestAnimationFrame(()=>{if(dialog.open&&!shortlistQuoteDialog.open)dialogCloseButton.focus({preventScroll:true})});
 }
 function updateGallery(){
+  cancelGalleryRequest();
   const selected=showingGalleryVideos?null:currentProduct.images[imageIndex];
   photoShareButton.hidden=!selected?.fileId;
   referenceNotice.hidden=true;
@@ -2537,8 +2608,7 @@ function updateGallery(){
   galleryZoomButton.hidden=!selected;
   img.hidden=!selected;
   galleryRetryButton.hidden=true;
-  galleryRetryButton.textContent=t('retryImage');
-  galleryRetryButton.setAttribute('aria-label',t('retryImage'));
+  galleryRetryButton.classList.remove('retry-detail');
   galleryHint.hidden=Boolean(selected)||showingGalleryVideos;
   galleryHint.textContent=galleryHint.hidden?'':t('noImageAvailable');
   galleryCount.hidden=!selected;
@@ -2562,21 +2632,99 @@ function updateGallery(){
   img.loading='eager';
   img.fetchPriority='high';
   img.decoding='async';
-  setGalleryLoading(true);
-  img.src=selected.src;
+  requestGalleryPhoto(selected);
 }
 galleryPrevious.addEventListener('click',()=>moveGalleryImage(-1));
 galleryNext.addEventListener('click',()=>moveGalleryImage(1));
 document.querySelector('#dialogClose').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+// Keep the selected file fixed across retries, resolution changes and late responses.
+let galleryRequest=null;
+function cancelGalleryRequest(){
+  clearTimeout(galleryRequest?.timer);
+  galleryRequest=null;
+}
+function requestGalleryPhoto(photo,{full=false,fallback=false,retry=false}={}){
+  cancelGalleryRequest();
+  const detail=full||dialog.classList.contains('gallery-focus')||galleryImage.classList.contains('zoomed');
+  const preview=photo.thumbSrc&&photo.thumbSrc!==photo.src&&(fallback||(!detail&&preferPreview()));
+  const url=preview?photo.thumbSrc:photo.src;
+  galleryImage.dataset.resolution=preview?'preview':'full';
+  galleryRetryButton.hidden=true;
+  galleryHint.hidden=true;
+  galleryImage.classList.remove('image-failed');
+  setGalleryLoading(true,t(retry?'retryingImage':'imageLoading'));
+  const request={photo,url,fallback};
+  galleryRequest=request;
+  request.timer=setTimeout(()=>{
+    if(request===galleryRequest&&!galleryImage.complete)galleryPhotoFailed(true);
+  },10000);
+  window.LucraGallery?.photoReady(null);
+  galleryImage.src=retry?retryPhotoUrl(url):url;
+}
+function showGalleryRetry(detail){
+  const label=detail?(language==='tr'?'Tam boyutu yeniden dene':'Retry full size'):t('retryImage');
+  galleryRetryButton.classList.toggle('retry-detail',detail);
+  galleryRetryButton.textContent=label;
+  galleryRetryButton.setAttribute('aria-label',label);
+  galleryRetryButton.hidden=false;
+}
+function galleryPhotoFailed(stalled=false){
+  const request=galleryRequest;
+  if(!request||!dialog.open||galleryImage.hidden)return;
+  const {photo,url}=request;
+  galleryPreloadCache.delete(url);
+  if(url===photo.src&&photo.thumbSrc&&url!==photo.thumbSrc){
+    requestGalleryPhoto(photo,{fallback:true});
+    return;
+  }
+  // A slow response may still succeed while the retry is visible.
+  if(!stalled){
+    markPhotoBroken(galleryImage.dataset.productId,photo.fileId||photo.src);
+    cancelGalleryRequest();
+  }
+  setGalleryLoading(false);
+  galleryImage.classList.add('image-failed');
+  galleryHint.hidden=false;
+  galleryHint.textContent=stalled?(language==='tr'?'Fotoğraf hâlâ yükleniyor.':'Photo is taking longer than usual.'):t('imageUnavailable');
+  showGalleryRetry(false);
+}
 function retryGalleryImage(){
-  const selected=currentProduct?.images?.[imageIndex];
-  if(showingGalleryVideos||!selected?.src)return;
-  galleryPreloadCache.delete(selected.src);galleryRetryButton.hidden=true;galleryHint.hidden=true;galleryImage.classList.remove('image-failed');setGalleryLoading(true,t('retryingImage'));galleryImage.removeAttribute('src');
-  requestAnimationFrame(()=>{if(!dialog.open||currentProduct?.images?.[imageIndex]!==selected)return;galleryImage.src=selected.src});
+  const photo=currentProduct?.images?.[imageIndex];
+  if(!dialog.open||showingGalleryVideos||!photo?.src)return;
+  const full=galleryRetryButton.classList.contains('retry-detail');
+  galleryImage.removeAttribute('src');
+  requestGalleryPhoto(photo,{full,retry:true});
+}
+function requestGalleryDetail(){
+  if(galleryImage.hidden||galleryImage.dataset.resolution!=='preview')return;
+  requestGalleryPhoto(currentProduct.images[imageIndex],{full:true});
 }
 galleryRetryButton.addEventListener('click',retryGalleryImage);
-galleryImage.addEventListener('error',()=>{if(galleryImage.hidden||!galleryImage.hasAttribute('src'))return;const image=currentProduct?.images?.[imageIndex];markPhotoBroken(currentProduct&&productKey(currentProduct),image?.fileId||image?.src);setGalleryLoading(false);galleryImage.classList.add('image-failed');galleryHint.hidden=false;galleryHint.textContent=t('imageUnavailable');galleryRetryButton.hidden=false});
+galleryImage.addEventListener('error',()=>{
+  if(galleryImage.complete&&!galleryImage.naturalWidth)galleryPhotoFailed();
+});
+galleryImage.addEventListener('load',()=>{
+  if(!galleryRequest||!galleryImage.complete||!galleryImage.naturalWidth||!dialog.open)return;
+  const {photo,fallback}=galleryRequest;
+  cancelGalleryRequest();
+  markPhotoVerified(galleryImage.dataset.productId,galleryImage.dataset.photoFileId);
+  setGalleryLoading(false);
+  galleryImage.classList.remove('image-failed');
+  galleryHint.hidden=true;
+  galleryRetryButton.hidden=true;
+  if(galleryImage.classList.contains('zoomed'))applyGalleryTransform();
+  window.LucraGallery?.photoReady(photo);
+  if(fallback)showGalleryRetry(true);
+  else preloadGalleryNeighbors();
+});
+window.addEventListener('online',()=>{
+  if(dialog.open&&!galleryRetryButton.hidden)retryGalleryImage();
+  for(const element of grid.querySelectorAll('img.image-failed[data-catalog-image]')){
+    const box=element.getBoundingClientRect();
+    if(box.bottom>0&&box.top<innerHeight)loadCardPhoto(element,true);
+  }
+});
 function galleryContainedSize(){
   const gallery=galleryImage.parentElement;
   const width=gallery?.clientWidth||0, height=gallery?.clientHeight||0;
@@ -2599,7 +2747,7 @@ function applyGalleryTransform(){
   clampGalleryPan();
   galleryImage.style.transform=galleryImage.classList.contains('zoomed')?`translate(${galleryPanX}px, ${galleryPanY}px) scale(${galleryZoomScale})`:'';
 }
-function toggleGalleryZoom(){if(galleryImage.hidden||!currentProduct?.images.length)return;const zoomed=galleryImage.classList.toggle('zoomed');if(zoomed)galleryZoomScale=1.55;else{galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55}updateGalleryZoomControl();applyGalleryTransform()}
+function toggleGalleryZoom(){if(galleryImage.hidden||!currentProduct?.images.length)return;const zoomed=galleryImage.classList.toggle('zoomed');if(zoomed){galleryZoomScale=1.55;requestGalleryDetail()}else{galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55}updateGalleryZoomControl();applyGalleryTransform()}
 galleryImage.addEventListener('dblclick',toggleGalleryZoom);
 galleryZoomButton.addEventListener('click',toggleGalleryZoom);
 galleryImage.addEventListener('dragstart',event=>event.preventDefault());
@@ -2613,7 +2761,7 @@ galleryImage.addEventListener('pointerdown',event=>{
   galleryPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
   if(galleryPointers.size>=2){
     event.preventDefault();gallerySwipeStart=null;galleryPanning=false;galleryPanStart=null;galleryImage.classList.remove('panning');
-    const distance=galleryPointerDistance(),initialScale=galleryImage.classList.contains('zoomed')?galleryZoomScale:1;galleryImage.classList.add('zoomed');galleryZoomScale=initialScale;galleryPinchStart={distance,scale:initialScale};updateGalleryZoomControl();applyGalleryTransform();galleryImage.setPointerCapture?.(event.pointerId);return;
+    const distance=galleryPointerDistance(),initialScale=galleryImage.classList.contains('zoomed')?galleryZoomScale:1;galleryImage.classList.add('zoomed');requestGalleryDetail();galleryZoomScale=initialScale;galleryPinchStart={distance,scale:initialScale};updateGalleryZoomControl();applyGalleryTransform();galleryImage.setPointerCapture?.(event.pointerId);return;
   }
   if(galleryImage.classList.contains('zoomed')){
     event.preventDefault();galleryPanning=true;galleryPanStart={x:event.clientX,y:event.clientY,panX:galleryPanX,panY:galleryPanY};galleryImage.classList.add('panning');galleryImage.setPointerCapture?.(event.pointerId);return;
@@ -2628,9 +2776,6 @@ galleryImage.addEventListener('pointermove',event=>{
   if(galleryPanning&&galleryPanStart){galleryPanX=galleryPanStart.panX+event.clientX-galleryPanStart.x;galleryPanY=galleryPanStart.panY+event.clientY-galleryPanStart.y;applyGalleryTransform();return;}
   if(gallerySwipeStart&&Math.abs(event.clientX-gallerySwipeStart.x)>10)event.preventDefault();
 });
-galleryImage.addEventListener('load',()=>{markPhotoVerified(galleryImage.dataset.productId,galleryImage.dataset.photoFileId);setGalleryLoading(false);galleryImage.classList.remove('image-failed');galleryHint.hidden=true;galleryRetryButton.hidden=true;if(galleryImage.classList.contains('zoomed'))applyGalleryTransform()});
-// Let the requested photo finish first, including when buyers skip ahead or retry.
-galleryImage.addEventListener('load',preloadGalleryNeighbors);
 window.addEventListener('resize',()=>{if(galleryImage.classList.contains('zoomed'))applyGalleryTransform()});
 function stopGalleryPan(){galleryPanning=false;galleryPanStart=null;galleryImage.classList.remove('panning')}
 function finishGalleryPointer(event){
@@ -2654,6 +2799,7 @@ function labelFullscreen(fullscreen){
 function setGalleryFullscreen(fullscreen){
   if(dialog.classList.contains('gallery-focus')===fullscreen)return;
   dialog.classList.toggle('gallery-focus',fullscreen);
+  if(fullscreen)requestGalleryDetail();
   labelFullscreen(fullscreen);
   gallerySurface.setAttribute('aria-label',`${t('galleryLabel')}: ${currentProduct?.name||''}${fullscreen?' · '+t('fullscreen'):''}`);updateGalleryZoomControl();requestAnimationFrame(()=>galleryExpandButton.focus());
 }
@@ -2662,6 +2808,7 @@ dialog.addEventListener('keydown',event=>{if(!dialog.open||event.target.matches(
 dialog.addEventListener('close',()=>{
   if(dialog.open)return;
   galleryPreloadCache.clear();
+  cancelGalleryRequest();
   galleryImage.removeAttribute('src');
   dialog.classList.remove('gallery-focus');bundleQrPanel.hidden=true;bundleQrPanel.innerHTML='';labelFullscreen(false);gallerySurface.setAttribute('aria-label',`${t('galleryLabel')}: ${currentProduct?.name||''}`);galleryPanX=0;galleryPanY=0;galleryZoomScale=1.55;galleryPointers.clear();galleryPinchStart=null;gallerySwipeStart=null;galleryImage.classList.remove('zoomed','panning');galleryImage.style.transform='';updateGalleryZoomControl();updateShareMetadata();const returnFocus=dialogReturnFocus;dialogReturnFocus=null;if(returnFocus?.isConnected&&typeof returnFocus.focus==='function')requestAnimationFrame(()=>returnFocus.focus())});
 document.querySelector('#copyLink').addEventListener('click',event=>copyText(lotReference(currentProduct,false),event.currentTarget,t('copied')));
@@ -2800,7 +2947,9 @@ function catalogueProducts(rows){
         if(salesUnlocked){
           ({data,historyData,statusData}=await fetchPublishedSnapshot());
         }else if(isGithubPages){
-          const response=await fetch(`data/catalogue.json?ts=${Date.now()}`);
+          const firstRequest=window.LucraInitialCatalogue;
+          delete window.LucraInitialCatalogue;
+          const response=await firstRequest || await fetch(`data/catalogue.json?ts=${Date.now()}`);
           if(!response.ok)throw new Error('No customer catalogue');
           data=await response.json();
         }else if(location.protocol==='file:'){

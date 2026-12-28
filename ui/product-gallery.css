@@ -196,3 +196,22 @@
 @media (max-width:1024px) and (max-height:500px) {
   #productDialog:not(.gallery-focus) .gallery { height:45svh;min-height:145px }
 }
+
+/* Never leave the previous slab visible under the new photo label. */
+.gallery.is-loading #dialogImage, #dialogImage.image-failed { opacity:0 }
+#productDialog .gallery-retry.retry-detail { top:12px;white-space:nowrap }
+#productDialog .gallery-hint:has(~ .gallery-retry:not([hidden])) {
+  top:calc(50% - 26px);width:max-content;max-width:calc(100% - 120px);padding:6px 10px;
+}
+#productDialog .gallery-retry:not(.retry-detail) { top:calc(50% + 2px) }
+@media (max-width:620px) {
+  #productDialog.gallery-focus .gallery-retry.retry-detail,
+  body:not(.mobile-preview) #productDialog .gallery-retry.retry-detail { top:66px }
+}
+@media (max-height:650px) {
+  #productDialog:not(.gallery-focus) .gallery-retry:not(.retry-detail) { top:calc(50% - 18px) }
+  #productDialog:not(.gallery-focus) .gallery-hint:has(~ .gallery-retry:not([hidden])) { top:calc(50% - 44px) }
+}
+.preview-photo-retry{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;min-height:44px;padding:10px 14px;border:1px solid #cce8ef;border-radius:16px;background:white;color:#235969;font:700 13px "DM Sans";cursor:pointer}
+.preview-photo-retry[hidden]{display:none!important}
+.card-image:has(.preview-photo-retry:not([hidden])) .image-error-badge{display:none}

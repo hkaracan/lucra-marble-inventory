@@ -99,6 +99,13 @@
         'Güncel stoktaki plakaların fotoğraflarını satış ekibine sorun.');
     return '';
   }
+  // Removing an existing choice never depends on loading its image again.
+  let displayedPhoto=null;
+  function photoReady(photo){
+    displayedPhoto=photo;
+    const image=currentProduct.images[imageIndex];
+    prefer.disabled=!reference(image)||(prefer.getAttribute('aria-pressed')!=='true'&&displayedPhoto!==image);
+  }
   function update(section){
     const lot=currentProduct, image=section==='video'?null:lot.images[imageIndex];
     const ref=reference(image), {valid,stale}=choices(lot);
@@ -107,8 +114,8 @@
     browse.querySelector('span').textContent=say('All photos','Fotoğraflar');
     $('jumpCaption').textContent=say('Jump','Git')+' ⌄';
     prefer.hidden=!image || !enabled;
-    prefer.disabled=!ref;
     const chosen=ref && valid.some(r=>r.id===ref.id);
+    prefer.disabled=!ref||(!chosen&&displayedPhoto!==image);
     const noun=ref?.slab?say('slab ','plaka ')+ref.slab:say('photo','fotoğraf');
     const action=chosen?say('Preferred','Seçildi'):say('Prefer '+noun,ref?.slab?'Plaka '+ref.slab+' seç':'Fotoğrafı seç');
     prefer.innerHTML=heart+'<span>'+escapeHtml(action)+'</span>';
@@ -162,6 +169,8 @@
   function paintHeart(button,valid){
     const ref=reference(currentProduct.images[Number(button.dataset.pick)]);
     const on=valid.some(r=>r.id===ref.id);
+    const thumb=button.parentNode.querySelector('img');
+    button.disabled=!on&&!thumb?.naturalWidth;
     button.setAttribute('aria-pressed',String(on));
     button.setAttribute('aria-label',(on?say('Remove preference · ','Tercihi kaldır · '):say('Prefer · ','Tercih et · '))+label(ref));
   }
@@ -202,8 +211,9 @@
       if(ref && canPick(currentProduct)){
         const pick=document.createElement('button');
         pick.type='button';pick.dataset.pick=i;pick.innerHTML=heart;
-        paintHeart(pick,selected.valid);
         tile.append(pick);
+        paintHeart(pick,selected.valid);
+        thumb.onload=()=>{pick.disabled=false};
       }
       fragment.append(tile);
     }
@@ -293,5 +303,5 @@
     if(dialog.open)(browse.closest('[hidden]')?$('dialogClose'):browse).focus({preventScroll:true});
   };
   dialog.addEventListener('close',()=>indexDialog.close());
-  window.LucraGallery={update,listAction,quoteOption,message,removeLots,choices};
+  window.LucraGallery={update,photoReady,listAction,quoteOption,message,removeLots,choices};
 })();

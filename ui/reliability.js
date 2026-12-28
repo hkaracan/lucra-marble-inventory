@@ -143,35 +143,6 @@ function previewSavedChanges(records, inventory) {
   watchCopy(shareList, listFeedback, say('List link copied.','Liste bağlantısı kopyalandı.'));
   $('#productDialog').addEventListener('close', () => setText(bundleFeedback, ''));
 
-  // Keep failed catalogue photos recoverable, using the same original image element.
-  document.addEventListener('error', event => {
-    const image = event.target;
-    if (!image.matches?.('#productGrid img[data-catalog-image]')) return;
-    const container = image.closest('.card-image');
-    let retry = container.querySelector('.preview-photo-retry');
-    if (!retry) {
-      retry = document.createElement('button'); retry.type = 'button';
-      retry.className = 'preview-photo-retry'; retry.textContent = say('Retry photo','Tekrar dene');
-      const name=image.closest('.card').querySelector('h3').textContent;
-      retry.setAttribute('aria-label',say(`Retry photo for ${name}. Photo unavailable`,`${name} fotoğrafı yüklenemedi. Tekrar dene.`));
-      retry.addEventListener('click', event => {
-        event.preventDefault(); event.stopPropagation();
-        const src = image.getAttribute('src'), srcset = image.getAttribute('srcset');
-        retry.hidden = true; image.classList.remove('image-failed');
-        container.classList.remove('image-error'); container.classList.add('is-loading');
-        image.removeAttribute('srcset'); image.removeAttribute('src');
-        requestAnimationFrame(() => {if (srcset) image.setAttribute('srcset', srcset); if (src) image.setAttribute('src', src);});
-      });
-      container.append(retry);
-    }
-    retry.hidden = false;
-  }, true);
-  document.addEventListener('load', event => {
-    if (event.target.matches?.('#productGrid img[data-catalog-image]')) {
-      const retry = event.target.closest('.card-image').querySelector('.preview-photo-retry');
-      if (retry) retry.hidden = true;
-    }
-  }, true);
   ['#productGrid', '#presentationCollectionItems', '#dialogName'].forEach(selector => {
     new MutationObserver(update).observe($(selector), {childList:true});
   });

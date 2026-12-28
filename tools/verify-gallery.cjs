@@ -92,9 +92,15 @@ async function run(browser,width,height){
   const stock=fixture();
   const {page:p,close}=await open(browser,width,height,'',stock);
   try{
+    // Preferences require a visible photo. Use a local image for these journeys.
+    await p.route('**/api/media?*',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"/>'}));
     const list=width<960?'#previewList':'#desktopMyList';
     const click=selector=>p.click(selector);
-    const pick=n=>click('[data-pick="'+n+'"]');
+    const pick=async n=>{
+      const button=p.locator('[data-pick="'+n+'"]');
+      await button.scrollIntoViewIfNeeded();
+      await button.click();
+    };
     const pref='[data-group=saved]';
     const index='#photoIndex';
     const checkFocus=selector=>p.waitForFunction(s=>document.activeElement?.matches(s),selector);

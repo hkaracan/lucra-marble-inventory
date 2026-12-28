@@ -12,7 +12,7 @@
 .photo-actions #galleryJumpText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #productDialog .photo-actions select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .photo-actions .gallery-jump:focus-within,#photoIndex button:focus-visible{outline:3px solid #008894;outline-offset:2px}
-#productDialog #preferPhoto[disabled]{opacity:.55;cursor:default}
+#productDialog #preferPhoto[disabled],#photoIndex [data-pick][disabled]{opacity:.55;cursor:default}
 #productDialog #preferPhoto,#photoIndex [data-pick]{color:#006963;border-color:#a7d6cc}
 #preferPhoto svg,#photoIndex [data-pick] svg{fill:none;flex:none}
 #productDialog #preferPhoto[aria-pressed=true],#photoIndex [data-pick][aria-pressed=true]{background:#e2f4ee;color:#006154}

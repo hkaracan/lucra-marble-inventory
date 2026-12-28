@@ -262,9 +262,6 @@ body.mobile-preview .image-loading-badge{border-radius:20px;font-size:12px;paddi
 .preview-share-feedback:empty{display:none}
 .preview-share-list{min-height:48px;border-radius:14px;background:#eaf7fb;color:#235969;border:1px solid #cce8ef}
 body.mobile-preview #productDialog.gallery-focus .preview-bundle-availability,body.mobile-preview #productDialog.gallery-focus .preview-share-feedback{display:none!important}
-.preview-photo-retry{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;min-height:44px;padding:10px 14px;border:1px solid #cce8ef;border-radius:16px;background:white;color:#235969;font:700 13px "DM Sans";cursor:pointer}
-.preview-photo-retry[hidden]{display:none!important}
-.card-image:has(.preview-photo-retry:not([hidden])) .image-error-badge{display:none}
 
 body.mobile-preview button:focus-visible,body.mobile-preview a:focus-visible,body.mobile-preview summary:focus-visible{outline:3px solid #0e8396;outline-offset:3px}
 body.mobile-preview .card-info{overflow-wrap:anywhere}
