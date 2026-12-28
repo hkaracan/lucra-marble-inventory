@@ -101,6 +101,7 @@ test('the catalogue intersects all facets, includes secondary values and clears 
     window:{LucraLotMetadata:tags},catalogueFacetFields:fields,Option:function(text,value){this.text=text;this.value=value},
     productSurfaceTypes:()=>[],verifiedSurfaceFinishes:new Set(),visualTagLabel:v=>v,soldFilter:{},upcomingFilter:{},productionFilter:{},currentFilter:'production'
   });
+  context.scopedStock=()=>context.products;
   context.setCatalogStatusFilter=value=>{context.currentFilter=value};
   vm.runInContext(src.slice(src.indexOf('function verifiedThicknessMm('),src.indexOf('function restoredCatalogFilterValue(')),context);
   context.populateSurfaceFilter();
@@ -132,14 +133,16 @@ test('every catalogue sort keeps production last, even with higher counts and ne
     {name:'C',pcs:50},{name:'D',addedAt:'2026-12-15',sqm:100},{name:'E',addedAt:'2026-12-16'},
   ];
   const context=vm.createContext({
-    products,sortSelect:{value:'recommended'},currentFilter:'all',sharedCollectionActive:false,
+    LucraUnits:require('../ui/measurements.js')(),products,sortSelect:{value:'recommended'},currentFilter:'all',sharedCollectionActive:false,
     search:{value:''},dimensionFilter:{value:''},minArea:{},maxArea:{},minSlabs:{},maxSlabs:{},
     packingFilter:{value:'all'},mediaFilter:{value:'all'},normalizeDimensionText:s=>s,numberFilterValue:()=>null,
+    document:{getElementById:()=>null},catalogueFacetFields:{},colourState:()=>({choices:[],veins:false}),
+    window:{LucraSizing:require('../ui/sizing.js'),LucraInventorySearch:require('../ui/inventory-search.js')},
     catalogueSearch:()=>({match:()=>({products})}),lotStatus:tags.status,matchesCatalogueFacets:()=>true,
     Date:class extends Date { static now(){return Date.parse('2026-12-18T12:00:00Z');} },t:key=>key,
   });
   vm.runInContext(src.slice(src.indexOf('const JUST_IN_WINDOW_DAYS'),src.indexOf('function freshnessBadgeMarkup('))+
-    src.slice(src.indexOf('function filteredProducts('),src.indexOf('function packingListSummary(')),context);
+    src.slice(src.indexOf('function catalogueChoices('),src.indexOf('function packingListSummary(')),context);
   const order=()=>context.filteredProducts().map(lot=>lot.name).join('');
   assert.equal(order(),'EDCBA');
   context.currentFilter='production';

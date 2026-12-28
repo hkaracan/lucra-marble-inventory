@@ -35,7 +35,7 @@ body:not(.sales-mode) .card .status-badge.upcoming,
   background:white;color:#254a86;padding:7px 12px;font:600 13px/1.25 "DM Sans",sans-serif
 }
 .card-actions .production-enquiry:hover {background:#f2f6fe}
-@media (max-width:1024px) {
+@media (max-width:959px) {
   #previewFilters #inventoryFilters:has(:is([data-filter="production"],[data-filter="upcoming"],[data-filter="sold"]):not([hidden])) {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
   }

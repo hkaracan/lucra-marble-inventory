@@ -36,20 +36,45 @@
     return rows;
   }
 
+  // Compare just the selected stock and packing inputs. A catalogue refresh
+  // or a new photo elsewhere should never invalidate a buyer's plan.
+  function stockStamp(state,products) {
+    const ids=new Set([...state.lots,...(state.enquiries||[])].map(item=>item.id));
+    const records=[...ids].sort().map(id=>{
+      const lot=products.get(id);
+      if(!lot)return [id];
+      return [id,lot.code,lot.name,!!lot.sold,!!lot.reserved,!!lot.inProduction,!!lot.upcoming,
+        lot.pcs,lot.sqm,lot.thicknessMm,lot.lines?.map(row=>[row?.bundleId,row?.bundle,row?.block,
+          row?.widthCm,row?.heightCm,row?.pcs,row?.sqm])];
+    });
+    return checksum(JSON.stringify(records),[]);
+  }
+
+  function stockReview(raw,state,products) {
+    if(!state.lots.length&&!state.enquiries?.length)return '';
+    const stamp=raw.startsWith('b1.')?decode(raw.slice(3))[5]
+      :/^[bq]2\./.test(raw)?raw.slice(0,raw.lastIndexOf('.')).split('~')[2]:null;
+    if(!stamp)return 'legacy';
+    return stamp===stockStamp(state,products)?'':'changed';
+  }
+
   function link(state, preview = false, products) {
     const url = new URL(basePageUrl());
     url.search = '';
+    if (typeof language!=='undefined' && language==='tr') url.searchParams.set('lang','tr');
     if (location.protocol === 'file:') url.pathname = url.pathname.replace(/\/[^/]*$/, '/index.html');
     const {lots,containers} = state;
     const ids = new Map(lots.map((item,i)=>[item.id,i]));
     const equipment = containers.map(c=>[c.type,c.limit,c.securing]);
     const coords = (state.placements||[]).map(p=>[ids.get(p.lotId),p.number,p.source,p.container]);
+    const splits=state.splits?.map(({target,parts})=>[target,parts.map(p=>[ids.get(p.id),p.number,p.source,p.slabs])]);
     const byRef = products && references(products);
-    if (!lots.length || !byRef || lots.some(lot=>byRef.get(lot.id.slice(-6))!==lot.id)) {
+    const use=item=>item.packingSize?[item.otherUse,item.packingSize]:item.otherUse?[item.otherUse]:[];
+    if (state.enquiries?.length || !lots.length || !byRef || lots.some(lot=>byRef.get(lot.id.slice(-6))!==lot.id)) {
       // Unknown or colliding references must keep their complete IDs.
       if (preview) url.searchParams.set('view','quote');
-      const selection = lots.map(item=>[item.id,item.qty,item.includeReserved?1:0,item.adjustments||[]]);
-      url.hash = 'plan=b1.'+encode([equipment,selection,coords]);
+      const selection = lots.map(item=>[item.id,item.qty,item.includeReserved?1:0,item.adjustments||[],item.needs,...use(item)]);
+      url.hash = 'plan=b1.'+encode([equipment,selection,coords,state.enquiries,...(products?[splits,stockStamp(state,products)]:splits?[splits]:[])]);
       return url.href;
     }
 
@@ -66,17 +91,19 @@
       positions = coords.every(row=>row.every(n=>Number.isInteger(n) && n>=0 && n<36))
         ? coords.map(row=>row.map(n=>n.toString(36)).join('')).join('') : coords;
     }
-    const extra = standard && positions===null && !cuts.length ? ''
-      : '~'+encode([standard?null:equipment,positions,cuts]);
-    const text = (preview?'q2.':'b2.')+keys.join('.')+extra;
+    const needs = lots.flatMap((item,i)=>item.needs || item.otherUse || item.packingSize?[[i,item.needs,...use(item)]]:[]);
+    const extra = standard && positions===null && !cuts.length && !needs.length && !splits ? ''
+      : '~'+encode([standard?null:equipment,positions,cuts,needs,...(splits?[splits]:[])]);
+    const text = (preview?'q2.':'b2.')+keys.join('.')+(extra||'~')+'~'+stockStamp(state,products);
     url.hash = 'plan='+text+'.'+checksum(text,lots);
     return url.href;
   }
 
-  function restore(equipment,lots,coords) {
+  function restore(equipment,lots,coords,enquiries,groups) {
+    const splits=groups?.map(([target,rows])=>({target,parts:rows.map(([i,number,source,slabs])=>({id:lots[i]?.id,number,source,slabs}))}));
     const containers = equipment.map(([type,limit,securing])=>({type,limit,securing}));
     const placements = coords.map(([i,number,source,container])=>({lotId:lots[i]?.id,number,source,container}));
-    return core.restoreDraft(JSON.stringify({containers,lots,placements}));
+    return core.restoreDraft(JSON.stringify({containers,lots,placements,enquiries,splits}));
   }
 
   function readCompact(raw,products) {
@@ -91,25 +118,26 @@
       return {id,qty:Math.floor(value/2)||null,includeReserved:Boolean(value%2),adjustments:[]};
     });
     if (lots.length>100 || checksum(text,lots)!==raw.slice(end+1)) throw Error('Incomplete link');
-    const [equipment,positions,cuts] = extra ? decode(extra) : [null,null,[]];
+    const [equipment,positions,cuts,needs=[],groups] = extra ? decode(extra) : [null,null,[]];
+    for (const [i,values,otherUse,packingSize] of needs) Object.assign(lots[i],{needs:values,otherUse,packingSize});
     for (const [i,slot,source,slabs] of cuts) lots[i].adjustments.push({slot,source,slabs});
     let coords = positions ?? sequential(lots);
     if (typeof coords==='string') {
       if (coords.length%4 || /[^0-9a-z]/.test(coords)) throw Error('Invalid placement');
       coords = (coords.match(/.{4}/g)||[]).map(row=>Array.from(row,d=>parseInt(d,36)));
     }
-    return restore(equipment??[['20',null,null]],lots,coords);
+    return restore(equipment??[['20',null,null]],lots,coords,null,groups);
   }
 
   function read(raw,products) {
     try {
       if (/^[bq]2\./.test(raw)) return readCompact(raw,products);
       if (!raw.startsWith('b1.')) return core.restoreDraft(decodeURIComponent(raw));
-      const [equipment,selection,coords] = decode(raw.slice(3));
-      const lots = selection.map(([id,qty,flag,adjustments])=>({id,qty,includeReserved:flag===1,adjustments}));
-      return restore(equipment,lots,coords);
+      const [equipment,selection,coords,enquiries,groups] = decode(raw.slice(3));
+      const lots = selection.map(([id,qty,flag,adjustments,needs,otherUse,packingSize])=>({id,qty,includeReserved:flag===1,adjustments,needs,otherUse,packingSize}));
+      return restore(equipment,lots,coords,enquiries,groups);
     } catch { return core.restoreDraft(); }
   }
 
-  window.LucraContainerLinks = {link,read};
+  window.LucraContainerLinks = {link,read,stockReview};
 })();

@@ -19,8 +19,17 @@ function update(file, data) {
 if (args.includes('--inventory')) {
   const file = args[args.indexOf('--inventory') + 1];
   const records = JSON.parse(fs.readFileSync(file,'utf8')).products;
-  const tagged = tags.apply(records,source);
+  const config = require('../ui/material-categories.js');
+  const {family} = require('../ui/material-resolution.js').resolver(config);
+  const tagged = tags.apply(records,source,family);
+  console.log('Base colour coverage before / after:', records.filter(p=>tags.colours.includes(p.baseColour)).length, tagged.filter(p=>p.baseColour).length, 'of',records.length);
+  if (args.includes('--review-dir')) reviewColours(tagged,args[args.indexOf('--review-dir')+1],family,config.materials);
   for (const entry of source) {
+    if (entry.folderColour) continue;
+    if (entry.family) {
+      if (!records.some(lot=>family(lot)===tags.familyKey(entry.family))) console.warn('Family absent from snapshot:',entry.family);
+      continue;
+    }
     const matches = records.filter(lot => tags.identity(lot) === entry.id);
     if (matches.length !== 1) throw Error(entry.id + ': expected one matching stable ID, found ' + matches.length);
     if (entry.inProduction && matches[0].reserved) console.warn(entry.id + ': reservation takes precedence. Review production status.');
@@ -38,3 +47,30 @@ for (const file of ['index.html','classic.html']) {
   update(file, html.replace(pattern, 'ui/lot-tags.js?v=' + version));
 }
 console.log('Validated ' + source.length + ' verified lot records.');
+
+function reviewColours(records, directory, family, materials) {
+  const canonical=new Map(Object.keys(materials).map(name=>[tags.familyKey(name),name]));
+  const families = new Map();
+  let suggestions = 0;
+  for (const lot of records) {
+    if (lot.baseColour) continue;
+    const key=family(lot);
+    if (!families.has(key)) families.set(key,[]);
+    families.get(key).push(lot);
+  }
+  const rows = [['Material','Missing lots','Known slabs','Blocks','Unverified English name cues','Legacy tags to review','Approved base','Vein colors','Block exceptions']];
+  for (const [key,lots] of families) {
+    const name = canonical.get(key) || lots[0].name || key;
+    const cues = tags.colours.filter(v => tags.familyKey(name).split(' ').includes(v.toLowerCase()));
+    if (cues.length) suggestions += lots.length;
+    rows.push([name,lots.length,lots.reduce((n,p)=>n+(Number(p.pcs)||0),0)||'',
+      lots.map(p=>p.code==='—'?p.folderName:p.code).join(' / '),cues.join(', '),
+      [...new Set(lots.flatMap(p=>p.colourTags))].join(', '),'','','']);
+  }
+  const header = rows.shift();
+  rows.sort((a,b)=>b[1]-a[1] || b[2]-a[2] || a[0].localeCompare(b[0]));
+  const csv = [header,...rows].map(row=>row.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n');
+  fs.mkdirSync(directory,{recursive:true});
+  fs.writeFileSync(path.join(directory,'color-review.csv'),'\ufeff'+csv+'\r\n');
+  console.log('Review families:',rows.length,'Unverified name cues (lots):',suggestions);
+}

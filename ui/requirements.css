@@ -1,0 +1,18 @@
+body .needs-control,body .cb-lot .needs-control,body .quote-item .needs-control {
+ display:block;width:fit-content;max-width:100%;min-height:36px;margin:3px 0;padding:5px 0;
+ font:600 13px/1.45 "DM Sans",Arial,sans-serif;text-align:left;white-space:normal;
+ background:none;border:0;color:#006965;cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+}
+body .quote-item .quote-confirm:not([hidden]) {display:flex;align-items:center;gap:8px;grid-column:1/-1;min-height:44px;font-size:14px}
+body .quote-item .quote-confirm[hidden],body #productDialog dl > div[hidden] {display:none!important}
+body .quote-item .quote-confirm input {width:18px;height:18px;min-height:18px;accent-color:#006965}
+body .requirements-editor {width:min(430px,94vw);max-height:90dvh;overflow:auto;padding:22px;background:white;color:#172f45;border-radius:16px}
+.requirements-editor form>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.requirements-editor h2 {font-size:20px;margin:0 0 12px}
+.requirements-editor label {font:600 13px/1.4 "DM Sans",Arial,sans-serif}
+.requirements-editor input {width:100%;min-width:0;min-height:44px;font-size:16px;margin:6px 0;border:1px solid #bdcfd9;border-radius:9px;padding:8px}
+.requirements-editor output,.plan-requirements {display:block;padding:10px 0;color:#006965;font-weight:600;font-size:14px}
+.requirements-editor footer {display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0;padding:8px 0 0}
+.requirements-editor button {cursor:pointer;min-height:44px;padding:0 10px;border-radius:8px;font-size:14px}
+#shortlistQuoteItems .quote-stock-warning:not([hidden]) {color:#874300;background:#fff5e3;border-radius:8px;padding:10px;grid-column:1/-1}
+#cbRequest .plan-requirements {color:#23435c;background:#f0f7f8;padding:12px;border-radius:10px}

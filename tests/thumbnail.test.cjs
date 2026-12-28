@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const app = fs.readFileSync(require.resolve('../app.js'), 'utf8');
 const start = app.indexOf('function thumbnailNameStem(');
 const end = app.indexOf('function updateShareMetadata(', start);
-const {productThumbnailImage} = vm.runInNewContext(app.slice(start,end)+'\n({productThumbnailImage})');
+const {productThumbnailImage,initialThumbnail} = vm.runInNewContext(app.slice(start,end)+'\n({productThumbnailImage,initialThumbnail})');
 
 test('a confirmed landscape override takes priority while legacy named covers still work', () => {
   const named = {fileId:'named',name:'Kapak.JPG',type:'extra'};
@@ -56,4 +56,41 @@ test('slab 5 and deliberate or landscape covers retain priority over the middle'
   assert.equal(productThumbnailImage({...lot,thumbnailSource:'landscape-slab',thumbnailFileId:'s6'}),images[2]);
   assert.equal(productThumbnailImage({...lot,thumbnailSource:'manual',thumbnailFileId:'s40'}),images[6]);
   assert.equal(productThumbnailImage({...lot,images:[...images,extra('Kapak')]}).fileId,'Kapak');
+});
+
+test('the approved Euromosa cover must still belong to its own lot and remain an extra view',()=>{
+  const photo=extra('1vEK09B8C3jIoz27fN_9V-KzHVXHz4XmB');
+  const fifth=slab(5);
+  const lot={folderId:'1xSkpUxv6-D2yx5tPaiSqXB7UHrDIREqA',name:'Euromosa Garden Production',
+    images:[slab(1),fifth,extra('detail'),photo],thumbnailFileId:fifth.fileId,thumbnailSource:'nearest-slab-5'};
+  const before=structuredClone(lot);
+  const {image,source}=initialThumbnail(lot);
+  assert.equal(image,photo);
+  assert.equal(source,'landscape-extra');
+  const selected={...lot,thumbnailFileId:image.fileId,thumbnailSource:source};
+  assert.equal(productThumbnailImage(selected),photo);
+  const {cardImages}=require('../ui/catalogue-photos.js');
+  assert.deepEqual(cardImages(selected),[lot.images[0],fifth,photo]);
+  assert.equal(initialThumbnail({...lot,folderId:'another'}).image,fifth);
+  assert.equal(initialThumbnail({...lot,images:lot.images.slice(0,-1)}).image,fifth);
+  assert.deepEqual(lot,before);
+});
+
+test('a landscape preview alone cannot replace the cover if the requested rendition is unavailable',async()=>{
+  const probes=[];
+  class Image{
+    async decode(){
+      const size=new URL(this.src).searchParams.get('sz');
+      probes.push(size);
+      if(size==='w700')throw Error('Missing preview');
+      this.naturalWidth=160;
+      this.naturalHeight=90;
+    }
+  }
+  const code=app.slice(app.indexOf('async function landscapeCoverAvailable('),app.indexOf('const checkedCovers='));
+  const available=vm.runInNewContext(code+'\nlandscapeCoverAvailable',{Image,URL,document:{baseURI:'https://example.test/beta/'}});
+  const photo={src:'https://drive.google.com/thumbnail?id=test&sz=w1400',thumbSrc:'https://drive.google.com/thumbnail?id=test&sz=w700'};
+  assert.equal(await available(photo,{currentSrc:photo.thumbSrc}),false);
+  assert.equal(await available(photo,{currentSrc:photo.src}),true);
+  assert.deepEqual(probes,['w160','w700','w160','w1400']);
 });

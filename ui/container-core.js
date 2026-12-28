@@ -1,4 +1,5 @@
 (function (root) {
+  const sizing = typeof module !== 'undefined' && module.exports ? require('./sizing.js') : root.LucraSizing;
   const packing = {
     kgPerSqm: 56, frameKg: 80, slabThicknessMm: 20, addedDepthMm: 220, frameLengthMm: 1080, maxBundleKg: 3800,
     minBundleSlabs: 3, maxBundleSlabs: 12,
@@ -11,21 +12,252 @@
   };
 
   function packedLengthMm(lot) {
-    const sides = (lot.lines || []).flatMap(row => [row.widthCm, row.heightCm]);
+    const sides = (lot.lines || []).flatMap(row => [row?.widthCm, row?.heightCm]);
     return sides.reduce((longest, side) =>
       Number.isFinite(side) && side > longest ? side : longest, 0) * 10;
   }
 
   const enquiryOnly = lot => Boolean(lot?.sold || lot?.inProduction || lot?.upcoming);
 
-  function bundlePlan(lot) {
+  // Generate the ordinary estimate unchanged for legacy plans. With dimensions
+  // use the explicit packing identifiers. Blank lines continue the prior group.
+  function bundlePlan(lot, request) {
+    if (!request?.[0] && !request?.[1]) return estimate(lot);
+    if (enquiryOnly(lot)) return [];
+    const groups = new Map();
+    let key, count = 0;
+    for (const line of lot.lines || []) {
+      const ref = String(line?.bundleId || line?.bundle || line?.block || '').trim();
+      if (ref) {
+        if (groups.has(ref) && (key !== ref || !(line.bundleId || line.bundle))) return estimate(lot);
+        key = ref;
+      }
+      if (!key || !Number.isInteger(line?.pcs) || line.pcs < 1) return estimate(lot);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(line);
+      count += line.pcs;
+    }
+    if (!count || count !== lot.pcs || count > 10000) return estimate(lot);
+    const units=[];
+    let excluded=0;
+    for (const [ref,lines] of groups) {
+      const pcs=lines.reduce((n,r)=>n+r.pcs,0);
+      const identified = lines[0].bundleId || lines[0].bundle ||
+        (lot.code && ref.startsWith(lot.code) && /^\d{4}$/.test(ref.slice(lot.code.length)));
+      if (!identified) return estimate(lot);
+      const parts = estimate({lines,pcs});
+      // Keep valid bundles plannable. Do not merge an undersize remnant
+      // into a different identified bundle or count it as loaded stock.
+      if (!parts.length) { excluded+=pcs; continue; }
+      const fit=sizing.sizeMatch({lines,pcs},...request);
+      for (const part of parts) {
+        // Oversize groups require repacking. A mixed split has no known membership.
+        const exact=fit.complete && (parts.length===1 || fit.count===pcs || fit.count===0);
+        units.push({...part,ref,repack:parts.length>1,
+          matching:exact ? (fit.count===pcs ? part.slabs : fit.count) : null});
+      }
+    }
+    if (excluded) for (const unit of units) unit.excluded=excluded;
+    return units;
+  }
+
+  function assess(unit,request) {
+    const minimum=Number(request[0])*Number(request[1])*unit.slabs/10000;
+    const tooSmall=minimum>0 && unit.sqm!=null && unit.sqm+1e-7<minimum;
+    const matching=tooSmall && unit.matching===unit.slabs ? null : unit.matching;
+    return {...unit,matching,tooSmall,minimumPerSlab:minimum/unit.slabs,confirm:!!unit.excluded || unit.repack || tooSmall || matching!==unit.slabs};
+  }
+
+  function sources(lot,request,packingSize) {
+    // A size edit may reorder the preferred bundles. Keep the original source
+    // numbers for mixed-use plans and reassess the same physical groups.
+    if(packingSize){
+      const sized=request?.[0] || request?.[1];
+      if(!packingSize[0] && !packingSize[1]){
+        const units=lot.units || estimate(lot);
+        return sized?units.map(unit=>assess(unit,request)):units;
+      }
+      const measured=sized && bundlePlan(lot,request);
+      return orderedSources(lot,packingSize).map(({index,unit})=>sized
+        ? assess(measured[index],request)
+        : {...unit,confirm:undefined,matching:undefined,tooSmall:false});
+    }
+    if (!request?.[0] && !request?.[1]) return lot.units || estimate(lot);
+    return orderedSources(lot,request).map(row=>row.unit);
+  }
+
+  function orderedSources(lot,request) {
+    return bundlePlan(lot,request).map((unit,index)=>({index,unit:assess(unit,request)}))
+      .sort(({unit:a},{unit:b})=>
+        Number(b.matching===b.slabs)-Number(a.matching===a.slabs) ||
+        Number(!!a.confirm)-Number(!!b.confirm) ||
+        Number(a.tooSmall)-Number(b.tooSmall) ||
+        (b.matching??-1)-(a.matching??-1));
+  }
+
+  // Stock, the location of a physical load and buyer requirements are independent.
+  // A missing count is never a measured zero. A numerical estimate can still
+  // require packing confirmation (for instance when a group was split).
+  function decision(lot, request, unit, placement = 'active', target = 0) {
+    const needs = sizing.requirements(request);
+    const [l,w,min,max,low,high,mm,minFit] = needs || [];
+    const size = Boolean(l || w);
+    const stock = !lot || lot.sold ? 'unavailable' : enquiryOnly(lot) ? 'enquiry' : lot.reserved ? 'reserved' : 'available';
+    const fit = sizing.sizeMatch(lot || {},l,w,min,max);
+    const total = sizing.knownNumber(lot?.pcs);
+    const area = sizing.knownNumber(lot?.sqm);
+    const thickness = Number.isFinite(lot?.thicknessMm) && lot.thicknessMm>0 ? lot.thicknessMm : null;
+    const modelMismatch = thickness!=null && thickness!==packing.slabThicknessMm;
+    const quantity = unit?.slabs ?? null;
+    const complete = size ? fit.complete : total!=null;
+    const areaTooSmall = size && l && w && unit?.sqm!=null && unit.sqm+1e-7 < l*w*quantity/10000;
+    const conflict = size && complete && fit.count===0 ? 'zero'
+      : min && (complete && fit.count<min || total!=null && total<min) || max!=null && fit.count!=null && fit.count>max ? 'count'
+      : minFit && fit.areaComplete && fit.area<minFit ? 'fitArea'
+      : area!=null && (low && area<low || high!=null && area>high) ? 'area'
+      : mm && thickness && mm!==thickness ? 'thickness'
+      : size && unit?.matching===0 ? 'unit' : '';
+    const missing = minFit && (fit.area==null || fit.area<minFit) ? 'unknownFitArea'
+      : (low || high!=null) && area==null ? 'unknownArea'
+      : mm && !thickness ? 'unknownThickness'
+      : (min || max!=null || size) && !complete ? 'measurements' : '';
+    const known = size ? unit?.matching ?? null : quantity;
+    const matching = conflict ? 0 : missing || known===quantity && areaTooSmall ? null : known;
+    const reason = conflict || (areaTooSmall && matching==null ? 'smallArea'
+      : missing ? missing : matching==null ? 'membership' : matching<quantity ? 'partial'
+      : modelMismatch ? 'model' : unit?.excluded ? 'excluded' : unit?.repack || unit?.confirm ? 'repack' : '');
+    const suitability = conflict ? 'incompatible' : !needs && !modelMismatch ? 'unrestricted'
+      : reason==='smallArea' ? 'full_match_impossible' : reason==='partial' ? 'partial'
+      : reason ? 'uncertain' : 'eligible';
+    const state = stock!=='available' ? 'availability_unconfirmed'
+      : !unit || placement==='none' ? 'unplaced'
+      : conflict ? suitability : placement!=='active' ? 'different_target' : suitability;
+    const action = ({availability_unconfirmed:'check_availability',unplaced:'review_placement',
+      incompatible:'alternatives',different_target:'review_target',eligible:'add',unrestricted:'existing_flow'})[state] || 'review';
+    return {stock,placement,target,needs,quantity,matching,unresolved:matching==null?quantity:0,
+      lotCount:fit.count,complete,reason,modelMismatch,suitability,state,action,
+      rank:conflict?3:suitability==='partial'?2:reason?1:0};
+  }
+
+  function candidate(lot, needs, pool, checks, active, fitsNew) {
+    const options = pool.map(unit=>({unit,rank:decision(lot,needs,unit).rank})).sort((a,b)=>a.rank-b.rank);
+    const targets = [active,...checks.map((_,i)=>i).filter(i=>i!==active)];
+    if (fitsNew) targets.push(-1);
+    for (const rank of new Set(options.map(o=>o.rank))) {
+      for (const target of targets) {
+        const fitsHere = target===-1 ? fitsNew : checks[target];
+        const selected = options.find(o=>o.rank===rank && fitsHere(o.unit));
+        if (!selected) continue;
+        const placement = target===active ? 'active' : target<0 ? 'new' : 'other';
+        return {unit:selected.unit,target,facts:decision(lot,needs,selected.unit,placement,target)};
+      }
+    }
+    return {unit:null,target:active,facts:decision(lot,needs,options[0]?.unit,'none',null)};
+  }
+
+  // Pair each selected slot with the physical source it represents. A change
+  // in payload can temporarily remove a placement, even for a saved bundle.
+  function setOtherUse(item, pairs) {
+    const slots=new Map(),sources=new Set();
+    for(const pair of Array.isArray(pairs)?pairs:[]){
+      if(!Array.isArray(pair))continue;
+      const [slot,source]=pair;
+      if(!Number.isInteger(slot) || slot<1 || slot>(item.qty??10000) || slots.has(slot) ||
+        !Number.isInteger(source) || source<1 || source>10000 || sources.has(source))continue;
+      slots.set(slot,source);
+      sources.add(source);
+    }
+    if(slots.size)item.otherUse=[...slots];
+    else delete item.otherUse;
+  }
+
+  const isOtherUse=(item,number)=>item?.otherUse?.some(([slot])=>slot===number);
+
+  function bundleDecision(item,lot,unit) {
+    // Ignore the match-derived confirmation flag but retain actual repacking,
+    // weight, availability and packing-limit checks.
+    return isOtherUse(item,unit.number)
+      ? {...decision(lot,null,{...unit,confirm:false}),otherUse:true}
+      : decision(lot,item.needs,unit);
+  }
+
+  function bundleFacts(item,lot,units) {
+    const facts=units.map(unit=>bundleDecision(item,lot,unit));
+    const counts={slabs:0,matched:0,unknown:0,alternatives:0,otherUse:0,unrestricted:0};
+    for(const f of facts){
+      counts.slabs+=f.quantity;
+      if(f.otherUse)counts.otherUse+=f.quantity;
+      else if(!item.needs)counts.unrestricted+=f.quantity;
+      else if(f.matching==null)counts.unknown+=f.quantity;
+      else {
+        counts.matched+=f.matching;
+        counts.alternatives+=f.quantity-f.matching;
+      }
+    }
+    return {item,lot,units,facts,...counts,review:facts.some(f=>f.rank || f.stock!=='available')};
+  }
+
+  // Aggregate only physically placed units. Pending bundles and substitution
+  // requests are separate from this partition, even in old/shared plans.
+  function loadFacts(state, shipment, products) {
+    const rows = [];
+    let placed=0, matched=0, unknown=0, alternatives=0, unrestricted=0, otherUse=0;
+    for (const item of state.lots) {
+      const lot=products.get(item.id);
+      const units=shipment.used.flatMap(p=>p.units.filter(u=>u.lotId===item.id));
+      if (!units.length) continue;
+      const row=bundleFacts(item,lot,units);
+      placed+=row.slabs;
+      matched+=row.matched;
+      unknown+=row.unknown;
+      alternatives+=row.alternatives;
+      unrestricted+=row.unrestricted;
+      otherUse+=row.otherUse;
+      rows.push(row);
+    }
+    return {rows,placed,matched,unknown,alternatives,unrestricted,otherUse,
+      review:rows.some(r=>r.review)||!!shipment.unplaced.length||!!state.enquiries?.length};
+  }
+
+  // A lot can qualify for a project while the selected bundles cover only a
+  // fraction of it. Count each placed, known match once per set of criteria.
+  function areaProgress(state,rows) {
+    const goals=new Map();
+    for(const item of state.lots){
+      if(!item.needs?.[7])continue;
+      const key=JSON.stringify(item.needs);
+      if(!goals.has(key))goals.set(key,{target:item.needs[7],planned:0,ids:[]});
+      goals.get(key).ids.push(item.id);
+    }
+    for(const {item,units,facts} of rows){
+      const goal=goals.get(JSON.stringify(item.needs));
+      if(!goal)continue;
+      for(const [i,f] of facts.entries()){
+        const area=units[i].sqm;
+        if(!f.otherUse && f.stock==='available' && f.matching===f.quantity && Number.isFinite(area))
+          goal.planned+=area;
+      }
+    }
+    return [...goals.values()].map(goal=>({...goal,shortfall:Math.max(0,goal.target-goal.planned)}));
+  }
+
+  function addEnquiry(state,id,slabs,needs) {
+    if (!Number.isInteger(slabs) || slabs<=0 || !needs) return;
+    state.enquiries ??= [];
+    const same=state.enquiries.find(e=>e.id===id && JSON.stringify(e.needs)===JSON.stringify(needs));
+    if (same) same.slabs=slabs;
+    else state.enquiries.push({id,slabs,needs});
+  }
+
+
+  function estimate(lot) {
     if (enquiryOnly(lot)) return [];
     const count = Number(lot.pcs);
     if (!Number.isInteger(count) || count < 1 || count > 10000) return [];
     const rows = lot.lines || [];
     const measured = packedLengthMm(lot);
     const length = measured ? Math.max(measured, packing.frameLengthMm) : 0;
-    const known = rows.length && rows.every(row => Number.isInteger(row.pcs) && row.pcs > 0 &&
+    const known = rows.length && rows.every(row => Number.isInteger(row?.pcs) && row.pcs > 0 &&
       Number.isFinite(row.sqm) && row.sqm > 0) && rows.reduce((sum, row) => sum + row.pcs, 0) === count;
     const prefix = [0];
     const slabAreas = [];
@@ -379,7 +611,7 @@
     return arrangeLanes(units, container) ?? arrangeZipper(units, container) ?? straight;
   }
 
-  const draftKey = 'lucra-container-plan-v1';
+  const draftKey = root?.LucraProjects?.keys.plan || 'lucra-container-plan-v1';
   const standard = () => ({ type: '20', limit: null, securing: null });
   const positive = (value, max) => Number.isFinite(Number(value)) && Number(value) > 0 && Number(value) <= max ? Number(value) : null;
   const securingKg = value => value === 0 || value === '0' ? 0 : positive(value, 10000);
@@ -397,6 +629,50 @@
     }).map(({ slot, source, slabs }) => ({ slot, source, slabs }));
   }
 
+  // Split records annotate existing bundle slots. They never create stock or placements.
+  function splitRecords(records,lots) {
+    const seen=new Set(),result=[];
+    const valid=n=>Number.isInteger(n) && n>0 && n<=10000;
+    const ids=new Map(lots.map(item=>[item.id,item.qty??10000]));
+    for(const row of Array.isArray(records)?records.slice(0,100):[]) {
+      if(!valid(row?.target) || !Array.isArray(row.parts))continue;
+      const parts=[];
+      let remaining=row.target;
+      for(const part of row.parts.slice(0,100)) {
+        if(!part)continue;
+        const {id,number,source,slabs}=part,slot=id+':'+number;
+        if(!ids.has(id) || !valid(number) || number>ids.get(id) || !valid(source) ||
+          !valid(slabs) || slabs>packing.maxBundleSlabs || slabs>remaining || seen.has(slot))continue;
+        seen.add(slot);
+        remaining-=slabs;
+        parts.push({id,number,source,slabs});
+      }
+      if(parts.length)result.push({target:row.target,parts});
+    }
+    return result;
+  }
+
+  function splitFacts(state,shipment,products) {
+    const placed=new Map(shipment.used.flatMap(plan=>plan.units.map(u=>[u.lotId+':'+u.number,u])));
+    return splitRecords(state.splits,state.lots).map(({target,parts})=>{
+      const byLot=new Map();
+      let estimated=0,unverified=0;
+      for(const {id,number,source,slabs} of parts) {
+        const unit=placed.get(id+':'+number),lot=products.get(id);
+        const item=state.lots.find(item=>item.id===id);
+        const needs=item.needs;
+        const facts=decision(lot,needs,unit);
+        const valid=unit && !isOtherUse(item,number) && unit.source===source && unit.slabs===slabs &&
+          facts.stock==='available' && facts.matching===slabs && !facts.modelMismatch;
+        const row=byLot.get(id)||{id,estimated:0,unverified:0};
+        if(valid){row.estimated+=slabs;estimated+=slabs;}
+        else {row.unverified+=slabs;unverified+=slabs;}
+        byLot.set(id,row);
+      }
+      return {target,rows:[...byLot.values()],estimated,unverified,unfilled:target-estimated-unverified};
+    });
+  }
+
   function restoreDraft(raw) {
     const empty = { containers: [standard()], lots: [] };
     try {
@@ -411,15 +687,23 @@
         if (!item || typeof item.id !== 'string' || !/^drive-[A-Za-z0-9_-]{1,120}$/.test(item.id) || ids.has(item.id)) continue;
         if (item.qty != null && (!Number.isInteger(item.qty) || item.qty < 1 || item.qty > 10000)) continue;
         ids.add(item.id);
-        lots.push({ id: item.id, qty: item.qty ?? null, adjustments: validAdjustments(item.adjustments, item.qty),
+        const needs=sizing.requirements(item.needs);
+        lots.push({ ...(needs ? {needs}:{}), id: item.id, qty: item.qty ?? null, adjustments: validAdjustments(item.adjustments, item.qty),
           ...(item.includeReserved === true ? { includeReserved: true } : {}) });
+        setOtherUse(lots.at(-1),item.otherUse);
+        if(Array.isArray(item.packingSize))lots.at(-1).packingSize=sizing.requirements(item.packingSize.slice(0,2))?.slice(0,2) || [];
       }
       const placements = Array.isArray(saved.placements) ? saved.placements.filter(entry =>
         entry && ids.has(entry.lotId) && Number.isInteger(entry.number) && entry.number > 0 && entry.number <= 10000 &&
         Number.isInteger(entry.source) && entry.source > 0 && entry.source <= 10000 &&
         Number.isInteger(entry.container) && entry.container >= 0 && entry.container < containers.length) : undefined;
       const destination = typeof saved.destination === 'string' ? saved.destination.trim().slice(0, 100) : '';
-      return { containers: containers.length ? containers : empty.containers, lots, placements, ...(destination ? { destination } : {}) };
+      const enquiries = (Array.isArray(saved.enquiries)?saved.enquiries:[]).slice(0,100)
+        .filter(e=>typeof e?.id==='string' && /^drive-[A-Za-z0-9_-]{1,120}$/.test(e.id) &&
+          Number.isInteger(e.slabs) && e.slabs>0 && e.slabs<=10000 && sizing.requirements(e.needs))
+        .map(e=>({id:e.id,slabs:e.slabs,needs:sizing.requirements(e.needs)}));
+      const splits=splitRecords(saved.splits,lots);
+      return { ...(splits.length?{splits}:{}), ...(enquiries.length?{enquiries}:{}), containers: containers.length ? containers : empty.containers, lots, placements, ...(destination ? { destination } : {}) };
     } catch {
       return empty;
     }
@@ -440,29 +724,39 @@
 
   function quantity(state, id, lot) {
     const item = state.lots.find(entry => entry.id === id);
-    return item ? Math.min(item.qty ?? lot.units.length, lot.units.length) : 0;
+    if (!item) return 0;
+    const total=sources(lot,item.needs,item.packingSize).length;
+    return Math.min(item.qty ?? total,total);
   }
 
   function needsReservedConfirmation(state, id, lot) {
     return Boolean(lot?.reserved && !state.lots.some(item => item.id === id && item.includeReserved));
   }
 
-  function setQuantity(state, id, lot, requested, includeReserved = false) {
+  function setQuantity(state, id, lot, requested, includeReserved = false, request = null) {
     if (!lot || !Number.isInteger(requested)) return false;
-    const qty = Math.max(0, Math.min(requested, lot.units.length));
+
     const index = state.lots.findIndex(entry => entry.id === id);
     const previous = state.lots[index];
-    const before = previous ? Math.min(previous.qty ?? lot.units.length, lot.units.length) : 0;
+    const needs = previous ? previous.needs : sizing.requirements(request);
+    const total = sources(lot,needs,previous?.packingSize).length;
+    const qty = Math.max(0,Math.min(requested,total));
+    const before = previous ? Math.min(previous.qty ?? total,total) : 0;
     const grant = lot.reserved && includeReserved === true && !previous?.includeReserved;
     if (lot.reserved && qty > before && !previous?.includeReserved && !grant) return false;
     if ((!previous && !qty) || (previous?.qty === qty && !grant)) return false;
     if (!qty) state.lots.splice(index, 1);
     else if (previous) {
       previous.qty = qty;
+      if(previous.otherUse)setOtherUse(previous,previous.otherUse);
       previous.adjustments = validAdjustments(previous.adjustments, qty);
       if (grant) previous.includeReserved = true;
     }
-    else state.lots.push({ id, qty, ...(grant ? { includeReserved: true } : {}) });
+    else state.lots.push({ ...(needs ? {needs}:{}), id, qty, ...(grant ? { includeReserved: true } : {}) });
+    if(state.splits && qty<before) {
+      state.splits=splitRecords(state.splits,state.lots);
+      if(!state.splits.length)delete state.splits;
+    }
     return true;
   }
 
@@ -550,7 +844,9 @@
     const sqm = slabAreas.reduce((sum, area) => sum + area, 0);
     const slabDepth = slabs * packing.slabThicknessMm;
     return {
-      ...unit, slabs, slabAreas, sqm, kg: sqm * packing.kgPerSqm + packing.frameKg,
+      ...unit, ...(unit.confirm!=null?{repack:true,confirm:true,tooSmall:unit.minimumPerSlab*slabs>sqm+1e-7,
+        matching:unit.matching===unit.slabs?slabs:unit.matching===0?0:null}:{}),
+      slabs, slabAreas, sqm, kg: sqm * packing.kgPerSqm + packing.frameKg,
       slabDepth, width: slabDepth + packing.addedDepthMm,
     };
   }
@@ -590,25 +886,33 @@
     const next = containerPlan(nextConfig);
     for (const item of state.lots) {
       const lot = products.get(item.id);
-      if (!lot || (lot.reserved && !item.includeReserved) || !lot.units.length) {
+      const units=lot && sources(lot,item.needs,item.packingSize);
+      if (!lot || (lot.reserved && !item.includeReserved) || !units.length) {
         const reason = !lot ? 'Lot unavailable' : lot.sold ? 'Sold · awaiting loading' : lot.inProduction ? 'In production' : lot.upcoming ? 'Upcoming' : lot.reserved && !item.includeReserved ? 'Reserved lot needs confirmation' : 'Bundle split needs review';
         unplaced.push({ lotId: item.id, count: item.qty, reason });
         continue;
       }
       const qty = quantity(state, item.id, lot);
       if (item.qty > qty) unplaced.push({ lotId: item.id, count: item.qty - qty, reason: 'Quantity no longer available' });
-      const adjustments = validAdjustments(item.adjustments, qty).filter(change => resizeBundle(lot.units[change.source - 1], change.slabs));
+      const adjustments = validAdjustments(item.adjustments, qty).filter(change => resizeBundle(units[change.source - 1], change.slabs));
       const reserved = new Set(adjustments.map(change => change.source));
-      const pool = lot.units.map((unit, index) => ({
+      const pool = units.map((unit, index) => ({
         ...unit, source: index + 1, originalSlabs: unit.slabs, lotId: item.id, example: Boolean(lot.example),
       }));
       const slots = new Map(adjustments.map(change => [change.slot, change]));
+      const pinned=new Map();
+      for(const [slot,source] of item.otherUse||[]){
+        if(slot>qty || source>units.length || slots.has(slot) || reserved.has(source))continue;
+        pinned.set(slot,source);
+        reserved.add(source);
+      }
       const choices = number => {
+        if(pinned.has(number))return pool.filter(unit=>unit.source===pinned.get(number));
         const adjustment = slots.get(number);
         return adjustment ? [resizeBundle(pool.find(unit => unit.source === adjustment.source), adjustment.slabs)] :
           pool.filter(unit => !reserved.has(unit.source));
       };
-      lots.set(item.id, { qty, pool, choices, selection: Array(qty) });
+      lots.set(item.id, { product:lot, needs:item.needs, qty, pool, choices, selection: Array(qty) });
     }
     function assign(lot, unit, number, plan) {
       const entry = { ...unit, number };
@@ -639,11 +943,18 @@
         // of the rest of the shipment intact across tabs and page reloads.
         const target = preferred?.lotId === id && number >= preferred.first ? plans[preferred.container] : null;
         const candidates = target ? [target, ...plans.filter(plan => plan !== target)] : plans;
-        const plan = candidates.find(candidate => {
-          unit = choices.find(choice => fits(candidate, [choice]));
-          return Boolean(unit);
-        });
-        unit ??= choices.at(-1);
+        // Keep source numbers stable for links. Prefer a suitable remaining unit
+        // over a conflicting one, even if the latter would fit closer to the door.
+        const ranks = choices.map(u=>lot.needs ? decision(lot.product,lot.needs,u).rank : 0);
+        let plan;
+        for (const rank of [...new Set(ranks)].sort()) {
+          plan = candidates.find(candidate => {
+            unit = choices.find((choice,i) => ranks[i]===rank && fits(candidate,[choice]));
+            return Boolean(unit);
+          });
+          if (plan) break;
+        }
+        unit ??= choices[0]?.confirm!=null ? choices[0] : choices.at(-1);
         assign(lot, unit, number, plan);
       }
       selected.set(id, lot.selection);
@@ -754,7 +1065,7 @@
     return { shipment: removeEmptyContainers(state, products, planShipment(state, products)), changed };
   }
 
-  const api = { packing, equipment, enquiryOnly, bundlePlan, arrange, zipperGeometry, draftKey, standard, positive, securingKg, restoreDraft, indexLots, quantity, setQuantity, needsReservedConfirmation, fits, suggestionCheck, planShipment, planSavedShipment, planAfterBundleChange, rememberPlacements, findBundleMove, moveBundles, optimizeShipment, nextContainerConfig, applyFitAlternative, spaceUsage };
+  const api = { decision, bundleDecision, bundleFacts, setOtherUse, isOtherUse, candidate, splitFacts, resizeBundle, loadFacts, areaProgress, addEnquiry, describeNeeds:sizing.describe, sources, packing, equipment, enquiryOnly, bundlePlan, arrange, zipperGeometry, draftKey, standard, positive, securingKg, restoreDraft, indexLots, quantity, setQuantity, needsReservedConfirmation, fits, suggestionCheck, planShipment, planSavedShipment, planAfterBundleChange, rememberPlacements, findBundleMove, moveBundles, optimizeShipment, nextContainerConfig, applyFitAlternative, spaceUsage };
   if (typeof module === 'object') module.exports = api;
   else root.LucraContainerCore = api;
 })(globalThis);

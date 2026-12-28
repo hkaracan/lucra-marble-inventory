@@ -2,6 +2,7 @@
 (() => {
   const modal = document.querySelector('#productDialog');
   const session = `lucra-${Date.now()}`;
+  window.LucraGalleryHistory=true;
   const marker = '__lucraBundle';
   const layer = () => history.state?.[marker]?.session === session ? history.state[marker] : null;
   const originalOpen = openProduct;
@@ -31,7 +32,10 @@
     const current = layer();
     replaying = true;
     if (current) {
-      if (!modal.open || productKey(currentProduct) !== current.key) openProduct(current.key);
+      if (!modal.open || productKey(currentProduct) !== current.key) {
+        openProduct(current.key);
+        showReferencePhoto(new URLSearchParams(location.search).get('photo'));
+      }
       if (modal.open) originalFullscreen(current.depth === 2);
     } else if (modal.open) modal.close();
     replaying = false;
@@ -55,11 +59,30 @@
 
   const input = document.querySelector('#searchInput');
   const host = input.closest('.search');
+  const shortcut=document.createElement('button');
+  shortcut.type='button';shortcut.id='headerSearch';shortcut.hidden=true;
+  shortcut.setAttribute('aria-label',language==='tr'?'Stokta ara':'Search inventory');
+  shortcut.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
+  document.querySelector('.catalogue-nav').prepend(shortcut);
+  shortcut.onclick=()=>{
+    input.scrollIntoView({block:'center',behavior:'instant'});
+    input.focus({preventScroll:true});
+  };
+  const header=document.querySelector('.site-header');
+  const desktopShortcut=matchMedia('(min-width:960px)');
+  function observeSearch(){
+    // The desktop shortcut is hidden on phones. Avoid measuring layout on every swipe.
+    const hidden=!desktopShortcut.matches || input.getBoundingClientRect().bottom>header.getBoundingClientRect().bottom;
+    if(shortcut.hidden!==hidden)shortcut.hidden=hidden;
+  }
+  window.addEventListener('scroll',observeSearch,{passive:true});
+  window.addEventListener('resize',observeSearch);
+  observeSearch();
   const clear = document.createElement('button');
   clear.type = 'button';
   clear.className = 'preview-search-clear';
-  clear.setAttribute('aria-label', 'Clear search');
-  clear.title = 'Clear search';
+  clear.setAttribute('aria-label', language==='tr'?'Aramayı temizle':'Clear search');
+  clear.title = language==='tr'?'Aramayı temizle':'Clear search';
   clear.innerHTML = '<span aria-hidden="true">×</span>';
   const updateClear = () => { clear.hidden = input.value.length === 0; };
   clear.addEventListener('click', event => {
@@ -82,7 +105,7 @@
   list.id = 'inventorySuggestions';
   list.className = 'preview-search-suggestions';
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', 'Material and block number suggestions');
+  list.setAttribute('aria-label', language==='tr'?'Malzeme ve blok numarası önerileri':'Material and block number suggestions');
   list.hidden = true;
   host.append(list);
   const mobileSearch = matchMedia('(max-width: 1024px), (pointer: coarse)');
@@ -182,13 +205,13 @@
   function suggest() {
     if (mobileSearch.matches) return;
     const query = input.value.trim();
-    if (!query || document.activeElement !== input) return close();
+    if (!query || document.activeElement !== input || window.LucraResults?.suggesting) return close();
     const eligible = filteredProducts(query);
     const exact = name => name.toLocaleLowerCase() === query.toLocaleLowerCase();
     const names = [...new Set(eligible.map(product => product.name))]
       .sort((a, b) => Number(exact(b)) - Number(exact(a)) || a.localeCompare(b));
     const isBlockQuery = /^[a-z]*[ -]*[0-9]+$/i.test(query);
-    choices = isBlockQuery ? [] : names.slice(0, 4).map(name => ({value: name, label: name, detail: 'Material'}));
+    choices = isBlockQuery ? [] : names.slice(0, 4).map(name => ({value: name, label: name, detail: language==='tr'?'Malzeme':'Material'}));
     const codes = new Set();
     for (const product of eligible) {
       if (choices.length >= 8) break;

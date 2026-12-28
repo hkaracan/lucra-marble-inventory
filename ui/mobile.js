@@ -1,48 +1,30 @@
 /* Presentation-only adapter. All inventory actions stay in the original app.js. */
 (() => {
   const phone = matchMedia('(max-width:720px)');
-  const mobile = matchMedia('(max-width:1024px)');
+  const mobile = matchMedia('(max-width:959px)');
   const $ = selector => document.querySelector(selector);
   if (!$('#productGrid') || !$('#previewFilters')) return;
-  const heartIcon = '<svg class="preview-heart" viewBox="0 0 24 22" aria-hidden="true" focusable="false"><path d="M12 19.5 3.3 11.2C-1.2 6.8 5.2-.8 12 5.6 18.8-.8 25.2 6.8 20.7 11.2Z" /></svg>';
-  const navHeart = $('#previewList > span');
-  if (navHeart.firstChild?.nodeType === Node.TEXT_NODE) navHeart.firstChild.remove();
-  navHeart.insertAdjacentHTML('afterbegin', heartIcon);
+  $('#previewList > span').insertAdjacentHTML('afterbegin',bookmarkIcon);
   const filterSheet = $('#previewFilters');
   const listSheet = $('#previewListDialog');
   const desktopList = $('#desktopMyList');
+  function updateListLabel(){
+    const count=countLabel(presentationSelection.size,'bundleSingular','bundles');
+    desktopList.setAttribute('aria-label',[t('myListNav'),count,window.LucraProjects?.destination].filter(Boolean).join(' · '));
+  }
+  if(window.LucraProjects)window.LucraProjects.updateListLabel=updateListLabel;
   const containerNav = $('#cbCartButton');
   const mobileNav = $('.preview-nav');
+  // The phone navigation is parsed after the catalogue's language pass.
+  mobileNav.querySelectorAll('[data-i18n]').forEach(node=>{node.textContent=t(node.dataset.i18n)});
+  if(language==='tr'){
+    mobileNav.setAttribute('aria-label','Mobil menü');
+    listSheet.querySelector('[data-preview-close]').setAttribute('aria-label','Listemi kapat');
+  }
   const containerNavSlot = document.createComment('desktop container navigation position');
   containerNav.before(containerNavSlot);
   const desktopListCount = $('#desktopListCount');
-  const viewControls = $('#catalogueViewControls');
-  const sortLabel = $('#sortSelect').closest('label');
-  const density = $('#catalogView');
-  const sortSlot = document.createComment('inventory sort position');
-  const densitySlot = document.createComment('inventory density position');
-  sortLabel.before(sortSlot);
-  density.before(densitySlot);
-  function arrangeViewControls() {
-    const customer = !document.body.classList.contains('sales-mode');
-    const sortParent = customer && !filterSheet.open ? viewControls : sortSlot.parentElement;
-    if (sortLabel.parentElement !== sortParent) {
-      if (sortParent === viewControls) viewControls.prepend(sortLabel);
-      else sortSlot.after(sortLabel);
-    }
-    const densityParent = customer && !mobile.matches ? viewControls : densitySlot.parentElement;
-    if (density.parentElement !== densityParent) {
-      if (densityParent === viewControls) viewControls.append(density);
-      else densitySlot.after(density);
-    }
-  }
   const filterPanel = $('#advancedFilters');
-  // These data-quality filters are omitted from the customer preview.
-  ['#packingFilter', '#mediaFilter'].forEach(selector => {
-    const control = $(selector);
-    control.value = 'all';
-    control.closest('label').classList.add('preview-omitted-filter');
-  });
   const selectionPanel = $('#presentationCollection');
   const headerActions = $('.header-actions');
   const staff = document.createElement('div');
@@ -57,7 +39,9 @@
     (sales ? salesActions : staff).append(headerActions);
     staff.hidden = sales;
     salesActions.hidden = !sales;
-    const label = sales ? 'Back to inventory' : salesUnlocked ? 'Sales dashboard' : 'Staff sign-in';
+    const label = language==='tr'
+      ? (sales ? 'Envantere dön' : salesUnlocked ? 'Satış paneli' : 'Personel girişi')
+      : (sales ? 'Back to inventory' : salesUnlocked ? 'Sales dashboard' : 'Staff sign-in');
     $('#modeLabel').textContent = label;
     $('#modeSwitch').setAttribute('aria-label', label);
   }
@@ -66,7 +50,7 @@
     const wasSales = document.body.classList.contains('sales-mode');
     const result = originalSalesMode(...args);
     updateStaffAccess();
-    arrangeViewControls();
+
     if (wasSales !== document.body.classList.contains('sales-mode')) requestAnimationFrame(() => {
       const target = $(document.body.classList.contains('sales-mode') ? '#salesDashboard' : '#catalog');
       target.setAttribute('tabindex', '-1');
@@ -91,16 +75,7 @@
   filterCount.className = 'preview-filter-count';
   filterCount.setAttribute('aria-hidden', 'true');
   filterToggle.prepend(filterCount);
-  const searchRow = document.createElement('div');
-  searchRow.className = 'preview-search-row';
   const slots = new Map();
-  const statuses = $('#inventoryFilters');
-  const visibleOnPhone = new Set(['search','material-category']);
-  const quickFilters = new Set([...visibleOnPhone,'status','sort']);
-  const statusSection = document.createElement('section');
-  statusSection.className = 'preview-sheet-status';
-  statusSection.innerHTML = '<h3>Availability</h3>';
-  $('#previewFilterBody').append(statusSection);
   let lastFocus;
 
   // Move the original controls, never clone them or replace their event handlers.
@@ -127,8 +102,8 @@
       document.activeElement?.matches('.preview-list-review, #desktopMyList, #previewList') ? document.activeElement :
       mobile.matches ? $('#previewList') : desktopList;
     if (sheet === filterSheet) {
-      moveTo(statuses, statusSection);
       moveTo(filterPanel, $('#previewFilterBody'));
+      window.LucraDrawer.begin();
       filterToggle.setAttribute('aria-expanded', 'true');
     }
     if (sheet === listSheet) {
@@ -137,7 +112,9 @@
       if (review) review.open = true;
     }
     sheet.showModal();
-    arrangeViewControls();
+    if(sheet===listSheet)$('#previewListBody').scrollTop=0;
+    if(sheet===filterSheet)$('#previewFilterBody').scrollTop=0;
+
     update();
   }
   [filterSheet, listSheet].forEach(sheet => {
@@ -150,32 +127,31 @@
     sheet.addEventListener('close', () => {
       if (sheet.open) return;
       if (sheet === filterSheet) {
+        window.LucraDrawer.end();
         // A queued close event may run after staff view has taken ownership.
         if (!document.body.classList.contains('sales-mode')) {
-          restore(statuses);
           restore(filterPanel);
         }
-        document.body.classList.remove('filters-open');
-        filterToggle.setAttribute('aria-expanded', 'false');
+        setInlineFiltersOpen(false);
       }
       if (sheet === listSheet) restore(selectionPanel);
-      arrangeViewControls();
+
       update();
-      if (!document.querySelector('dialog[open]')) lastFocus?.focus({preventScroll:true});
+      // Native close events can arrive after the buyer has already started
+      // typing in another field. Only restore focus if it is still unclaimed.
+      const focus=document.activeElement;
+      if (!document.querySelector('dialog[open]') &&
+          (!focus || focus===document.body || sheet.contains(focus) || focus===filterToggle || focus===desktopList || focus===$('#previewList'))) {
+        lastFocus?.focus({preventScroll:true});
+      }
     });
   });
   filterToggle.addEventListener('click', event => {
-    if (!mobile.matches) return;
+    if (document.body.classList.contains('sales-mode')) return;
     event.stopImmediatePropagation();
     event.preventDefault();
     openSheet(filterSheet);
   }, true);
-  $('#previewApply').addEventListener('click', () => filterSheet.close());
-  $('#previewReset').addEventListener('click', () => {
-    resetAllFilters();
-    filterToggle.setAttribute('aria-expanded', 'true');
-    update();
-  });
   $('#previewExplore').addEventListener('click', () => {
     closeSheets();
     $('#catalog').scrollIntoView();
@@ -196,51 +172,42 @@
 
   desktopList.addEventListener('click', () => openSheet(listSheet));
 
-  const controls = $('.controls');
-  const controlsSlot = document.createComment('desktop search and categories');
-  controls.before(controlsSlot);
-  function arrangeSearch() {
-    if (phone.matches) $('.catalog-head').before(controls);
-    else controlsSlot.after(controls);
-  }
-  phone.addEventListener('change', () => { arrangeSearch(); update(); });
-
   function arrange() {
-    closeSheets();
-    arrangeViewControls();
+    // Both layouts use the same dialogs. Keep the uncommitted filter draft
+    // and the list scroll position when rotating or resizing the window.
+    if (mobile.matches && !filterSheet.open) setInlineFiltersOpen(false);
+    if (listSheet.open) lastFocus=mobile.matches?$('#previewList'):desktopList;
+
     if (mobile.matches && containerNav.parentElement !== mobileNav) mobileNav.append(containerNav);
     if (!mobile.matches && containerNav.parentElement === mobileNav) containerNavSlot.after(containerNav);
-    if (mobile.matches) {
-      controls.prepend(searchRow);
-      moveTo($('.search'), searchRow);
-      moveTo(filterToggle, searchRow);
-    } else {
-      restore($('.search'));
-      restore(filterToggle);
-      searchRow.remove();
-    }
     update();
   }
   mobile.addEventListener('change', arrange);
-  filterToggle.setAttribute('aria-haspopup', 'dialog');
-  filterToggle.setAttribute('aria-controls', 'previewFilters');
-  filterToggle.setAttribute('aria-label', 'Open inventory filters');
+  filterToggle.addEventListener('click', updateFilterLabel);
 
   const saveBar = document.createElement('div');
   const productToolbar = document.createElement('div');
   productToolbar.className = 'preview-product-toolbar';
   productToolbar.setAttribute('role', 'group');
-  productToolbar.setAttribute('aria-label', 'Lot gallery controls');
+  productToolbar.setAttribute('aria-label', language==='tr'?'Lot galerisi denetimleri':'Lot gallery controls');
   $('#productDialog').prepend(productToolbar);
   saveBar.className = 'preview-product-save';
   saveBar.setAttribute('role', 'group');
-  saveBar.setAttribute('aria-label', 'Lot purchasing actions');
+  saveBar.setAttribute('aria-label', language==='tr'?'Lot satın alma seçenekleri':'Lot purchasing actions');
   $('#productDialog').append(saveBar);
   const gallerySaveButton = $('#gallerySave');
   const galleryActions = [gallerySaveButton, $('#whatsappProduct'), $('#requestQuote')];
 
   function setText(element, value) {
     if (element.textContent !== value) element.textContent = value;
+  }
+  function updateFilterLabel() {
+    const count=window.LucraDrawer?.count()||0;
+    setText(filterCount,String(count));
+    filterCount.hidden=!count;
+    filterToggle.setAttribute('aria-haspopup','dialog');
+    filterToggle.setAttribute('aria-controls','previewFilters');
+    filterToggle.setAttribute('aria-label',t('moreFilters')+(count?' · '+count+(language==='tr'?' etkin':' active'):''));
   }
   function update() {
     const productDialog = $('#productDialog');
@@ -260,26 +227,15 @@
     setText(badge, String(sales ? shortlist.size : total));
     badge.hidden = Number(badge.textContent) === 0;
     $('#previewList').classList.toggle('preview-has-saved', Number(badge.textContent) > 0);
-    $('#previewList').setAttribute('aria-label', `${t('myListNav')} · ${countLabel(Number(badge.textContent),'bundleSingular','bundles')}`);
+    $('#previewList').setAttribute('aria-labelledby',badge.hidden?'phoneListLabel':'previewListCount phoneListLabel');
     $('#previewListEmpty').hidden = total > 0;
     $('#previewList').hidden = sharedCollectionActive;
     desktopList.hidden = sharedCollectionActive;
+    updateListLabel();
     setText(desktopListCount, String(total));
+    desktopListCount.hidden=!total;
     setText($('#desktopListSummary'),countLabel(total,'bundleSingular','bundles'));
-    setText($('#previewApply'), `Show ${$('#resultCount').dataset.lotCount || 'lots'}`);
-    const visible = phone.matches ? visibleOnPhone : quickFilters;
-    const count = activeFilterEntries().filter(entry => !visible.has(entry.key)).length;
-    setText(filterCount, String(count));
-    filterCount.hidden = count === 0;
-    if (mobile.matches) {
-      filterToggle.setAttribute('aria-haspopup', 'dialog');
-      filterToggle.setAttribute('aria-controls', 'previewFilters');
-    } else {
-      filterToggle.removeAttribute('aria-haspopup');
-      filterToggle.setAttribute('aria-controls', 'advancedFilters');
-    }
-    const filterLabel = filterToggle.querySelector('[data-i18n]').textContent;
-    filterToggle.setAttribute('aria-label', count ? `${filterLabel} · ${count} active` : filterLabel);
+    updateFilterLabel();
     saveBar.hidden = !mobile.matches || sales;
     if (mobile.matches && !sales) {
       for (const action of galleryActions) {
@@ -302,26 +258,37 @@
   function decorateCard(card) {
     const button = card.querySelector('.card-collection-toggle');
     if (button) {
-      if (!button.firstElementChild.querySelector('.preview-heart')) button.firstElementChild.innerHTML = heartIcon;
-      button.title = button.getAttribute('aria-pressed') === 'true' ? 'Saved to My List · Remove' : 'Add to My List';
+      button.title = button.getAttribute('aria-pressed') === 'true' ?
+        (language==='tr'?'Listemden kaldır':'Saved to My List · Remove') : (language==='tr'?'Listeme ekle':'Add to My List');
     }
     const product = cardProducts.get(card);
     if (!product) return;
-    const images = catalogSlabImages(product);
+    const images = catalogCardImages(product);
     if (images.length < 2) return;
     let position = card.querySelector('.preview-photo-position');
     if (!position) {
-      position = document.createElement('span');
+      position = document.createElement('button');
+      position.type = 'button';
+      position.dataset.catalogDirection='1';
       position.className = 'preview-photo-position';
       position.setAttribute('aria-live', 'polite');
       card.querySelector('.card-image').append(position);
     }
-    const number = catalogImageIndex(product, images) + 1;
-    setText(position, phone.matches ? `${number} / ${images.length}` : `Photo ${number} of ${images.length}`);
+    setText(position, catalogImagePosition(product,catalogCardImage(product,images)));
+    position.setAttribute('aria-label', (language==='tr'?'Sonraki fotoğraf':'Next photo')+' · '+product.name+' · '+position.textContent);
   }
   // A photo swipe, quantity change or favourite should never rescan the entire grid.
   $('#productGrid').addEventListener('catalogue-cards', event => event.detail.forEach(decorateCard));
-  $('#productGrid').addEventListener('catalogue-photo', event => decorateCard(event.detail));
+  const positionTimers = new WeakMap();
+  $('#productGrid').addEventListener('catalogue-photo', event => {
+    const card = event.detail;
+    decorateCard(card);
+    if (matchMedia('(hover: none)').matches) {
+      card.classList.add('show-position');
+      clearTimeout(positionTimers.get(card));
+      positionTimers.set(card, setTimeout(() => card.classList.remove('show-position'), 1600));
+    }
+  });
   phone.addEventListener('change', () => catalogCards.forEach(decorateCard));
   const controlsObserver = new MutationObserver(update);
   ['#resultCount', '#dialogName', '#presentationCollectionTitle'].forEach(selector => {
@@ -333,6 +300,19 @@
   const viewport = window.visualViewport;
   let focusHeight = window.innerHeight;
   let focusWidth = window.innerWidth;
+  let fieldFrame;
+  function revealFocusedField() {
+    fieldFrame = null;
+    const field = document.activeElement;
+    if (!document.body.classList.contains('mobile-keyboard-open') || !field.matches('input,textarea')) return;
+    const panel = field.closest('#previewFilterBody, #shortlistQuoteDialog');
+    if (!panel) return;
+    // After the keyboard resizes the sheet, scroll only its body, never the catalogue.
+    const box = panel.getBoundingClientRect(), rect = field.getBoundingClientRect();
+    const gap = Math.max(0, Math.min(10, (box.height - rect.height) / 2));
+    if (rect.bottom > box.bottom - gap) panel.scrollTop += rect.bottom - box.bottom + gap;
+    else if (rect.top < box.top + gap) panel.scrollTop += rect.top - box.top - gap;
+  }
   function updateKeyboardBounds() {
     if (!viewport) return;
     const body = document.body;
@@ -345,6 +325,7 @@
     if (keyboard) {
       body.style.setProperty('--mobile-visual-height', `${Math.round(viewport.height)}px`);
       body.style.setProperty('--mobile-visual-top', `${Math.round(Math.max(0, viewport.offsetTop))}px`);
+      if (editing && !fieldFrame) fieldFrame = requestAnimationFrame(revealFocusedField);
     }
   }
   document.addEventListener('focusin', () => {
@@ -360,10 +341,20 @@
 
   // Card swipes reuse the existing catalogue photo navigation.
   let swipe;
-  let suppressClickUntil = 0;
+  let swipedCard = null;
   const gridNode = $('#productGrid');
   let browseReturn, openingCard;
   const galleryResume = new Map();
+  // Preserve the last inspected photo across a tab reload. An incoming link,
+  // an explicit card choice or a file removed from stock takes precedence.
+  const resumeKey='lucraGalleryResume:'+location.pathname;
+  const personalGallery=()=>!salesUnlocked && !sharedCollectionActive;
+  if(personalGallery() && !location.hash && !new URLSearchParams(location.search).has('photo')){
+    try{
+      const last=JSON.parse(sessionStorage.getItem(resumeKey));
+      if(last?.key && last.galleryPhoto)galleryResume.set(last.key,last);
+    }catch{}
+  }
   const photoKey = photo => photo?.fileId || photo?.src || null;
   function rememberCard(event) {
     const card = event.target.closest('.card');
@@ -381,7 +372,11 @@
       cardPhoto:existing?.cardPhoto ?? photoKey(catalogCardImage(currentProduct)),
       galleryPhoto:photoKey(currentProduct.images?.[imageIndex]),
     });
+    if(personalGallery()){
+      try{sessionStorage.setItem(resumeKey,JSON.stringify({key,...galleryResume.get(key)}))}catch{}
+    }
   }
+  window.addEventListener('pagehide',()=>{if($('#productDialog').open)rememberGalleryPhoto()});
   const originalOpenProduct = openProduct;
   openProduct = id => {
     const wasOpen = $('#productDialog').open;
@@ -426,13 +421,33 @@
   toast.setAttribute('popover', 'manual');
   toast.innerHTML = '<span role="status" aria-live="polite"></span><button type="button">Undo</button>';
   document.body.append(toast);
+  if(language==='tr')toast.querySelector('button').textContent='Geri al';
   let toastTimer, undoSelection;
+  function expireToast(){
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>{if(!toast.contains(document.activeElement)){toast.hidePopover();undoSelection=null}},4800);
+  }
+  toast.onpointerenter=e=>{if(e.pointerType==='mouse')clearTimeout(toastTimer)};
+  toast.onpointerleave=toast.onfocusout=expireToast;
+  window.addEventListener('list-save-failed',()=>{
+    undoSelection=null;
+    toast.querySelector('button').hidden=true;
+    setText(toast.querySelector('span'),language==='tr'?
+      'Liste kaydedilemedi. Sayfayı yenileyip projenizi kontrol edin.':
+      'List change not saved. Reload and check your project.');
+    showToast();
+  });
   function notifySelection(key) {
+    toast.querySelector('button').hidden=false;
     const selected = presentationSelection.has(key);
     undoSelection = {key, selected:!selected};
     const product = products.find(item => productKey(item) === key);
     const name = product?.name || 'Lot';
-    setText(toast.querySelector('span'), `${name} ${selected ? 'added to' : 'removed from'} My List`);
+    const message=language==='tr' ? name+(selected?' listeme eklendi':' listemden kaldırıldı') : `${name} ${selected ? 'added to' : 'removed from'} My List`;
+    setText(toast.querySelector('span'),[message,window.LucraProjects?.destination].filter(Boolean).join(' · '));
+    showToast();
+  }
+  function showToast(){
     const host = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
     if (toast.parentElement !== host) {
       if (toast.matches(':popover-open')) toast.hidePopover();
@@ -440,11 +455,11 @@
     }
     toast.showPopover();
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {toast.hidePopover(); undoSelection = null;}, 6000);
+    expireToast();
   }
   toast.querySelector('button').addEventListener('click', () => {
     if (!undoSelection) return;
-    originalToggleSelection(undoSelection.key, undoSelection.selected);
+    if(originalToggleSelection(undoSelection.key, undoSelection.selected)===false)return;
     update();
     clearTimeout(toastTimer);
     toast.hidePopover();
@@ -459,12 +474,14 @@
   const originalToggleSelection = togglePresentationSelection;
   togglePresentationSelection = (key, selected) => {
     const changed = presentationSelection.has(key) !== selected;
-    originalToggleSelection(key, selected);
+    if(originalToggleSelection(key, selected)===false)return false;
     // Shared list Undo handles removals/clearing; retain the existing add notification.
     if (changed && selected && !window.LucraListUndoHasPending?.()) notifySelection(key);
     else if (changed) {clearTimeout(toastTimer);if(toast.matches(':popover-open'))toast.hidePopover();undoSelection=null;}
   };
   gridNode.addEventListener('pointerdown', event => {
+    // A new press is a separate gesture, even immediately after a swipe.
+    swipedCard = null;
     if (!mobile.matches || event.pointerType === 'mouse' || event.target.closest('button')) return;
     const card = event.target.closest('.card');
     const image = card?.querySelector('.card-image');
@@ -483,20 +500,23 @@
     if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     const card = start.image.closest('.card');
     const product = products.find(item => productKey(item) === card.dataset.productId);
-    if (product && catalogSlabImages(product).length > 1) {
+    if (product && catalogCardImages(product).length > 1) {
       updateCatalogCardImage(card, product, dx < 0 ? 1 : -1);
-      suppressClickUntil = performance.now() + 500;
+      swipedCard = card;
     }
   });
-  gridNode.addEventListener('pointercancel', () => {swipe = null;});
+  gridNode.addEventListener('pointercancel', () => {swipe = null; swipedCard = null;});
   gridNode.addEventListener('click', event => {
-    if (performance.now() < suppressClickUntil && !event.target.closest('button')) {
+    // Ignore only the pointer click synthesized by this swipe. Keyboard clicks have detail 0.
+    const card = swipedCard;
+    swipedCard = null;
+    if (card && event.detail > 0 && card.contains(event.target) && !event.target.closest('button')) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
   }, true);
-  $('#copyLink').title = 'Copy the current page link';
-  $('#shareProduct').title = 'Share the public link and lot details';
-  arrangeSearch();
+  $('#copyLink').title = language==='tr'?'Sayfa bağlantısını kopyala':'Copy the current page link';
+  $('#shareProduct').title = language==='tr'?'Bağlantıyı ve lot detaylarını paylaş':'Share the public link and lot details';
+
   arrange();
 })();
