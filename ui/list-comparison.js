@@ -82,7 +82,12 @@
     return [product.name, productBlockLabel(product)].filter(Boolean).join(' · ');
   }
   function setOptions(select, records, current = '') {
-    select.replaceChildren(...records.map(product => new Option(optionText(product),productKey(product))));
+    select.replaceChildren(...records.map(product => {
+      // Keep the distinguishing block visible when a narrow picker clips the name.
+      const label = compact.matches && productBlockLabel(product)
+        ? `${product.code} · ${product.name}` : optionText(product);
+      return new Option(label,productKey(product));
+    }));
     select.value = current;
   }
   function updateTools() {

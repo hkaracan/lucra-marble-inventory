@@ -222,7 +222,7 @@ body.mobile-preview:not(.sales-mode) #catalog > #presentationCollection:not([hid
   .comparison-header h2 {font-size:18px}
   .comparison-pair {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .comparison-pair:empty {display:none}
-  .comparison-tools select {display:block;width:100%;margin:2px 0 0}
+  .comparison-tools select {display:block;width:100%;margin:2px 0 0;text-overflow:ellipsis}
   .preview-comparison-table {min-width:0;font-size:12px}
   .preview-comparison-table th,.preview-comparison-table td {padding:6px 4px}
   .preview-comparison-table tr > :first-child {width:76px;overflow-wrap:anywhere;word-break:normal;hyphens:auto}

@@ -168,7 +168,15 @@ body.sales-mode .buyer-prefs{display:none}
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) #productGrid .card .card-image {background:#25374b}
   html[data-theme=dark] #previewFilters {color-scheme:dark}
   html[data-theme=dark] #previewFilters #advancedFilters .drawer-other .filter:not(.active){background:#182b3e}
-  html[data-theme=dark] body.mobile-preview:not(.sales-mode) :is(#emptySearchTitle,#emptySearchDetail,#inventoryContactHelp,#inventoryContactSales,#emptyContactSales) {color:#bddbe5}
+  html[data-theme=dark] body.mobile-preview:not(.sales-mode) #emptyState {background:var(--sheet);color:var(--buyer-ink)}
+  html[data-theme=dark] body.mobile-preview:not(.sales-mode) #emptySearchDetail {color:var(--buyer-sub)}
+  html[data-theme=dark] body.mobile-preview:not(.sales-mode) #emptyState .secondary {
+    background:#102031;color:var(--buyer-ink);border-color:var(--buyer-line)
+  }
+  html[data-theme=dark] body.mobile-preview:not(.sales-mode) #emptyState .primary {
+    background:var(--buyer-teal);color:#10323d;border-color:var(--buyer-teal)
+  }
+  html[data-theme=dark] body.mobile-preview:not(.sales-mode) :is(#inventoryContactHelp,#inventoryContactSales) {color:#bddbe5}
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) dialog:not(#previewFilters),
   html[data-theme=dark] body.mobile-preview:not(.sales-mode) .preview-nav {--buyer-ink:#172f45;--buyer-sub:#526779;--buyer-teal:#006f70;--buyer-line:#d6e1e7}
   html[data-theme=dark] :is(#previewFilters,#catalog) :focus-visible {outline:3px solid #63dcd2}

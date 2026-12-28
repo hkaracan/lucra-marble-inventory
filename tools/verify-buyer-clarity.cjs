@@ -12,6 +12,54 @@ const sample = {
   extraImages:[{fileId:'detail',name:'detail.jpg'},{fileId:'edge',name:'edge.jpg'}]
 };
 const stock = {products:[sample,{...sample,code:'K9912',folderId:'K9912',name:'Grey Marble',thumbnailFileId:'edge'}]};
+async function verifyLabels(browser,width,height) {
+  const codes=['K9911','K9912','K9913'];
+  const products=codes.map(code=>({...sample,folderId:code,code,name:'White Marble'}));
+  const {page:p,close}=await open(browser,width,height,'?lang=tr',{products});
+  try {
+    const card=code=>p.locator('.card').filter({hasText:code});
+    await card(codes[0]).locator('.card-product-link').click();
+    const intact=await p.locator('#whatsappProduct').evaluate(button=>{
+      const word=button.firstChild, range=document.createRange();
+      range.setStart(word,0);
+      range.setEnd(word,word.textContent.indexOf(' '));
+      return range.getClientRects().length===1 && button.scrollWidth<=button.clientWidth+1;
+    });
+    assert.ok(intact,'Keep WhatsApp’tan on one line at '+width);
+    await dismiss(p,'#productDialog');
+    for(const code of codes)await card(code).locator('.card-collection-toggle').click();
+    await p.click(width<960?'#previewList':'#desktopMyList');
+    await p.click('.preview-compare-list');
+    const slots=p.locator('[data-comparison-slot]');
+    if(width<=720) {
+      const selected=()=>slots.evaluateAll(els=>els.map(el=>el.selectedOptions[0].textContent));
+      assert.deepEqual(await selected(),['K9911 · White Marble','K9912 · White Marble']);
+      await slots.first().selectOption({label:'K9913 · White Marble'});
+      assert.match(await p.locator('.comparison-code').first().textContent(),/K9913/);
+    } else assert.equal(await p.locator('.comparison-code').count(),3);
+    await checkSize(p,'same-name-lots-'+width);
+    await dismiss(p,'.preview-comparison');
+    await dismiss(p,'#previewListDialog');
+    await p.fill('#searchInput','zzznomatch');
+    await p.waitForSelector('#emptyState');
+    await p.click('#buyerTheme');
+    await p.waitForSelector('html[data-theme=dark]');
+    const ratios=await p.locator('#emptySearchTitle,#emptySearchDetail,#emptyContactSales').evaluateAll(elements=>{
+      const luminance=rgb=>{
+        const [r,g,b]=rgb.match(/\d+/g).map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
+        return 0.2126*r+0.7152*g+0.0722*b;
+      };
+      return elements.map(el=>{
+        let bg=el;
+        while(getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;
+        const a=luminance(getComputedStyle(el).color),b=luminance(getComputedStyle(bg).backgroundColor);
+        return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+      });
+    });
+    assert.equal(ratios.length,3);
+    assert.ok(ratios.every(r=>r>=4.5),'Dark empty search contrast: '+ratios.join(', '));
+  } finally {await close()}
+}
 async function verify(browser,width,height) {
   const {page:p,close} = await open(browser,width,height,'',stock);
   try {
@@ -95,6 +143,8 @@ async function verify(browser,width,height) {
 (async()=>{
   const browser=await pw[process.argv[2]||'chromium'].launch();
   try{
+    for(const [w,h] of [[320,760],[390,844],[1440,900]])await verifyLabels(browser,w,h);
+    console.log('Gallery, same-name comparison and empty search labels passed');
     for(const [w,h] of [[390,844],[1440,900],[360,800],[430,932],[768,1024],[960,720],[1024,768]]){
       await verify(browser,w,h);
       console.log('Buyer clarity passed',w,h);
